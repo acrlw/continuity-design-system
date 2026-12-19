@@ -1,0 +1,74 @@
+{
+  "description": "动效、阻尼弹簧、浮层、背景材质与焦点。触控主操作尺寸为设计目标。",
+  "motion": {
+    "duration": {
+      "instant": "90ms",
+      "fast": "160ms",
+      "std": "240ms",
+      "sheet": "320ms"
+    },
+    "easing": {
+      "default": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "outExpo": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "inExit": "cubic-bezier(0.4, 0, 1, 1)",
+      "springCss": "cubic-bezier(0.34, 1.48, 0.64, 1)"
+    },
+    "springPhysics": {
+      "stiffness": 320,
+      "damping": 26,
+      "mass": 1,
+      "dampingRatio": 0.727,
+      "interruptible": true,
+      "reducedMotionPolicy": "instant-zero-overshoot"
+    }
+  },
+  "zIndex": {
+    "base": 0,
+    "sticky": 20,
+    "dock": 100,
+    "popover": 120,
+    "drawer": 160,
+    "modal": 220,
+    "toast": 300
+  },
+  "materials": {
+    "opaque": {
+      "opacity": 1.0,
+      "blur": "0px",
+      "use": "正文卡片、表格、图表主容器"
+    },
+    "thinGlass": {
+      "opacity": 0.74,
+      "blur": "14px",
+      "saturate": 1.4,
+      "rimLightLight": "inset 0 1px 0 rgba(255, 255, 255, 0.75)",
+      "rimLightDark": "inset 0 1px 0 rgba(255, 255, 255, 0.10)",
+      "use": "画布内悬浮胶囊、次级浮动条"
+    },
+    "controlGlass": {
+      "opacity": 0.88,
+      "blur": "28px",
+      "saturate": 1.6,
+      "rimLightLight": "inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+      "rimLightDark": "inset 0 1px 0 rgba(255, 255, 255, 0.12)",
+      "use": "底部悬浮主控条、层层外观设置面板、命令面板"
+    }
+  },
+  "accessibility": {
+    "focusRing": "0 0 0 2px var(--surface), 0 0 0 4px var(--accent)",
+    "minTargetDesktopPx": 24,
+    "standardControlHeightPx": 32,
+    "minTargetTouchPx": 44,
+    "normalTextMinContrast": 4.5,
+    "largeTextMinContrast": 3,
+    "insetFocusLinePx": 2,
+    "apcaUsage": "旧数值仅供兼容，样本第 15 节按 WCAG 2.2 的普通文字对比度判断。",
+    "apcaThresholds": {
+      "bodyText": 75,
+      "secondaryAndUi": 60,
+      "largeAndPrimaryButton": 45,
+      "auxiliaryAndPlaceholder": 30,
+      "nonTextHairline": 15
+    }
+  }
+}

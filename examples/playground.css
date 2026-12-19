@@ -1,0 +1,168 @@
+:root {
+  color-scheme: light;
+  --paper: #f5f7f8;
+  --edge: #dce3e6;
+  --ink: #172c37;
+  --sub: #516571;
+  --ramp: #00836f;
+  --arc: #6354d7;
+  --gold: #b06008;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { width: min(1232px, 94%); margin: auto; padding-bottom: 2rem }
+h1, h2, ul, fieldset, legend { margin: 0; padding: 0 }
+button, select, input, a { color: inherit; font: inherit; cursor: pointer; margin: 0 }
+button, select { border: 0; padding: 0; background: transparent }
+a { text-decoration: none }
+a:hover, summary:hover { text-decoration: underline; text-underline-offset: 4px }
+:focus-visible, .switch input:focus-visible + span, .chart:focus-within { outline: 2px solid var(--arc); outline-offset: 3px }
+header, h1, nav, .tools, .row, .switch, .toggles, .legend, .legend li, button, .toggles label {
+  display: flex;
+  align-items: center;
+}
+header, .tools, .row { justify-content: space-between; gap: 10px }
+header { padding: clamp(18px, 3.3vh, 42px) 2px }
+h1 { font-size: 24px; letter-spacing: -.8px; line-height: 1.17; gap: 12px }
+h1 svg { width: 40px }
+h1 small { display: block; text-transform: uppercase; letter-spacing: 1.6px; font-size: 10px; margin-bottom: 4px; color: var(--ramp) }
+h2 { font-size: 16px; font-weight: 650 }
+nav { gap: clamp(12px, 2vw, 28px); color: var(--sub); font-size: 13px; font-weight: 500 }
+button { gap: 6px; justify-content: center; border-radius: 9px; font-weight: 550 }
+button svg { width: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+#language { padding: 6px 11px; border: 1px solid #cdd8dc }
+#language:hover, #copy:hover { background: #e8eeef }
+#offline { padding: 14px; background: #ffefd7; overflow-wrap: anywhere }
+#offline:not([hidden]) ~ :is(main,details) { display: none }
+main {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(304px, 27vw, 356px);
+  grid-template-areas: "drawing settings" "plot settings";
+  grid-template-rows: 1fr auto;
+  box-shadow: 0 5px 16px #152c3705;
+  overflow: hidden;
+}
+.drawing {
+  grid-area: drawing;
+  display: flex;
+  flex-flow: column;
+  background: radial-gradient(#d8e3e6 .7px, transparent .95px) center / 18px 18px #fbfdfd;
+}
+.tools, .legend { flex-wrap: wrap; padding: 18px 24px }
+.switch { background: #edf1f3; padding: 3px; gap: 2px; border-radius: 10px; font-size: 13px }
+.switch label { flex: 1; position: relative; cursor: pointer }
+.switch input { position: absolute; opacity: 0 }
+.switch span { display: block; border-radius: 7px; line-height: 30px; text-align: center; white-space: nowrap; color: var(--sub) }
+.tools .switch span { padding-inline: 15px }
+.switch input:checked + span { background: white; box-shadow: 0 1px 4px #1536411c; color: var(--ink); font-weight: 600 }
+.switch input:disabled + span { opacity: .45; cursor: default }
+.toggles { font-size: 13px; gap: 20px }
+.toggles label { gap: 6px; cursor: pointer; min-height: 32px }
+.toggles input { width: 16px; height: 16px; accent-color: var(--ramp) }
+#geometry { display: block; flex: 1 0 auto; width: 100%; height: clamp(315px, 42vh, 462px) }
+#geometry path, .line, .joins, .teeth, .envelope { vector-effect: non-scaling-stroke; fill: none; stroke: currentColor; stroke-linejoin: round }
+#geometry #outer { fill: #e7f4f2; stroke-width: 2 }
+#geometry #inner { stroke: #64828b; fill: #fcfefe; stroke-width: 1.35 }
+#geometry #round { stroke: var(--gold); stroke-dasharray: 5 4; stroke-width: 1.6 }
+#geometry.single :is(#outer,#inner) { fill: none }
+#geometry.single use:not(:first-child) { display: none }
+.ramp { color: var(--ramp) }
+.arc { color: var(--arc) }
+.teeth { opacity: .54; stroke-width: .9 }
+.envelope { stroke-width: 1.35 }
+.line { stroke-width: 2.65 }
+.joins { stroke-width: 5; stroke-linecap: round }
+#dimensions { fill: var(--sub); font: 8px var(--mono); letter-spacing: .1px }
+#probe path, #cursor path { stroke-width: 1.5; stroke: var(--ink) }
+#probe circle, #cursor circle { fill: var(--ink); stroke: white; stroke-width: 1.6; vector-effect: non-scaling-stroke }
+.legend { justify-content: center; color: var(--sub); font-size: 12px; gap: 6px 22px; list-style: none }
+.legend li { gap: 7px }
+.legend i { width: 18px; border-top: 3px solid }
+.inset { color: #64828b }
+.legend .circle { border-top: 2px dashed var(--gold) }
+#settings { grid-area: settings; display: flex; flex-direction: column; padding: 23px 26px 19px; border-left: 1px solid var(--edge) }
+#restore { font-size: 13px; color: var(--sub); padding: 3px 2px }
+#restore:hover { color: var(--ramp) }
+.field, .slider, legend { font-weight: 520 }
+.field { margin: 20px 0 7px }
+select { width: 100%; border: 1px solid #cfdadc; border-radius: 9px; padding: 0 9px; height: 39px }
+.slider { margin-top: clamp(14px, 2.35vh, 27px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px }
+var { color: var(--sub); margin-left: 3px; font: italic 16px Georgia,serif }
+output, #reading, #topology { font: 13px/1.5 var(--mono); font-variant-numeric: tabular-nums }
+output { color: #006b5b; font-size: 14px; font-weight: 600 }
+.slider input { grid-column: 1 / -1; width: 100%; height: 22px; accent-color: var(--ramp) }
+small { display: block; font-size: 12px; color: var(--sub) }
+#limit { margin-top: 3px }
+fieldset { border: 0; min-width: 0; margin: clamp(15px, 2.35vh, 27px) 0 14px }
+legend { margin-bottom: 8px }
+.metrics { font-size: 13px; color: var(--sub); margin-bottom: 20px }
+#topology { color: var(--ink); font-weight: 600 }
+.export { margin-top: auto; display: grid; grid-template-columns: 1fr 1.24fr; gap: 8px; border-top: 1px solid var(--edge); padding-top: 20px }
+.export button { font-size: 13px; height: 41px }
+#copy { border: 1px solid #cfdadc }
+#download { background: #006d5e; color: white }
+#download:hover { background: #005446 }
+#status { text-align: center; margin-top: 9px }
+.plot { grid-area: plot; padding: 19px 25px 18px; border-top: 1px solid var(--edge) }
+.plot .row { flex-wrap: wrap; gap: 4px }
+.chart { position: relative; margin: 6px 0 8px }
+#plot { display: block; width: 100%; height: clamp(98px, 12vh, 145px); overflow: visible }
+#grid { fill: var(--sub); font: 11px var(--mono) }
+#grid path { stroke: var(--edge); fill: none }
+#area { fill: #edf7f5 }
+#curve, #arc-curve { stroke: var(--ramp); stroke-linejoin: round; stroke-width: 2.4; fill: none }
+#arc-curve { stroke: var(--arc) }
+#cursor path { stroke-dasharray: 3 4; opacity: .7 }
+#station { position: absolute; left: 45px; top: 0; width: calc(100% - 48px); height: 100%; opacity: 0; cursor: crosshair }
+details { padding: 16px 4px; color: var(--sub); font-size: 13px }
+summary { cursor: pointer }
+pre { background: var(--ink); color: #e9f8f6; padding: 20px; border-radius: 12px; overflow: auto }
+@media (max-width: 960px) {
+  header { flex-wrap: wrap }
+  nav { gap: 14px }
+  .tools, .legend { padding: 12px 16px; gap: 6px 12px }
+  .tools .switch span { padding-inline: 10px }
+  .toggles { gap: 12px }
+  #settings, .plot { padding: 18px }
+}
+@media (max-width: 785px) {
+  body { width: min(96%,620px) }
+  main { grid-template-columns: 100%; grid-template-areas: "drawing" "plot" "settings"; grid-template-rows: auto; border-radius: 14px }
+  header { position: relative; gap: 16px; padding: 15px 6px 12px }
+  h1 { font-size: 21px; gap: 7px }
+  h1 svg { width: 32px }
+  h1 small { font-size: 9px; letter-spacing: 1px }
+  #language { position: absolute; top: 18px; right: 6px; padding: 5px 8px }
+  nav { width: 100%; flex-wrap: wrap; justify-content: space-between; font-size: 12px; gap: 4px 9px }
+  #geometry { height: clamp(205px, 65vw, 380px) }
+  #dimensions { font-size: 12px }
+  #settings { border-left: none; border-top: 1px solid var(--edge) }
+  .tools { padding: 10px 11px 6px }
+  .tools .switch span { padding-inline: 7px }
+  .toggles, .switch { font-size: 12px }
+  .legend { padding-top: 8px }
+  .plot { padding: 12px 16px }
+  #reading { font-size: 11px }
+  h2 { font-size: 15px }
+  .slider input { height: 30px }
+}
+@media (max-width: 355px) {
+  h1 { font-size: 18px }
+  .tools { justify-content: center }
+  nav { font-size: 11px }
+}
+
+@media (max-width: 620px) and (min-height: 690px) {
+  main { overflow: clip }
+  .drawing { position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--edge) }
+  #geometry { height: min(63vw, 31vh) }
+  .plot { border-top: none }
+  form *, .chart { scroll-margin-top: max(54vh, 360px) }
+}

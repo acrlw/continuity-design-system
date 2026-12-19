@@ -1,0 +1,329 @@
+// 安装 Playwright 后运行 node tests/specimen-ui.cjs，WEBKIT=1 切换浏览器。
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+const { chromium, webkit } = require('playwright');
+const file = pathToFileURL(path.join(__dirname, '../specimen.html')).href;
+
+async function check(browser, width, height, dpr) {
+  const page = await browser.newPage({
+    viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: width < 600, reducedMotion: 'reduce'
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/^https?:/, route => route.abort());
+  page.setDefaultTimeout(5000);
+  const at = selector => page.locator(selector);
+  const frame = () => page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  const click = async selector => { await at(selector).click(); await frame(); };
+  const value = async selector => Number(await at(selector).inputValue());
+  const set = async (selector, n) => { await at(selector).fill(String(n)); await frame(); };
+  const key = async name => { await page.keyboard.press(name); await frame(); };
+  try {
+    await page.goto(file + '#sec-corner');
+    await page.waitForSelector('html[data-page-ready]');
+    await set('#sc-a', 20);
+    await click('#sc-fit-toggle');
+    const outline = () => page.evaluate(() => scCurrentOutline().path);
+    const initial = await outline();
+    await click('#sc-optimize');
+    assert.notEqual(await outline(), initial);
+    await click('#sc-optimize');
+    assert.equal(await outline(), initial);
+    await click('[data-sview="capsule"]');
+    await set('#sc-run', 4);
+    assert.ok(Math.abs(await value('#sc-a') - 10.905) < 0.001);
+    await at('#sc-a').focus();
+    await key('ArrowRight');
+    assert.equal(await value('#sc-a'), 11);
+    assert.ok(await value('#sc-run') < 4);
+    await click('#sc-cap-size [data-size="wide"]');
+    await set('#sc-a', 53.5);
+    await click('[data-sview="corner"]');
+    assert.equal(await value('#sc-a'), 20);
+    await click('[data-sview="capsule"]');
+    assert.equal(await value('#sc-a'), 53.5);
+    await click('#sc-cap-size [data-size="compact"]');
+    assert.equal(await value('#sc-a'), 11);
+    await click('#btn-apply-sc-global');
+    assert.match(await at('#toast').textContent(), /胶囊 11°/);
+    assert.ok(await at('#toast').evaluate(el => {
+      const css = getComputedStyle(el);
+      return css.clipPath.startsWith('path(') ||
+        (css.webkitMaskBoxImage !== 'none' && css.webkitMaskBoxImageSlice === '0 fill');
+    }), '提示条应使用单张蒙版或矢量轮廓，避免分片接缝');
+    await click('#btn-toggle-settings');
+    await click('[data-set-goto="corners"]');
+    assert.equal(await value('#set-calpha'), 27);
+    assert.equal(await value('#set-capsule-alpha'), 11);
+    // 切换绘制方式时，样例、页面和复用代码一起变化，几何和独立 SVG 保持不变。
+    const coverage = '#set-sw-coverage';
+    const rendered = () => page.evaluate(() => {
+      const el=$('#set-coverage-sample'), line=el.querySelector(':scope > [data-smooth-outline]');
+      const g=el._scGeometry;
+      return {
+        on:$('#set-sw-coverage').getAttribute('aria-checked'),
+        layers:el.querySelectorAll(':scope > [data-smooth-outline]').length,
+        mask:line.hasAttribute('data-area-line')&&el.style.clipPath==='none',
+        raw:line.firstElementChild?.getAttribute('d')===controlSurfacePath(g.w,g.h,g.d,g,g.cap,g.t),
+        code:buildExportPayload('react').code.includes('pixelCoverage=true'),
+        svg:buildExportPayload('svg').code,
+        shape:scSvgFile().svg
+      };
+    });
+    const enabled = await rendered();
+    assert.ok(enabled.mask && enabled.on==='true' && enabled.layers===1 && enabled.code);
+    await click(coverage);
+    assert.deepEqual(await rendered(),{...enabled,mask:false,raw:true,on:'false',code:false});
+    await at(coverage).press('Space'); await frame();
+    assert.deepEqual(await rendered(),enabled);
+    // 窄屏可见的控件数量随浏览器而变。逐个核对可见矩形，避免用固定数量推断是否漏绘。
+    const lagging = await at('#set-calpha').evaluate(async slider => {
+      slider.value = '20';
+      slider.dispatchEvent(new Event('input', { bubbles:true }));
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const missing = Array.from(document.querySelectorAll('.sc-active')).filter(el => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height || r.bottom<=0 || r.top>=innerHeight || r.right<=0 || r.left>=innerWidth) return false;
+        if (!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) return false;
+        return !el._scGeometry?.cap && el._scGeometry?.alpha!==20;
+      });
+      slider.dispatchEvent(new Event('change', { bubbles:true }));
+      return missing.map(el=>el.id || el.className);
+    });
+    assert.deepEqual(lagging, [], '可见矩形应在下一帧显示当前角度');
+    await set('#set-calpha', 30);
+    assert.equal(await value('#set-capsule-alpha'), 11);
+    await click('#btn-set-sync-lab');
+    assert.match(await at('#set-feedback').textContent(), /已同步/);
+    assert.equal(await at('#toast').evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    assert.ok(await at('#btn-set-reset-corners').evaluate(el => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width/2, box.y + box.height/2));
+    }), '设置底部操作被遮挡');
+    await click(coverage);
+    await click('#btn-set-reset-corners');
+    assert.equal(await at(coverage).getAttribute('aria-checked'),'true');
+    assert.equal(await value('#set-capsule-alpha'), 27);
+    await at('#btn-set-back').dispatchEvent('keydown', { key:'Escape', isComposing:true });
+    assert.equal(await at('#settings-popover').getAttribute('data-view'), 'corners');
+    await key('Escape');
+    assert.equal(await at('#set-feedback').textContent(), '');
+    await key('Escape');
+    assert.equal(await at('#btn-toggle-settings').getAttribute('aria-expanded'), 'false');
+
+    // 超椭圆低段数按整个 90° 计。半角预览可以切开 C2，实际 SVG 不增加接点。
+    await click('[data-sview="corner"]');
+    await click('[data-ssegs="8"]');
+    await click('#sc-law-host button');
+    await click('.ds-opt:has-text("超椭圆")');
+    assert.equal(await value('#sc-n'),4);
+    assert.ok(await at('#sc-n').isVisible() && !await at('#sc-a').isVisible());
+    assert.equal(await at('#sc-error-2').textContent(),'0.150 px');
+    assert.equal(await at('#sc-error-3').textContent(),'0.009 px');
+    assert.equal(await at('#sc-error-4').textContent(),'0.002 px');
+    assert.equal(await at('#sc-error-8').textContent(),'0.000048 px');
+    assert.equal(await at('#sc-error-16').textContent(),'0.00000099 px');
+    await click('[data-ssegs="16"]');
+    assert.equal((await outline()).match(/C /g).length,64);
+    assert.ok(await at('#sc-error-16').evaluate(el=>el.parentElement.classList.contains('current')));
+    await set('#sc-n',8);
+    assert.match(await at('#sc-error-large').textContent(),/16C.*1024 px.*0\.000035 px/);
+    const angle=await page.evaluate(()=>[...scSegMeta.values()][0].th1Deg);
+    assert.ok(angle>0 && angle<.001,'极小的切向角被误认为跨越象限');
+    await set('#sc-n',2.05);
+    assert.equal(await at('#sc-error-8').textContent(),'0.0000048 px');
+    assert.equal(await at('#sc-error-16').textContent(),'0.00000023 px');
+    await click('[data-sview="capsule"]');
+    assert.equal((await outline()).match(/C /g).length,64);
+    assert.match(await at('#sc-error-large').textContent(),/16C.*1024 px.*0\.0000044 px/);
+    await click('[data-sview="corner"]');
+    await set('#sc-n',4);
+    await click('[data-ssegs="4"]');
+    assert.equal(await at('#sc-topology').textContent(),'4C');
+    assert.equal((await outline()).match(/C /g).length,16);
+    assert.equal(await at('#sc-kappa-svg [data-sc-kseg]').count(),4);
+    assert.ok(await at('#sc-error-4').evaluate(el=>el.parentElement.classList.contains('current')));
+    assert.ok(!await at('#sc-error-active').isVisible());
+    for(const [n,expected] of [[2.05,'0.023'],[2.10,'0.048'],[2.15,'0.081'],[8,'0.083']]){
+      await set('#sc-n',n);
+      assert.equal(await at('#sc-error-large').textContent(),'每角 4C 在 d = 1024 px 时约 '+expected+' px');
+      assert.equal((await outline()).match(/C /g).length,16);
+    }
+    await set('#sc-n',4);
+    await click('[data-ssegs="2"]');
+    assert.equal(await at('#sc-topology').textContent(),'2C');
+    assert.equal((await outline()).match(/C /g).length,8);
+    const two=await outline();
+    assert.equal(await at('#sc-n').getAttribute('min'),'2');
+    await set('#sc-n',2.1);
+    assert.equal(await at('#sc-topology').textContent(),'3C');
+    assert.equal((await outline()).match(/C /g).length,12);
+    assert.match(await at('#sc-optimize-hint').textContent(),/自动用 3C/);
+    assert.equal(await at('#sc-error-2').textContent(),'需用 3C');
+    await click('[data-sview="ramp"]');
+    await set('#sc-n',2);
+    assert.equal(await at('#sc-topology').textContent(),'1A');
+    assert.equal(await at('#sc-error-active').textContent(),'1A　0 px');
+    assert.ok(!await at('#sc-error-16').isVisible());
+    assert.ok(await at('[data-ssegs="2"]').isDisabled());
+    assert.equal(await at('#corner-svg .piece-outline').count(),1);
+    assert.match(await at('#corner-caliper-badge').textContent(),/恒定曲率/);
+    for(const [view,r,total] of [['rect',54,4],['capsule',32,2],['corner',54,4]]){
+      await click('[data-sview="'+view+'"]');
+      assert.equal((await outline()).split('A '+r+','+r+' ').length-1,total);
+      assert.equal(await at('#sc-kappa-svg [data-sc-kseg]').count(),1);
+      assert.match(await at('#corner-svg [data-sc-inset]').getAttribute('d'),/A /);
+    }
+    await at('#sc-n').focus();
+    await key('ArrowRight');
+    assert.equal(await value('#sc-n'),2.05);
+    assert.ok(await at('#sc-error-16').isVisible());
+    assert.equal(await at('#sc-topology').textContent(),'3C');
+    assert.equal(await at('[data-ssegs="2"]').getAttribute('aria-pressed'),'true');
+    await set('#sc-n',2.25);
+    assert.equal(await at('#sc-topology').textContent(),'2C');
+    assert.equal((await outline()).match(/C /g).length,8);
+    await set('#sc-n',2.5);
+    assert.notEqual(await outline(),two);
+    await at('#sc-n').focus();
+    await key('ArrowRight');
+    assert.equal(await value('#sc-n'),2.55);
+    await click('[data-ssegs="3"]');
+    assert.equal(await value('#sc-n'),2.55);
+    const smallN=await outline();
+    await set('#sc-n',8);
+    assert.notEqual(await outline(),smallN);
+    assert.equal(await at('#sc-error-2').textContent(),'0.374 px');
+    assert.match(await at('#sc-error-large').textContent(),/3C.*1024 px.*0.210 px/);
+    assert.match(await at('#sc-inset-note').textContent(),/16 px.*9.86 px.*9 px/);
+    assert.equal(await value('#sc-t'),9);
+    const upper=async()=> (await at('#corner-svg [data-sc-inset]').getAttribute('d')).split(' L ');
+    const singleAngle=(await upper())[1];
+    assert.match(singleAngle,/C /);
+    await click('[data-sview="rect"]');
+    assert.equal((await upper())[0].slice(2),singleAngle);
+    await click('[data-sview="corner"]');
+    await click('[data-nest="scaled"]');
+    assert.equal(await value('#sc-t'),16);
+    assert.match(await at('#sc-inset-note').textContent(),/直角/);
+    assert.match(await at('#sc-radial-note').textContent(),/20.75 px/);
+    await click('[data-nest="offset"]');
+    await set('#sc-n',4);
+    assert.equal(await value('#sc-t'),16);
+    assert.ok(!await at('#sc-inset-note').isVisible());
+    await set('#sc-n',5.75);
+    const squircle=await outline();
+    assert.equal(squircle.match(/C /g).length,12);
+    assert.equal(await at('#sc-topology').textContent(),'3C');
+    assert.equal(await at('#sc-kappa-svg [data-sc-kseg]').count(),3);
+    assert.match(await at('#sc-strip-groups').textContent(),/缓入C1中段C2缓出C3/);
+    for (const [view,n,topology] of [['ramp',2,'3C'],['capsule',12,'6C'],['rect',12,'3C']]) {
+      await click('[data-sview="'+view+'"]');
+      assert.equal(await at('#corner-svg .piece-outline').count(),n);
+      assert.equal(await at('#sc-topology').textContent(),topology);
+      assert.equal(await page.evaluate(()=>scSvgFile().svg.match(/C /g).length),12);
+      assert.equal(await value('#sc-n'),5.75);
+      if(view==='capsule'){
+        const original=await outline();
+        await set('#sc-n',3.15);
+        assert.notEqual(await outline(),original);
+        await set('#sc-n',5.75);
+        assert.equal(await outline(),original);
+      }
+      if(view!=='capsule')assert.equal(await outline(),squircle);
+    }
+    await click('#btn-apply-sc-global');
+    const exported=await page.evaluate(()=>({
+      count:JSON.parse(buildExportPayload('dtcg').code).shape.segmentsPerCorner.$value,
+      n:JSON.parse(buildExportPayload('dtcg').code).shape.exponent.$value,
+      react:buildExportPayload('react').code.includes('"n":5.75'),
+      css:buildExportPayload('css').code.includes('--corner-cubic-count: 3;'),
+      cmds:new DOMParser().parseFromString(buildExportPayload('svg').code,'image/svg+xml')
+        .querySelector('#cardShape').getAttribute('d').match(/C /g).length
+    }));
+    assert.deepEqual(exported,{count:3,n:5.75,react:true,css:true,cmds:12});
+    await click('#btn-toggle-settings');
+    await click('[data-set-goto="corners"]');
+    assert.equal(await value('#set-cn'),5.75);
+    await set('#set-cn',2);
+    await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
+    assert.equal(await value('#sc-n'),2);
+    assert.ok(await at('[data-gcsegs="2"]').isDisabled());
+    assert.equal(await page.evaluate(()=>JSON.parse(buildExportPayload('dtcg').code).shape.segmentsPerCorner.$value),0);
+    assert.equal((await outline()).match(/A /g).length,4);
+    await set('#set-cn',3.25);
+    await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
+    assert.equal(await value('#sc-n'),3.25);
+    assert.ok(await at('[data-gcsegs="2"]').isEnabled());
+    assert.notEqual(await outline(),squircle);
+    assert.ok(await page.evaluate(()=>$$('.sc-active').every(el=>
+      !el._scSig?.endsWith('|preview') && (el._scGeometry?.law!=='squircle-4' ||
+        !el.getClientRects().length || el._scGeometry.n===3.25))));
+    await set('#set-cn',5.75);
+    assert.equal(await outline(),squircle);
+    await key('Escape');
+    await key('Escape');
+    await click('#sc-law-host button');
+    await click('.ds-opt:has-text("√3/2")');
+    assert.equal(await at('#sc-topology').textContent(),'8C+1A+8C');
+    assert.equal(await at('[data-ssegs="3"]').isVisible(),false);
+    assert.ok(!await at('#sc-n').isVisible() && await at('#sc-a').isVisible());
+    await click('#btn-toggle-settings');
+    await click('[data-set-goto="corners"]');
+    await click('[data-gcsegs="2"]');
+    assert.equal(await at('#sc-topology').textContent(),'8C+1A+8C');
+    await click('#btn-set-sync-lab');
+    assert.equal(await at('#sc-topology').textContent(),'2C');
+    await click('[data-gcfit="arc"]');
+    assert.equal(await at('[data-gcsegs="2"]').isVisible(),false);
+    assert.equal(await at('#sc-topology').textContent(),'8C');
+    await click('[data-gcfit="pure"]');
+    await click('[data-gcsegs="3"]');
+    assert.equal(await outline(),squircle);
+    await click('#btn-set-reset-corners');
+    assert.equal(await at('#set-cn').isVisible(),false);
+    assert.deepEqual(await page.evaluate(()=>[pageCornerCfg.n,scState.n]),[4,4]);
+    await key('Escape');
+    await key('Escape');
+
+    // 命令面板接管焦点时，背景的撤销操作应暂时不可交互。关闭后仍可撤销。
+    await click('#btn-rec-archive');
+    await click('#btn-toggle-settings');
+    assert.equal(await at('#toast .toast-undo-btn').isVisible(), false);
+    await key('Escape');
+    assert.equal(await at('#toast .toast-undo-btn').isVisible(), true);
+    await key('Control+k');
+    assert.equal(await at('#toast .toast-undo-btn').isVisible(), false);
+    await at('#cmd-input').fill('CSS');
+    assert.equal(await at('.cmd-item').count(), 1);
+    await at('#cmd-input').fill('圆角　 胶囊 接入角');
+    assert.equal(await at('.cmd-item').count(), 1);
+    await key('Escape');
+    await click('#toast .toast-undo-btn');
+    assert.equal(await at('#rec-archive-row.archived').count(), 0);
+    await key('Control+k');
+    await at('#cmd-input').fill('样式 导出');
+    await key('Enter');
+    assert.equal(new URL(page.url()).hash, '#sec-export');
+    assert.equal(await page.evaluate(() => document.activeElement.closest('.section')?.id), 'sec-export');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(errors, []);
+    console.log(browser.browserType().name(), width, height, dpr, '通过');
+  } finally {
+    await page.close();
+  }
+}
+
+(async () => {
+  const browser = process.env.WEBKIT ? await webkit.launch() :
+    await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+  try {
+    await check(browser, 1440, 960, 2);
+    await check(browser, 900, 760, 1);
+    await check(browser, 320, 610, 1.25);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

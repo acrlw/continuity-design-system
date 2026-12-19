@@ -1,0 +1,86 @@
+// Compile with --strict --noEmit and the ES2022 and DOM libraries.
+import {
+  SMOOTH_LAWS,
+  applyAnalyticSmoothMask,
+  bindSmoothGroup,
+  buildClosedFormOffsetRectPath,
+  buildExactOffsetCapsulePath,
+  buildExactOffsetRectPath,
+  buildSingleCubicG3,
+  buildSmoothCapsulePath,
+  buildSmoothRectPath,
+  getFittedCornerSamples,
+  getLawKFactor,
+  getSmoothInsetLimit,
+  getUnit4C1A4C,
+  getUnitCapsuleData,
+  getUnitCorner4C1A4C,
+  resolveSmoothCapsule,
+  solveCriticalG3K,
+  type CapsuleOptions,
+  type CurveOptions,
+  type RectOptions,
+  type SmoothLaw,
+} from '../src/smooth-corner.js';
+
+function expectType<T>(_value: T): void {}
+
+const curve = { law: 'squircle-4', n: 3.5, segs: 8, fitMode: 'pure' } satisfies CurveOptions;
+const rect = { ...curve, d: 32, strict: true } satisfies RectOptions;
+const pill = { law: 'exp-soft', alpha: 42, optimize: true } satisfies CapsuleOptions;
+
+expectType<string>(buildSmoothRectPath(200, 80, rect));
+expectType<string>(buildSmoothCapsulePath(40, 100, pill));
+expectType<number>(getSmoothInsetLimit(200, 80, rect));
+expectType<number>(getSmoothInsetLimit(40, 100, { ...pill, capsule: true }));
+expectType<string>(buildExactOffsetRectPath(200, 80, 2, rect.d, rect.law, 27, 8, 'pure', true, rect.n));
+expectType<string>(buildExactOffsetCapsulePath(36, 96, 2, undefined, pill));
+const approximate = buildClosedFormOffsetRectPath(200, 80, 2, 32, { law: 'cubic-g3-k5' });
+expectType<string | null>(approximate);
+// @ts-expect-error A closed-form offset may be infeasible.
+expectType<string>(approximate);
+
+const resolved = resolveSmoothCapsule(80, 40, pill);
+expectType<number>(resolved.Dcap + resolved.minimumLength + resolved.aEff + resolved.R);
+expectType<boolean>(resolved.adjusted);
+expectType<number>(resolved.u.denom);
+const cap = getUnitCapsuleData('bump').cubics.at(0);
+if (cap) expectType<number>(cap.p0.x + cap.p1.y + cap.th0 + cap.k1);
+
+const corner = getUnit4C1A4C('squircle-4', 27, 3, 'pure', true, 4);
+expectType<ReturnType<typeof getUnitCorner4C1A4C>>(corner);
+expectType<number | undefined>(corner.quadrant?.at(0)?.p3.dx);
+const samples = getFittedCornerSamples('poly-g4', 20, 100);
+expectType<number>(samples.length + samples.RPerD + samples.maxKPerD);
+for (const pt of samples.pts) {
+  expectType<number>(pt.dx + pt.dy + pt.th + pt.k);
+  // @ts-expect-error Cached samples are shared across calls.
+  pt.k = 0;
+}
+
+const law: SmoothLaw = 'cubic-g3';
+const cubic = buildSingleCubicG3(Math.PI / 6, SMOOTH_LAWS[law].shiftK);
+expectType<number>(solveCriticalG3K(2 / 3) + cubic.P3.y + cubic.kStar);
+expectType<number | undefined>(cubic.raw.at(0)?.s);
+expectType<number>(getLawKFactor(law));
+expectType<number>(SMOOTH_LAWS['exp-default'].F(0.5));
+
+declare const element: HTMLElement;
+declare const button: HTMLButtonElement;
+applyAnalyticSmoothMask(null);
+applyAnalyticSmoothMask(element, { ...curve, inset: 2, pixelCoverage: false, strokeWidth: 1 });
+const group = bindSmoothGroup(element, { ...pill, stroke: '#111' });
+group.refresh({ segs: 16 });
+expectType<string>(group.outline(button, 72, 32));
+group.destroy();
+
+// @ts-expect-error Capsules derive their extent from their short axis.
+buildSmoothCapsulePath(90, 40, { d: 8 });
+// @ts-expect-error The rectangle offset takes positional law parameters.
+buildExactOffsetRectPath(200, 80, 2, 32, curve);
+// @ts-expect-error Unknown law.
+getUnit4C1A4C('superellipse');
+// @ts-expect-error Unknown fit mode.
+buildSmoothRectPath(100, 60, { fitMode: 'cubic' });
+// @ts-expect-error The group adapter needs a mounted element.
+bindSmoothGroup('.ds-toolbar');

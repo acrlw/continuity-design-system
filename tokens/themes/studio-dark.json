@@ -1,0 +1,56 @@
+{
+  "id": "studio-dark",
+  "name": "Studio Dark（深色工作台）",
+  "mood": "专注、低疲劳、高信号对比，适合图形学工作台、可视化工具与演示大屏",
+  "mode": "dark",
+  "color": {
+    "bgPage":        "#161a22",
+    "surface":       "#1e232e",
+    "surfaceSubtle": "#252b38",
+    "surfaceSoft":   "#2d3444",
+    "surfaceHover":  "#363e50",
+    "inkPrimary":    "#eff1f5",
+    "inkSecondary":  "#a8b0bf",
+    "inkTertiary":   "#798295",
+    "inkNote":       "#abb1bd",
+    "accentFg":      "#6db5fc",
+    "accentPress":   "#70b9ff",
+    "successFg":     "#4ade80",
+    "warningFg":     "#fbbf24",
+    "dangerFg":      "#f59697",
+    "dangerInk":     "#151418",
+    "dangerHover":   "#f98282",
+    "dangerPress":   "#fa9292",
+    "borderHairline":"rgba(255, 255, 255, 0.09)",
+    "borderStrong":  "rgba(255, 255, 255, 0.20)",
+    "accent":        "#3b9eff",
+    "accentHover":   "#5cb0ff",
+    "accentSoft":    "rgba(59, 158, 255, 0.15)",
+    "accentInk":     "#071b30",
+    "success":       "#4ade80",
+    "successSoft":   "#1d3b2b",
+    "warning":       "#fbbf24",
+    "warningSoft":   "#3f311c",
+    "danger":        "#f87171",
+    "dangerSoft":    "#422427"
+  },
+  "typography": {
+    "headingFont": "sans",
+    "bodyFont":    "sans",
+    "monoFont":    "mono",
+    "headingWeight": 650,
+    "headingTracking": "-0.02em"
+  },
+  "shape": {
+    "cornerStyle": "smooth-g-inf",
+    "cardRadius":  "20px",
+    "controlRadius": "10px",
+    "pillRadius":  "999px",
+    "concentricRule": "normal-equidistant"
+  },
+  "elevation": {
+    "level1": "0 20px 48px rgba(8, 11, 18, 0.28), 0 2px 8px rgba(8, 11, 18, 0.18)",
+    "level2": "0 14px 36px rgba(8, 11, 18, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+    "level3": "0 28px 72px rgba(5, 8, 14, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08)"
+  }
+}

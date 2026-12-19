@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">午后，哪条路更凉快？</title>
+  <desc id="desc">城市树荫调查虚构示例。14:00，有树荫的地表温度为 31.6 °C，无遮挡处为 35.8 °C。两点相差 4.2 °C。</desc>
+  <style>
+    text {font-family:"Fira Sans","MiSans","Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;fill:#1d1d1f}
+    .ink {fill:#5a5d66}
+    .bold {font-weight:600}
+    .accent {fill:#0066cc}
+  </style>
+  <rect width="1080" height="1350" fill="white"/>
+  <g transform="translate(72 64)" font-size="31">
+    <path d="M34 17V34H17A17 17 0 1 1 34 17Z" fill="#0066cc"/>
+    <text class="bold" x="56" y="29">城市树荫调查</text>
+    <text class="ink" x="936" y="29" text-anchor="end">虚构数据演示　/　01</text>
+    <path d="M0 64H936" stroke="#a7acb6" stroke-width="2"/>
+    <text class="bold" y="188" font-size="79" letter-spacing="-2">午后，哪条路更凉快？</text>
+    <text class="ink" y="259" font-size="38">14:00，同一条街的两处地表读数</text>
+  </g>
+  <svg x="0" y="384" width="1080" height="378" viewBox="0 0 960 336">
+    <defs>
+    <pattern id="windows" width="20" height="20" patternUnits="userSpaceOnUse">
+      <rect width="13" height="14" fill="#fff"/>
+    </pattern>
+    <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="3.5" cy="3.5" r="1.65" fill="#0055ad"/>
+    </pattern>
+    <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <path d="M1 0V8" stroke="#fff" stroke-width="2"/>
+    </pattern>
+    <g id="tree">
+      <path fill="#bfdbfe" d="M-118 138C-150 98-132 65-88 56C-69 0-26-5-1 15C24-6 76 7 80 42C128 37 151 96 119 114C117 159 77 164 46 151Q-11 197-48 151Q-98 173-118 138Z"/>
+      <path fill="#60a5fa" d="M-95 101C-116 68-78 23-48 45C-38 18-4 15 19 36C44 22 74 46 70 65Q126 53 128 87C148 114 119 151 93 145Q85 169 51 156Q5 192-42 160C-70 178-98 155-97 140C-120 131-118 106-95 101Z"/>
+      <path fill="url(#dots)" d="M-138 90Q-124 56-99 60Q-76 12-33 46Q-12 29 12 46Q-8 66 39 80Q70 72 77 98Q124 94 119 126Q102 156 68 155Q51 187 14 166Q-18 188-40 165C-94 188-154 160-138 90Z"/>
+      <path d="M-109 131Q-108 106-82 104Q-82 67-45 76Q-31 56-6 74Q2 50 25 66Q40 69 40 93Q73 83 82 112Q121 115 99 141Q91 170 58 160Q50 189 10 166Q-13 192-49 160Q-90 176-109 131Z" fill="#0066cc"/>
+      <path fill="url(#hatch)" opacity=".65" d="M-97 58Q-65 0-23 31Q-3 7 36 26Q54 16 74 52Q50 36 31 51Q1 32-24 50Q-50 32-97 58Z"/>
+      <path fill="#1d1d1f" d="M-14 256Q0 211-9 172L-56 127L-78 119L-57 123L-72 100L-37 135L-38 110L-31 142L-4 163L-6 117L-35 87L-7 110L-4 63L1 110L22 84L3 115L3 148L29 128L43 93L34 128L76 102L45 131L73 125L35 137L4 163L6 219L15 256Z"/>
+    </g>
+  </defs>
+  <path fill="#edf4fd" d="M0 0H960V336H0Z"/>
+  <circle fill="#f5d3b4" cx="746" cy="69" r="45"/>
+  <path fill="#fff" d="M444 53h27q9-20 27-12c11-33 52-39 68 1q19-4 31 11h36v5H444Z"/>
+  <path d="M405 111q10-5 17 3q2-10 14-11m6-20q8-3 13 3q3-7 11-8" stroke="#5a5d66" stroke-width="2" fill="none"/>
+  <path fill="#d9e4f2" d="M0 100H206V63H286V212H310V155H457V175H491V144H554V74H588V63H625V74H652V171H692V157H757V211H788V152H852V92H909V35H960V264H0Z"/>
+  <path fill="url(#windows)" d="M311 160H449V254H311ZM560 85H638V189H560ZM800 160H854V243H800ZM860 100H893V224H860ZM920 40H960V209H920Z"/>
+  <path fill="#fff" d="M0 214H268V204H455V227H588V201H673V213H687V193H797V236H831V180H960V264H0Z"/>
+  <g stroke="#cad6e7" stroke-width="3"><path d="M463 239h111m-111 9h111m32-30h49m-49 9h49m-49 9h49m45-27h78m-78 9h78m-78 9h78m64-30h91m-91 9h91m-91 9h91"/></g>
+  <path d="M0 264H960V336H0Z" fill="#e1e5ed"/>
+  <path d="M0 264h960m-960 37h960M37 264L-8 336m180-72-32 72m173-72-22 72m159-72-3 72m138-72 11 72m118-72 24 72m103-72 36 72" fill="none" stroke="#a4afc3" stroke-width="1.4"/>
+  <path fill="#8eb6e4" opacity=".86" d="M0 264H368L340 269L401 276L396 281L433 284L425 290L454 293L427 297L455 300L421 305L377 300L331 308L314 304L217 310L153 305L108 313L0 314Z"/>
+  <path d="M0 321h960" stroke="white" stroke-width="5"/>
+  <use xlink:href="#tree" transform="translate(31 74) scale(.74)"/>
+  <use xlink:href="#tree" transform="translate(325 71) scale(.755)"/>
+  <use xlink:href="#tree" transform="translate(177 8)"/>
+  <g fill="none" stroke="#414f60" stroke-width="4">
+    <path d="M493 264V108Q493 96 502 96H550m-64 168h14"/>
+    <path d="M532 97h27" stroke-width="8"/>
+    <path d="M824 230H922M824 238H922M818 247H928M832 230V264M914 230V264"/>
+  </g>
+  <circle cx="309" cy="287" r="11" fill="#0072b2" stroke="white" stroke-width="4"/>
+  <path d="M736 277h20v20h-20Z" fill="#d55e00" stroke="white" stroke-width="4"/>
+
+  </svg>
+  <g transform="translate(72 844)">
+    <circle cx="14" cy="-14" r="14" fill="#0072b2"/>
+    <text x="48" font-size="39">有树荫</text>
+    <text x="388" class="bold" text-anchor="end" font-size="56">31.6 °C</text>
+    <path d="M548-28h28v28h-28Z" fill="#d55e00"/>
+    <text x="596" font-size="39">无遮挡</text>
+    <text x="936" class="bold" text-anchor="end" font-size="56">35.8 °C</text>
+    <path d="M0 60H936" stroke="#a7acb6" stroke-width="2"/>
+    <text y="181" font-size="49" class="bold">树荫路段的地表温度低</text>
+    <text x="936" y="200" class="accent bold" text-anchor="end" font-size="118" letter-spacing="-3">4.2 °C</text>
+    <path d="M0 270H936" stroke="#a7acb6" stroke-width="2"/>
+    <g font-size="33" class="ink">
+      <text class="ink" y="350">一次对照只能说明两个点位当时的差值。</text>
+      <text class="ink" y="404">地表温度不能直接代表行人的体感。</text>
+    </g>
+  </g>
+</svg>

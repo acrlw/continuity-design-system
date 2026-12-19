@@ -1,0 +1,158 @@
+{
+  "meta": {
+    "name": "Smooth Corner & Concentric Geometry Specification",
+    "version": "1.0.0",
+    "note": "接入角 alpha 在接口中用度，公式中的 α 用弧度。连续阶数说明目标曲线的性质。分段三次拟合以两端位置、切向和曲率为约束。"
+  },
+  "defaults": {
+    "law": "exp-default",
+    "fitMode": "arc-ramp",
+    "segsPerCorner": 8,
+    "alphaRectDeg": 27,
+    "alphaCapsuleDeg": 27,
+    "alphaRectRangeDeg": [4, 45],
+    "alphaCapsuleRangeDeg": [0.5, 88],
+    "alphaCapsuleShiftedRangeDeg": [0.5, 60],
+    "scale": 1.0,
+    "nestMode": "normal-equidistant",
+    "smoothCapsule": true,
+    "vectorTopology": "4C+1A+4C",
+    "uiSegs": 4,
+    "printSegs": 16,
+    "runtime": { "law": "exp-default", "fitMode": "arc", "optimize": true, "segs": 4, "alpha": 27, "capsuleAlpha": 27, "scale": 1.0, "nest": "offset", "smoothCapsule": true }
+  },
+  "groups": {
+    "toolbar": {"selector":".ds-toolbar","insetPx":4,"heightPx":32,"touchHeightPx":40,"iconShape":"circle","buttonShape":"capsule"},
+    "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"equidistantEnd":"semicircle"},
+    "optionList": {"selector":".ds-option-list","insetPx":4,"gapPx":2,"minHeightPx":34,"touchMinHeightPx":42},
+    "insetOrigin":"最外沿，包含内描边。取组件当前内边距。",
+    "capsuleAngle":"先求首、末两项能同时容纳的端帽。宽度不足时用 0.5 度步长缩小请求角。方形端部使用半圆。"
+  },
+  "fitModes": {
+    "arc-ramp": {
+      "runtimeKey": "arc",
+      "label": "每侧 n 段三次曲线，中间保留圆弧",
+      "options": { "4": "4C+1A+4C", "8": "8C+1A+8C", "16": "16C+1A+16C" },
+      "exceptions": "单段构造每侧固定 1C。矩形 α=45° 时没有中间圆弧。整角单峰和 n > 2 的超椭圆滑杆刻度没有圆弧段。"
+    },
+    "pure-nC": {
+      "runtimeKey": "pure",
+      "label": "每个 90° 角共 n 段三次曲线。胶囊的一个端帽共 2n 段。",
+      "options": { "4": "整角 4C", "8": "整角 8C", "16": "整角 16C" },
+      "exceptions": "普通圆弧和微圆角始终使用圆弧。超椭圆可选整角 2C 或 3C，n = 2 时使用精确圆弧。"
+    }
+  },
+  "laws": {
+    "exp-default": {
+      "label": "G∞ 指数商 (a = √3/2)",
+      "continuity": "G∞",
+      "formula": "F(u) = e^(-a/u) / (e^(-a/u) + e^(-a/(1-u))), a = √3/2",
+      "use": "默认缓和段。u 为已走弧长占比，F(0)=0，F(1)=1。"
+    },
+    "exp-soft": {
+      "label": "G∞ 指数商 (a = 0.45)",
+      "continuity": "G∞",
+      "formula": "F(u) 同 exp-default，a = 0.45",
+      "use": "曲率仍然递增，曲率随弧长的增长率有两个峰。"
+    },
+    "exp-steep": {
+      "label": "G∞ 指数商 (a = 2.0)",
+      "continuity": "G∞",
+      "formula": "F(u) 同 exp-default，a = 2",
+      "use": "曲率变化集中在缓和段中间。"
+    },
+    "bump": {
+      "label": "G∞ 整角单峰",
+      "continuity": "G∞",
+      "formula": "F(u) = exp(-0.55·(1/(u(1-u)) − 4)), 0 < u < 1",
+      "use": "u 从整角起点量到终点。曲率在中点达到峰值，两端归零，不接圆弧。"
+    },
+    "poly-g5": {
+      "label": "G⁵ 七次多项式",
+      "continuity": "G⁵",
+      "formula": "F(u) = 35u⁴ − 84u⁵ + 70u⁶ − 20u⁷",
+      "use": "曲率在两端的一至三阶导数为零。"
+    },
+    "poly-g4": {
+      "label": "G⁴ 五次多项式",
+      "continuity": "G⁴",
+      "formula": "F(u) = 10u³ − 15u⁴ + 6u⁵",
+      "use": "曲率在两端的一、二阶导数为零。"
+    },
+    "poly-g3": {
+      "label": "G³ 三次多项式",
+      "continuity": "G³",
+      "formula": "F(u) = 3u² − 2u³",
+      "use": "曲率在两端的一阶导数为零。"
+    },
+    "poly-g2": {
+      "label": "G² 欧拉螺线",
+      "continuity": "G²",
+      "formula": "F(u) = u",
+      "use": "曲率随弧长线性增加。"
+    },
+    "cubic-g3": {
+      "label": "单段三次 Bézier（圆心内移 k*）",
+      "continuity": "直边 G²，圆弧端 G³",
+      "formula": "d = (1 + 4α/π)R, Δ = k*Rα², c = R·tan(α/2) + Δ/sin α, b = 3c²/(2R·sin α), a = d − b − c(cos α + sin α) − R(cos α − sin α)",
+      "use": "沿两条坐标轴各向内移动 Δ。求解 6b²cos α = (4b+a)c，使圆弧端 dκ/ds = 0。α = 27° 时 k* ≈ 0.136054。"
+    },
+    "cubic-g3-k5": {
+      "label": "单段三次 Bézier（固定 k = 1/5）",
+      "continuity": "G²",
+      "formula": "Δ = Rα²/5，其余同 cubic-g3",
+      "use": "沿用相同的起弯距离和末端曲率，不要求圆弧端的曲率导数为零。"
+    },
+    "cubic-g2": {
+      "label": "单段三次 Bézier（固定圆心）",
+      "continuity": "G²",
+      "formula": "Δ = 0, c = R·tan(α/2), b = 3c²/(2R·sin α), a = d − R(1 − sin α) − b − c·cos α",
+      "use": "取 α = 27°、d = 1.6R 时，峰值曲率约为 1.292/R。"
+    },
+    "squircle-4": {
+      "label": "超椭圆（Lamé）",
+      "continuity": "G²",
+      "circleLimit": { "below": 2.005, "continuity": "G¹", "perCorner": "1A", "radius": "d" },
+      "minimumCubicsPerCorner": [
+        { "from": 2.005, "below": 2.05, "count": 4 },
+        { "from": 2.05, "below": 2.206, "count": 3 },
+        { "from": 2.206, "through": 8, "count": 2 }
+      ],
+      "formula": "|x|^n + |y|^n = 1",
+      "exponent": { "runtimeKey": "n", "default": 4, "min": 2, "max": 8, "step": 0.05 },
+      "pureSegmentsPerCorner": [2, 3, 4, 8, 16],
+      "use": "n = 2 画正圆。滑杆上 2.05 至 2.20 的 2C 档自动使用 3C，2.25 起恢复 2C。整角 4C、8C、16C 分别优化接点、切向和控制柄以降低最大径向偏差。三次拟合与直边 G² 接续，内部 G³ 连续，曲率在 45° 达到峰值。等宽内框沿外框法线内缩。"
+    },
+    "circle": {
+      "label": "普通圆弧",
+      "continuity": "G¹",
+      "formula": "直边 κ = 0，圆弧 κ = 1/R",
+      "use": "矩形按相同 d、α 下默认指数商在对角线处的距离换算半径。胶囊取半圆。"
+    },
+    "micro": {
+      "label": "微圆角",
+      "continuity": "G¹",
+      "formula": "R = min(d, 0.5·min(W,H))",
+      "use": "矩形直接以 d 为半径，省略时为 5px。胶囊取半圆。"
+    }
+  },
+  "concentricRules": {
+    "g1Circle": "r_in = max(0, r_out − h)",
+    "smoothNormalOffset": "P_h(s) = P(s) + h N_in(s),  κ_h = κ / (1 − hκ)",
+    "closedFormSingleCubic": {
+      "formula": "O_in = O_out, R_in = R − h, d_in = d − h, c = R_in·tan(α/2) + Δ/sin α, b = 3c²/(2R_in·sin α), a = d_in − R_in(1 − sin α) − Δ − b − c·cos α",
+      "validity": "保留外角的 Δ。要求 R_in、d_in、a、b、c 全部为正。这是一段满足端点 G² 的近似，法向距离会随位置变化。"
+    },
+    "safetyCondition": "h < 1/κ_max 使局部内偏移保持正则。另需检查内框尺寸和自交。实际 SVG 由法向取样后重新分段拟合。"
+  },
+  "presets": {
+    "card-outer":         { "d": 54, "law": "exp-default", "alpha": 27, "topology": "4C+1A+4C" },
+    "card-nested":        { "d": 54, "inset": 14, "nest": "normal-equidistant" },
+    "card-cubic-g3":      { "d": 54, "law": "cubic-g3",    "alpha": 27, "topology": "1C+1A+1C" },
+    "card-cubic-g3-k5":   { "d": 54, "law": "cubic-g3-k5", "alpha": 27, "topology": "1C+1A+1C" },
+    "card-cubic-nested":  { "d": 54, "law": "cubic-g3",    "inset": 14, "nest": "closed-form-g2" },
+    "control-soft":       { "d": 22, "law": "exp-default", "alpha": 27, "topology": "4C+1A+4C" },
+    "editorial-pdf":      { "d": 10, "law": "poly-g3",     "alpha": 22, "topology": "16C+1A+16C" },
+    "capsule-pill":       { "capsule": true, "law": "exp-default", "alpha": 27 }
+  }
+}

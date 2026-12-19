@@ -1,0 +1,252 @@
+/** Source curvature profiles. Use getFittedCornerSamples to inspect the fitted path. */
+interface LawDefinition<K extends string> {
+  readonly label: string;
+  readonly kind: K;
+  readonly F: K extends 'circle' | 'micro' ? (u?: number) => number : (u: number) => number;
+}
+
+export const SMOOTH_LAWS: {
+  readonly 'exp-default': LawDefinition<'ramp'>;
+  readonly 'exp-soft': LawDefinition<'ramp'>;
+  readonly 'exp-steep': LawDefinition<'ramp'>;
+  readonly 'poly-g2': LawDefinition<'ramp'>;
+  readonly 'poly-g3': LawDefinition<'ramp'>;
+  readonly 'poly-g4': LawDefinition<'ramp'>;
+  readonly 'poly-g5': LawDefinition<'ramp'>;
+  readonly bump: LawDefinition<'whole'>;
+  readonly 'cubic-g2': LawDefinition<'cubic_g2'>;
+  readonly 'cubic-g3': LawDefinition<'cubic_g3'> & { readonly shiftK: null };
+  readonly 'cubic-g3-k5': LawDefinition<'cubic_g3'> & { readonly shiftK: 0.2 };
+  readonly 'squircle-4': LawDefinition<'squircle'> & { readonly n: 4 };
+  readonly circle: LawDefinition<'circle'>;
+  readonly micro: LawDefinition<'micro'>;
+};
+
+export type SmoothLaw = keyof typeof SMOOTH_LAWS;
+export type FitMode = 'arc' | 'pure';
+
+export interface CurveOptions {
+  /** Default 'exp-default'. */
+  law?: SmoothLaw;
+  /** Entry angle in degrees. Default 27. */
+  alpha?: number;
+  /** Lamé exponent for 'squircle-4'. Pass 4 explicitly to use the current fit at n = 4. */
+  n?: number;
+  /** Positive integer. Default 4. Counts depend on the shape, law and fit mode. */
+  segs?: number;
+  /** Default 'arc'. */
+  fitMode?: FitMode;
+  /** Use optimized fits where available. Default true. */
+  optimize?: boolean;
+}
+
+export interface RectOptions extends CurveOptions {
+  /** Corner extent along each adjacent side. Default 32, or 5 for 'micro'. */
+  d?: number;
+  /** Throw RangeError for invalid dimensions, extent or applicable angle. */
+  strict?: boolean;
+}
+
+export interface CapsuleOptions extends CurveOptions {
+  /** Throw RangeError if the requested angle or cap span does not fit. */
+  strict?: boolean;
+}
+
+export interface InsetOptions extends RectOptions {
+  /** Measure a capsule instead of a rectangle. The capsule determines its own extent. */
+  capsule?: boolean;
+}
+
+/** Closed SVG path in the box's local coordinates. */
+export function buildSmoothRectPath(w: number, h: number, options?: RectOptions): string;
+export function buildSmoothCapsulePath(w: number, h: number, options?: CapsuleOptions): string;
+
+export interface ResolvedCapsule {
+  readonly u: UnitCapsule;
+  /** Scale of the normalized cap. Equals the arc radius when a circular arc is present. */
+  readonly R: number;
+  /** Actual extent of one cap along the long axis. */
+  readonly Dcap: number;
+  /** Actual entry angle in degrees for angle-driven laws. */
+  readonly aEff: number;
+  /** Long side needed by the requested cap pair before adapting to the box. */
+  readonly minimumLength: number;
+  readonly adjusted: boolean;
+}
+
+/** Requires finite positive dimensions even when strict is false. */
+export function resolveSmoothCapsule(w: number, h: number, options?: CapsuleOptions): ResolvedCapsule;
+
+/** Use outer dimensions. Keep the inset strictly below this limit with a numerical margin. */
+export function getSmoothInsetLimit(w: number, h: number, options?: InsetOptions): number;
+
+/** Outer dimensions in, inner-local path out. Translate by (T,T) inside the outer box. */
+export function buildExactOffsetRectPath(
+  w: number, h: number, T: number, outerD: number, lawKey?: SmoothLaw,
+  alpha?: number, segs?: number, fitMode?: FitMode, optimize?: boolean, n?: number
+): string;
+
+/** Inner dimensions in, inner-local path out. The legacy outerH slot is ignored. */
+export function buildExactOffsetCapsulePath(
+  w: number, h: number, T: number, outerH?: number, options?: CurveOptions
+): string;
+
+/** Single-cubic approximation. Returns null for unsupported or infeasible cases. */
+export function buildClosedFormOffsetRectPath(
+  w: number, h: number, T: number, outerD: number,
+  options?: Pick<CurveOptions, 'law' | 'alpha' | 'fitMode'>
+): string | null;
+
+/** Diagonal extent correction for a similar inner corner. */
+export function getLawKFactor(lawKey?: SmoothLaw, alphaDeg?: number, n?: number): number;
+
+/** Unit offsets measured leftward and downward from the top-right vertex. */
+export interface CornerPoint {
+  readonly dx: number;
+  readonly dy: number;
+}
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface Cubic<P = Point> {
+  readonly p0: P;
+  readonly p1: P;
+  readonly p2: P;
+  readonly p3: P;
+}
+
+export interface UnitCorner {
+  readonly kind: '4c1a4c' | 'pure' | 'whole' | 'squircle' | 'circle' | 'micro';
+  /** Entry side only, up to the circular arc or diagonal. */
+  readonly cubics: readonly Cubic<CornerPoint>[];
+  /** Unsplit 90-degree control net for a three-cubic superellipse. */
+  readonly quadrant?: readonly Cubic<CornerPoint>[];
+  readonly aRad: number;
+  readonly betaRad: number;
+  readonly R: number;
+  readonly maxKPerD: number;
+}
+
+export function getUnit4C1A4C(
+  lawKey?: SmoothLaw, alphaDeg?: number, segsPerRamp?: number,
+  fitMode?: FitMode, optimize?: boolean, n?: number
+): UnitCorner;
+export const getUnitCorner4C1A4C: typeof getUnit4C1A4C;
+
+export interface CapsuleCubic extends Cubic {
+  readonly th0: number;
+  readonly th1: number;
+  readonly k0: number;
+  readonly k1: number;
+}
+
+export interface UnitCapsule {
+  readonly kind: 'smooth' | 'pure' | 'whole' | 'squircle' | 'circle';
+  readonly cubics: readonly CapsuleCubic[];
+  readonly aRad: number;
+  readonly betaFull: number;
+  readonly X1: number;
+  readonly Y1: number;
+  readonly denom: number;
+  readonly spanPerR: number;
+}
+
+export function getUnitCapsuleData(
+  lawKey?: SmoothLaw, alphaDeg?: number, segsPerRamp?: number,
+  fitMode?: FitMode, optimize?: boolean, n?: number
+): UnitCapsule;
+
+export interface CornerSample extends CornerPoint {
+  /** Tangent angle in radians. */
+  readonly th: number;
+  /** Curvature at unit extent. Divide by the effective extent for physical curvature. */
+  readonly k: number;
+}
+
+export interface FittedCornerSamples {
+  readonly pts: readonly CornerSample[];
+  readonly RPerD: number;
+  readonly maxKPerD: number;
+  readonly length: number;
+}
+
+/** Sample one normalized 90-degree corner at samples + 1 positions, including both ends. */
+export function getFittedCornerSamples(
+  lawKey?: SmoothLaw, alpha?: number, samples?: number, segs?: number,
+  fitMode?: FitMode, optimize?: boolean, n?: number
+): FittedCornerSamples;
+
+export interface SingleCubicSample extends Point {
+  readonly s: number;
+  readonly th: number;
+  readonly k: number;
+  readonly speed: number;
+  readonly slope: number;
+}
+
+export interface SingleCubicG3 {
+  readonly P0: Point;
+  readonly P1: Point;
+  readonly P2: Point;
+  readonly P3: Point;
+  readonly D1: number;
+  readonly X1: number;
+  readonly Y1: number;
+  readonly ell1: number;
+  readonly maxK: number;
+  readonly aRad: number;
+  readonly raw: readonly SingleCubicSample[];
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+  readonly k: number;
+  readonly kStar: number;
+  readonly delta: number;
+  readonly denom: number;
+  readonly spanPerR: number;
+}
+
+/** s = alphaRad / (pi / 4). Default fOverR = 1 + s. */
+export function solveCriticalG3K(s: number, fOverR?: number): number;
+/** Pass radians here. Omitting shiftK or passing null selects the critical shift. */
+export function buildSingleCubicG3(alphaRad: number, shiftK?: number | null): SingleCubicG3;
+
+export interface GroupOptions extends CurveOptions {
+  d?: number;
+  /** Inside stroke width in CSS pixels. Default 0. */
+  strokeWidth?: number;
+  stroke?: string;
+  /** Enable coverage masks when supported. Default true. */
+  pixelCoverage?: boolean;
+}
+
+export interface MaskOptions extends GroupOptions {
+  capsule?: boolean;
+  /** Retain fractional dimensions at non-integer device pixel ratios. */
+  grouped?: boolean;
+  /** Distance from a larger parent outline in CSS pixels. */
+  inset?: number;
+}
+
+// Allow geometry-only consumers to omit the DOM library from their TypeScript project.
+type BrowserElement<K extends string> =
+  typeof globalThis extends Record<K, { prototype: infer T }> ? T : never;
+
+/** Apply once after layout. Call again when the element changes size. */
+export function applyAnalyticSmoothMask(
+  el: BrowserElement<'HTMLElement'> | null | undefined, options?: MaskOptions
+): void;
+
+export interface SmoothGroup {
+  refresh(changes?: GroupOptions): void;
+  outline(button: BrowserElement<'HTMLButtonElement'>, w: number, h: number): string;
+  destroy(): void;
+}
+
+/** Bind a mounted .ds-toolbar or .ds-option-list and its direct button children. */
+export function bindSmoothGroup(
+  group: BrowserElement<'HTMLElement'>, init?: GroupOptions
+): SmoothGroup;

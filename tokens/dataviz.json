@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "name": "Data Visualization, Profiling, RL & Math Diagram Tokens",
+    "note": "图表用颜色、线型和标记区分数据。浅色与深色主题沿用相同的系列顺序。"
+  },
+  "categorical": {
+    "okabeItoSafe": [
+      { "id": "series-1", "name": "Azure Blue",     "hex": "#0072B2", "dark": "#4EA8DE", "dash": "none",    "marker": "circle",   "role": "主曲线 / 核心方案" },
+      { "id": "series-2", "name": "Vermilion",      "hex": "#D55E00", "dark": "#F28B50", "dash": "6 3",     "marker": "square",   "role": "对比基准 / 误差项" },
+      { "id": "series-3", "name": "Bluish Green",   "hex": "#009E73", "dark": "#34D399", "dash": "2 2",     "marker": "diamond",  "role": "真圆弧 / 目标基线" },
+      { "id": "series-4", "name": "Reddish Purple", "hex": "#CC79A7", "dark": "#E39CC2", "dash": "2 2",     "marker": "triangle", "role": "次级算法 / 高阶分支" },
+      { "id": "series-5", "name": "Amber Orange",   "hex": "#E69F00", "dark": "#FBBF24", "dash": "8 3 2 3", "marker": "cross",    "role": "接缝点 / 警示标记" },
+      { "id": "series-6", "name": "Sky Cyan",       "hex": "#56B4E9", "dark": "#7DD3FC", "dash": "4 2",     "marker": "ring",     "role": "辅助包络 / 区间带" }
+    ]
+  },
+  "sequential": {
+    "cobalt":  ["#eff6ff", "#bfdbfe", "#60a5fa", "#2563eb", "#1d4ed8", "#1e3a8a"],
+    "warmInk": ["#faf7f2", "#e7decb", "#cbb99a", "#9c8563", "#69563c", "#3b2f1f"]
+  },
+  "diverging": {
+    "coolWarm": ["#1d4ed8", "#60a5fa", "#dbeafe", "#f3f4f6", "#fee2e2", "#f87171", "#b91c1c"]
+  },
+  "profiling": {
+    "note": "火焰图与甘特图按执行阶段配色。同一阶段内可用明度区分调用栈深度。",
+    "geometry": {
+      "flameRowHeight": "27px",
+      "flameTouchRowHeight": "34px",
+      "ganttTrackHeight": "34px",
+      "ganttPhaseTrackHeight": "37px",
+      "ganttStackedTrackHeight": "24px",
+      "spanGap": "2px",
+      "levelGap": "3px",
+      "spanRadius": "4px",
+      "labelMinWidthPx": 44,
+      "labelFit": "按实际文字宽度决定是否放下函数名或耗时。44px 供无法测量文字宽度的场合参考。",
+      "labelPaddingPx": 6,
+      "labelGapPx": 8,
+      "budgetLineDash": "4 3"
+    },
+    "phases": {
+      "obs":     { "label": "Observation", "light": "#0284C7", "lightSoft": "#E0F2FE", "dark": "#38BDF8", "darkSoft": "#0C4A6E", "editorial": "#0284C7", "pattern": "solid", "note": "状态采样 / 传感器读取" },
+      "sync":    { "label": "DMA / Sync Wait", "light": "#D97706", "lightSoft": "#FEF3C7", "dark": "#FBBF24", "darkSoft": "#453214", "editorial": "#D97706", "pattern": "hatch", "note": "PCIe 搬运 / 锁等待 / 同步栅栏" },
+      "policy":  { "label": "Policy / CUDA", "light": "#6D28D9", "lightSoft": "#EDE9FE", "dark": "#A78BFA", "darkSoft": "#322459", "editorial": "#6D28D9", "pattern": "solid", "note": "策略前向 / 神经网络 / Kernel" },
+      "physics": { "label": "Physics / Sim", "light": "#0F766E", "lightSoft": "#CCFBF1", "dark": "#2DD4BF", "darkSoft": "#153E3B", "editorial": "#0F766E", "pattern": "solid", "note": "物理仿真 / 碰撞求解 / 步进" },
+      "hotspot": { "label": "Hotspot / Stall", "light": "#BE123C", "lightSoft": "#FEE2E2", "dark": "#FB7185", "darkSoft": "#4C1D24", "editorial": "#BE123C", "pattern": "dense", "note": "内存分配 / GC / 超帧瓶颈" },
+      "idle":    { "label": "Idle / Bubble", "light": "#7C8594", "lightSoft": "#F1F5F9", "dark": "#64748B", "darkSoft": "#2B3240", "editorial": "#7C8594", "pattern": "dot", "note": "空闲等待 / 流水线气泡" },
+      "render":  { "label": "Render / Sensor", "light": "#2563EB", "lightSoft": "#DBEAFE", "dark": "#3B82F6", "darkSoft": "#1E3A5F", "editorial": "#2563EB", "pattern": "solid", "note": "渲染管线 / 视觉传感器 / 光栅" }
+    }
+  },
+  "rlMetrics": {
+    "note": "突出平滑趋势，保留较淡的原始曲线。用色带表示多次运行的波动范围，并注明统计量。均值上下一个标准差表示离散程度。",
+    "layers": {
+      "rawCurve":       { "strokeWidth": 1.0, "opacity": 0.24 },
+      "confidenceBand": { "fillOpacity": 0.15, "stroke": "none" },
+      "emaTrend":       { "strokeWidth": 2.3, "opacity": 1.0 },
+      "targetLine":     { "strokeWidth": 1.3, "dash": "5 3", "opacity": 0.72 },
+      "warnZone":       { "fillOpacity": 0.09 }
+    },
+    "semanticRoles": {
+      "return":  { "label": "Episode Return", "seriesIdx": 0 },
+      "baseline":{ "label": "Baseline / Old", "seriesIdx": 1 },
+      "success": { "label": "Success Rate",   "seriesIdx": 2 },
+      "kl":      { "label": "Approx KL",      "seriesIdx": 4, "warnThreshold": 0.02 },
+      "entropy": { "label": "Policy Entropy", "seriesIdx": 3 },
+      "valLoss": { "label": "Value Loss",     "seriesIdx": 5 }
+    }
+  },
+  "strokeHierarchy": {
+    "gridline":      { "width": "1px",    "opacity": 0.14 },
+    "axis":          { "width": "1px",    "opacity": 0.32 },
+    "referenceLine": { "width": "1.35px", "opacity": 0.65, "dash": "4 3" },
+    "secondaryData": { "width": "1.75px", "opacity": 0.80 },
+    "primaryData":   { "width": "2.4px",  "opacity": 1.0 }
+  },
+  "mathPrimitives": {
+    "anchorPoint":  { "radius": 4.2, "fill": "series", "stroke": "surface", "strokeWidth": 1.6 },
+    "controlPoint": { "radius": 3.4, "fill": "surface", "stroke": "series", "strokeWidth": 1.7 },
+    "handleArm":    { "width": 1.4, "opacity": 0.85, "dash": "none" },
+    "seamMarker":   { "radius": 4.0, "color": "#f59e0b", "stroke": "surface" },
+    "caliper":      { "width": 2.2, "exactColor": "#16a34a", "warnColor": "#ef4444" }
+  }
+}

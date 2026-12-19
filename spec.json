@@ -1,0 +1,881 @@
+{
+  "id": "continuity-design-system",
+  "version": "1.0.0",
+  "language": "zh-CN",
+  "source": "specimen.html#sec-export",
+  "precedence": [
+    "用户明确要求",
+    "本次第 18 节导出设置",
+    "所选主题与本规范默认值",
+    "媒介示例建议"
+  ],
+  "defaults": {
+    "meta": {
+      "theme": "apple-porcelain",
+      "themeName": "瓷白清透",
+      "architecture": "craft",
+      "font": "misans-fira",
+      "mathFont": "fira-math",
+      "density": "standard",
+      "mono": "ibm",
+      "surface": "standard",
+      "motion": "normal",
+      "contrast": "normal",
+      "vision": "normal"
+    },
+    "color": {
+      "bg": {
+        "page": "#f6f7f9",
+        "surface": "#ffffff",
+        "subtle": "#f3f5f8",
+        "soft": "#eaedf2",
+        "hover": "#e1e5ed"
+      },
+      "ink": {
+        "primary": "#1d1d1f",
+        "secondary": "#5a5d66",
+        "tertiary": "#8a8e98",
+        "note": "#676a71"
+      },
+      "border": {
+        "hairline": "rgba(29, 29, 31, 0.085)",
+        "strong": "rgba(29, 29, 31, 0.20)"
+      },
+      "semantic": {
+        "accent": "#0066cc",
+        "accentInk": "#ffffff",
+        "accentSoft": "#edf4fd",
+        "accentHover": "#0055ad",
+        "accentFg": "#0163c5",
+        "accentPress": "#004b98",
+        "success": "#15803d",
+        "warning": "#b45309",
+        "danger": "#c81e1e",
+        "successFg": "#176d37",
+        "warningFg": "#96480d",
+        "dangerFg": "#b31e1e",
+        "dangerInk": "#ffffff",
+        "dangerHover": "#b01a1a",
+        "dangerPress": "#9a1717"
+      },
+      "viz": {
+        "series1": "#0072b2",
+        "series2": "#d55e00",
+        "series3": "#009e73",
+        "series4": "#cc79a7",
+        "series5": "#e69f00",
+        "series6": "#56b4e9"
+      },
+      "profiling": {
+        "obs": "#0284c7",
+        "policy": "#6d28d9",
+        "physics": "#0f766e",
+        "sync": "#d97706",
+        "hotspot": "#be123c",
+        "idle": "#7c8594"
+      }
+    },
+    "typography": {
+      "fontFamily": {
+        "ui": [
+          "Fira Sans",
+          "MiSans",
+          "MiSans VF",
+          "HarmonyOS Sans SC",
+          "Noto Sans CJK SC",
+          "PingFang SC",
+          "Microsoft YaHei",
+          "sans-serif"
+        ],
+        "heading": [
+          "Fira Sans",
+          "MiSans",
+          "MiSans VF",
+          "HarmonyOS Sans SC",
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "quote": [
+          "Kaiti SC",
+          "STKaiti",
+          "Source Serif 4",
+          "Songti SC",
+          "serif"
+        ],
+        "math": [
+          "Fira Math",
+          "STIX Two Math",
+          "Cambria Math",
+          "math"
+        ],
+        "mono": [
+          "IBM Plex Mono",
+          "Source Code Pro",
+          "ui-monospace",
+          "monospace"
+        ]
+      }
+    },
+    "spacing": {
+      "cardInline": "20px"
+    },
+    "shape": {
+      "cornerLaw": "exp-default",
+      "topology": "4C+1A+4C",
+      "fitMode": "arc",
+      "optimize": true,
+      "pixelCoverage": true,
+      "entryAngleDeg": 27,
+      "capsuleAngleDeg": 27,
+      "fitSegments": 4,
+      "segmentsPerCorner": 8,
+      "arcAngleDeg": 36,
+      "cardExtent": "43.88847135px",
+      "controlExtent": "10.88px",
+      "scaleFactor": 1,
+      "nestingMode": "offset",
+      "buttonShape": "rect",
+      "smoothCapsule": true
+    },
+    "motion": {
+      "duration": {
+        "instant": "90ms",
+        "fast": "160ms",
+        "standard": "240ms",
+        "sheet": "320ms"
+      },
+      "easing": {
+        "standard": [
+          0.22,
+          1,
+          0.36,
+          1
+        ],
+        "outExpo": [
+          0.16,
+          1,
+          0.3,
+          1
+        ],
+        "inExit": [
+          0.4,
+          0,
+          1,
+          1
+        ],
+        "spring": [
+          0.34,
+          1.48,
+          0.64,
+          1
+        ]
+      },
+      "spring": {
+        "stiffness": 320,
+        "damping": 26
+      }
+    },
+    "zIndex": {
+      "base": 0,
+      "sticky": 20,
+      "dock": 100,
+      "popover": 120,
+      "drawer": 160,
+      "modal": 220,
+      "toast": 300
+    }
+  },
+  "themes": {
+    "apple-porcelain": {
+      "name": "瓷白清透",
+      "mood": "清透工业",
+      "color": {
+        "bg": {
+          "page": "#f6f7f9",
+          "surface": "#ffffff",
+          "subtle": "#f3f5f8",
+          "soft": "#eaedf2",
+          "hover": "#e1e5ed"
+        },
+        "ink": {
+          "primary": "#1d1d1f",
+          "secondary": "#5a5d66",
+          "tertiary": "#8a8e98",
+          "note": "#676a71"
+        },
+        "border": {
+          "hairline": "rgba(29, 29, 31, 0.085)",
+          "strong": "rgba(29, 29, 31, 0.20)"
+        },
+        "semantic": {
+          "accent": "#0066cc",
+          "accentInk": "#ffffff",
+          "accentSoft": "#edf4fd",
+          "accentHover": "#0055ad",
+          "accentFg": "#0163c5",
+          "accentPress": "#004b98",
+          "success": "#15803d",
+          "warning": "#b45309",
+          "danger": "#c81e1e",
+          "successFg": "#176d37",
+          "warningFg": "#96480d",
+          "dangerFg": "#b31e1e",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#b01a1a",
+          "dangerPress": "#9a1717"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "swiss-editorial": {
+      "name": "纸感出版",
+      "mood": "瑞士书刊",
+      "color": {
+        "bg": {
+          "page": "#f5f2eb",
+          "surface": "#fcfbf8",
+          "subtle": "#f2eee5",
+          "soft": "#e9e4d9",
+          "hover": "#dfd8ca"
+        },
+        "ink": {
+          "primary": "#1c1a17",
+          "secondary": "#575249",
+          "tertiary": "#847d71",
+          "note": "#6a645b"
+        },
+        "border": {
+          "hairline": "rgba(48, 45, 40, 0.12)",
+          "strong": "rgba(48, 45, 40, 0.28)"
+        },
+        "semantic": {
+          "accent": "#b8331e",
+          "accentInk": "#ffffff",
+          "accentSoft": "#f7ece8",
+          "accentHover": "#9e2a18",
+          "accentFg": "#ad311e",
+          "accentPress": "#8b2515",
+          "success": "#1b6b42",
+          "warning": "#a15208",
+          "danger": "#b41f1f",
+          "successFg": "#1b653f",
+          "warningFg": "#8a480b",
+          "dangerFg": "#a91f1e",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#9e1b1b",
+          "dangerPress": "#8b1818"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "muted-stone": {
+      "name": "石膏浅灰",
+      "mood": "低饱和高级",
+      "color": {
+        "bg": {
+          "page": "#efede9",
+          "surface": "#f9f8f5",
+          "subtle": "#f2f0ec",
+          "soft": "#e7e4de",
+          "hover": "#ddd9d1"
+        },
+        "ink": {
+          "primary": "#2b2a28",
+          "secondary": "#63615c",
+          "tertiary": "#918e87",
+          "note": "#676560"
+        },
+        "border": {
+          "hairline": "rgba(43, 42, 40, 0.10)",
+          "strong": "rgba(43, 42, 40, 0.22)"
+        },
+        "semantic": {
+          "accent": "#4a6b68",
+          "accentInk": "#ffffff",
+          "accentSoft": "#e8efee",
+          "accentHover": "#3d5a57",
+          "accentFg": "#476461",
+          "accentPress": "#364f4d",
+          "success": "#3f6e54",
+          "warning": "#9c6f3b",
+          "danger": "#9e423d",
+          "successFg": "#3b614c",
+          "warningFg": "#735634",
+          "dangerFg": "#913f3b",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#8b3a36",
+          "dangerPress": "#7a332f"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "botanical-moss": {
+      "name": "松烟青苔",
+      "mood": "自然有机",
+      "color": {
+        "bg": {
+          "page": "#f2f4ee",
+          "surface": "#fbfcf8",
+          "subtle": "#eef1e8",
+          "soft": "#e4e8dc",
+          "hover": "#d9dfd0"
+        },
+        "ink": {
+          "primary": "#1f2620",
+          "secondary": "#525d53",
+          "tertiary": "#7f8b80",
+          "note": "#5e695f"
+        },
+        "border": {
+          "hairline": "rgba(31, 38, 32, 0.10)",
+          "strong": "rgba(31, 38, 32, 0.22)"
+        },
+        "semantic": {
+          "accent": "#2d5f47",
+          "accentInk": "#ffffff",
+          "accentSoft": "#e6f0ea",
+          "accentHover": "#234d39",
+          "accentFg": "#2d5f47",
+          "accentPress": "#1f4432",
+          "success": "#2b6e49",
+          "warning": "#a1682c",
+          "danger": "#a93832",
+          "successFg": "#2a6644",
+          "warningFg": "#7a5428",
+          "dangerFg": "#9d3630",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#95312c",
+          "dangerPress": "#822b27"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "humanist-ink": {
+      "name": "宣纸黛青",
+      "mood": "温润人文",
+      "color": {
+        "bg": {
+          "page": "#f5f0e6",
+          "surface": "#fdfaf4",
+          "subtle": "#f2ebde",
+          "soft": "#e8dfd0",
+          "hover": "#ded3c1"
+        },
+        "ink": {
+          "primary": "#23201c",
+          "secondary": "#5d554a",
+          "tertiary": "#8c8274",
+          "note": "#696257"
+        },
+        "border": {
+          "hairline": "rgba(35, 32, 28, 0.11)",
+          "strong": "rgba(35, 32, 28, 0.24)"
+        },
+        "semantic": {
+          "accent": "#2c4c6b",
+          "accentInk": "#ffffff",
+          "accentSoft": "#e8eef4",
+          "accentHover": "#223c55",
+          "accentFg": "#2c4c6b",
+          "accentPress": "#1e354b",
+          "success": "#2e6b52",
+          "warning": "#9e5c24",
+          "danger": "#a6342c",
+          "successFg": "#2c604a",
+          "warningFg": "#7e4c22",
+          "dangerFg": "#99322a",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#922e27",
+          "dangerPress": "#802822"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "tech-humanist": {
+      "name": "钛灰青蓝",
+      "mood": "科技人文",
+      "color": {
+        "bg": {
+          "page": "#f2f4f6",
+          "surface": "#ffffff",
+          "subtle": "#edf0f3",
+          "soft": "#e3e7ec",
+          "hover": "#d8dee5"
+        },
+        "ink": {
+          "primary": "#1c232b",
+          "secondary": "#525d69",
+          "tertiary": "#818d99",
+          "note": "#5e6873"
+        },
+        "border": {
+          "hairline": "rgba(28, 35, 43, 0.10)",
+          "strong": "rgba(28, 35, 43, 0.22)"
+        },
+        "semantic": {
+          "accent": "#0e7490",
+          "accentInk": "#ffffff",
+          "accentSoft": "#e6f4f8",
+          "accentHover": "#0a5e75",
+          "accentFg": "#106983",
+          "accentPress": "#095367",
+          "success": "#0f766e",
+          "warning": "#c26a11",
+          "danger": "#c42733",
+          "successFg": "#126561",
+          "warningFg": "#86501a",
+          "dangerFg": "#a72632",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#ac222d",
+          "dangerPress": "#971e27"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    },
+    "studio-dark": {
+      "name": "深空暗色",
+      "mood": "夜间工作台",
+      "color": {
+        "bg": {
+          "page": "#161a22",
+          "surface": "#1e232e",
+          "subtle": "#252b38",
+          "soft": "#2d3444",
+          "hover": "#363e50"
+        },
+        "ink": {
+          "primary": "#eff1f5",
+          "secondary": "#a8b0bf",
+          "tertiary": "#798295",
+          "note": "#abb1bd"
+        },
+        "border": {
+          "hairline": "rgba(255, 255, 255, 0.09)",
+          "strong": "rgba(255, 255, 255, 0.20)"
+        },
+        "semantic": {
+          "accent": "#3b9eff",
+          "accentInk": "#071b30",
+          "accentSoft": "rgba(59, 158, 255, 0.15)",
+          "accentHover": "#5cb0ff",
+          "accentFg": "#6db5fc",
+          "accentPress": "#70b9ff",
+          "success": "#4ade80",
+          "warning": "#fbbf24",
+          "danger": "#f87171",
+          "successFg": "#4ade80",
+          "warningFg": "#fbbf24",
+          "dangerFg": "#f59697",
+          "dangerInk": "#151418",
+          "dangerHover": "#f98282",
+          "dangerPress": "#fa9292"
+        },
+        "viz": {
+          "series1": "#4ea8de",
+          "series2": "#f28b50",
+          "series3": "#34d399",
+          "series4": "#e39cc2",
+          "series5": "#fbbf24",
+          "series6": "#7dd3fc"
+        },
+        "profiling": {
+          "obs": "#38bdf8",
+          "policy": "#a78bfa",
+          "physics": "#2dd4bf",
+          "sync": "#fbbf24",
+          "hotspot": "#fb7185",
+          "idle": "#64748b"
+        }
+      }
+    },
+    "vivid-bauhaus": {
+      "name": "克莱因锐白",
+      "mood": "高饱和海报",
+      "color": {
+        "bg": {
+          "page": "#f4f5f8",
+          "surface": "#ffffff",
+          "subtle": "#eef0f5",
+          "soft": "#e4e7f0",
+          "hover": "#d8dceb"
+        },
+        "ink": {
+          "primary": "#11131a",
+          "secondary": "#494d5c",
+          "tertiary": "#7c8294",
+          "note": "#616676"
+        },
+        "border": {
+          "hairline": "rgba(17, 19, 26, 0.11)",
+          "strong": "rgba(17, 19, 26, 0.26)"
+        },
+        "semantic": {
+          "accent": "#1d4ed8",
+          "accentInk": "#ffffff",
+          "accentSoft": "#e8efff",
+          "accentHover": "#1e40af",
+          "accentFg": "#1d4ed8",
+          "accentPress": "#1a389a",
+          "success": "#059669",
+          "warning": "#ca8a04",
+          "danger": "#e11d48",
+          "successFg": "#09694e",
+          "warningFg": "#7c580d",
+          "dangerFg": "#ad1b3d",
+          "dangerInk": "#ffffff",
+          "dangerHover": "#c61a3f",
+          "dangerPress": "#ad1637"
+        },
+        "viz": {
+          "series1": "#0072b2",
+          "series2": "#d55e00",
+          "series3": "#009e73",
+          "series4": "#cc79a7",
+          "series5": "#e69f00",
+          "series6": "#56b4e9"
+        },
+        "profiling": {
+          "obs": "#0284c7",
+          "policy": "#6d28d9",
+          "physics": "#0f766e",
+          "sync": "#d97706",
+          "hotspot": "#be123c",
+          "idle": "#7c8594"
+        }
+      }
+    }
+  },
+  "fonts": [
+    {
+      "value": "misans-fira",
+      "label": "MiSans + Fira Sans（现代几何）"
+    },
+    {
+      "value": "ibm-plex",
+      "label": "IBM Plex + 冬青黑体（工程）"
+    },
+    {
+      "value": "source-serif",
+      "label": "Source Serif 4 + 宋体（出版）"
+    },
+    {
+      "value": "garamond",
+      "label": "EB Garamond + 宋体（古典）"
+    },
+    {
+      "value": "inter-noto",
+      "label": "Inter + 思源黑体（通用）"
+    },
+    {
+      "value": "hiragino-apple",
+      "label": "冬青黑体 / 苹方（温润）"
+    }
+  ],
+  "math": [
+    {
+      "value": "fira-math",
+      "label": "Fira Math（默认无衬线）"
+    },
+    {
+      "value": "stix-math",
+      "label": "STIX Two Math（学术衬线）"
+    },
+    {
+      "value": "euler-math",
+      "label": "Euler Math（人文直立）"
+    }
+  ],
+  "scale": {
+    "caption": {
+      "size": "12px",
+      "lineHeight": 1.45
+    },
+    "sm": {
+      "size": "13.5px",
+      "lineHeight": 1.5
+    },
+    "note": {
+      "size": "13px",
+      "lineHeight": 1.5
+    },
+    "body": {
+      "size": "15px",
+      "lineHeight": 1.66
+    },
+    "h3": {
+      "size": "17px",
+      "lineHeight": 1.35
+    },
+    "h2": {
+      "size": "21px",
+      "lineHeight": 1.28
+    },
+    "h1": {
+      "size": "32px",
+      "lineHeight": 1.2
+    },
+    "display": {
+      "size": "36px",
+      "lineHeight": 1.15
+    }
+  },
+  "spacing": {
+    "1": "4px",
+    "2": "8px",
+    "3": "12px",
+    "4": "16px",
+    "6": "24px",
+    "8": "32px",
+    "12": "48px",
+    "16": "64px"
+  },
+  "print": {
+    "pageSize": "210mm 297mm",
+    "pageMarginsMm": {
+      "report": {
+        "left": 20,
+        "right": 20,
+        "top": 22,
+        "bottom": 26
+      },
+      "latex": {
+        "left": 22,
+        "right": 22,
+        "top": 22,
+        "bottom": 22
+      },
+      "typst": {
+        "left": 22,
+        "right": 20,
+        "top": 22,
+        "bottom": 26
+      },
+      "specimen": {
+        "left": 18,
+        "right": 18,
+        "top": 20,
+        "bottom": 18
+      }
+    },
+    "bodySizePt": 10,
+    "baselinePt": 15,
+    "minStrokePt": 0.35
+  },
+  "accessibility": {
+    "desktopPx": 24,
+    "touchPx": 44,
+    "standardControlPx": 32,
+    "normalContrast": 4.5,
+    "largeContrast": 3,
+    "insideFocusPx": 2
+  },
+  "layout": {
+    "craft": "纯平明度",
+    "editorial": "瑞士图纸",
+    "hairline": "经典描边"
+  },
+  "media": {
+    "print": {
+      "label": "出版物与报告",
+      "rules": [
+        "pdf-print",
+        "typography",
+        "dataviz-math"
+      ],
+      "start": [
+        "templates/doc-a4.typ",
+        "templates/doc-a4.tex",
+        "examples/article.html"
+      ],
+      "suggestion": "按目标版心排正文，通用 A4 可用 118 + 8 + 44 mm。",
+      "checks": [
+        "页码和跨页表头",
+        "正文可搜索，图注与图同页",
+        "检查实际嵌入字体和灰度层次"
+      ]
+    },
+    "ui": {
+      "label": "UI 与产品界面",
+      "rules": [
+        "visual-principles",
+        "components",
+        "shape-and-corners",
+        "iconography"
+      ],
+      "start": [
+        "examples/interface.html",
+        "templates/base.css",
+        "src/smooth-corner.js"
+      ],
+      "suggestion": "先让读数和主操作对齐，密度变化后重算轮廓。",
+      "checks": [
+        "320 px 与桌面宽度",
+        "浅色、深色和长标签",
+        "焦点线、触控面积、内缩距离"
+      ]
+    },
+    "ux": {
+      "label": "UX 与交互",
+      "rules": [
+        "accessibility-and-focus",
+        "microcopy-and-recovery",
+        "motion-and-layers",
+        "scrollbars-and-edges"
+      ],
+      "start": [
+        "examples/interface.html",
+        "templates/motion.js"
+      ],
+      "suggestion": "先画出成功、校验失败、重试和取消的路径，再安排动效。",
+      "checks": [
+        "键盘及触摸可达，退出恢复焦点",
+        "失败保留输入，重试不重复提交",
+        "减弱动态和静态替代"
+      ]
+    },
+    "blog": {
+      "label": "Blog 与长文",
+      "rules": [
+        "typography",
+        "visual-principles",
+        "dataviz-math"
+      ],
+      "start": [
+        "examples/article.html",
+        "templates/base.css",
+        "templates/latex-math.js"
+      ],
+      "suggestion": "正文按约 28 至 38 个汉字安排，先给结论，再给图和来源。",
+      "checks": [
+        "窄屏图例不遮字",
+        "标题层次和替代文本",
+        "公式可复制，长链接能换行"
+      ]
+    },
+    "video": {
+      "label": "视频与字幕",
+      "rules": [
+        "cross-media",
+        "motion-and-layers",
+        "typography"
+      ],
+      "start": [
+        "examples/storyboard.html"
+      ],
+      "suggestion": "示例用 16:9 和 15 秒三镜。根据旁白、读速、平台遮挡区另定时长与安全区。",
+      "checks": [
+        "字幕起止与口播相符",
+        "静音仍看懂对比，切出不截字",
+        "首中尾帧与目标比例，明确分镜或成片"
+      ]
+    },
+    "graphic": {
+      "label": "图文与海报",
+      "rules": [
+        "cross-media",
+        "visual-principles",
+        "dataviz-math"
+      ],
+      "start": [
+        "examples/post.svg",
+        "examples/street.svg"
+      ],
+      "suggestion": "示例用 1080 × 1350。缩略图先读出主题和主数，再读条件和出处。",
+      "checks": [
+        "缩到 360 px 检查字号",
+        "改比例先重排文字，保留单位和来源",
+        "SVG 可编辑，位图按交付尺寸复查"
+      ]
+    }
+  }
+}

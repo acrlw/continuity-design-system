@@ -1,0 +1,63 @@
+/* 共用设计令牌。示例按文件夹直接打开，不依赖开发服务器。 */
+@import url("../templates/base.css");
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink-primary); background: var(--bg-page);
+  font: 15px/1.66 var(--font-ui); font-variant-numeric: tabular-nums;
+}
+main { width: min(100% - 32px, 896px); margin: 48px auto; }
+h1,h2,h3,p,figure { margin: 0; }
+h1,h2,h3 { font-family: var(--font-heading); font-weight: 650; letter-spacing: -.024em; text-wrap: balance; }
+h1 { font-size: clamp(23px, 5vw, 32px); line-height: 1.28; margin: 24px 0 12px; }
+h2 { font-size: 21px; line-height: 1.42; }
+h3 { font-size: 16px; }
+p, figcaption { text-wrap: pretty; }
+p { max-inline-size: 37em; }
+a { color: var(--accent-fg); text-underline-offset: .2em; }
+a:hover { color: var(--accent-hover); }
+button,input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-fg); outline-offset: 3px; }
+.kicker, .between { display: flex; gap: 8px 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.kicker { font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--border-strong); padding-block-end: 12px; }
+.kicker span { color: var(--ink-secondary); font-weight: 400; }
+.kicker b::before { content: ""; display: inline-block; width: .9em; height: .9em; margin-inline-end: 8px; border-radius: 50% 50% 0 50%; background:var(--accent); vertical-align:-.03em; }
+.scene { display: block; width: 100%; height: auto; }
+.muted, small, figcaption, .axis { color: var(--ink-secondary); font-size: 13px; line-height: 1.55; }
+.primary, .light { border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 500; font-size: 14px; min-height: 42px; }
+.primary { background: var(--accent); color: var(--accent-ink); }
+.primary:hover { background: var(--accent-hover); }
+.primary:active { background: var(--accent-press); }
+.light { background: var(--surface-soft); }
+.light:hover { background: var(--surface-hover); }
+.light:active { background: var(--border-strong); }
+.dot, .square { display:inline-block; width: .74em; height: .74em; margin-inline-end: .55em; vertical-align: .025em; }
+.dot { background:var(--viz-1); border-radius:50%; }
+.square { background:var(--viz-2); }
+.plot { margin-top: 12px; }
+.measure { display:grid; grid-template-columns: 5em minmax(0,1fr) 3.2em; align-items:center; gap:8px; }
+.track { position:relative; height: 44px; background-image:linear-gradient(to right,var(--border-hairline) 1px,transparent 1px); background-size:25% 100%; border-inline-end:1px solid var(--border-hairline); }
+.track::before { content:""; position:absolute; inset:50% auto auto 0; width:var(--position); border-top:2px solid var(--viz-1); }
+.track::after { content:""; position:absolute; left:var(--position); top:50%; translate:-50% -42%; width:12px; height:12px; background:var(--viz-1); border-radius:50%; }
+.sun .track::before { border-color:var(--viz-2); border-top-style:dashed; }
+.sun .track::after { background:var(--viz-2); border-radius:0; }
+.measure strong, .measure b, .measure output { font-size: 17px; text-align:end; font-weight:600; }
+.axis { display:flex; justify-content:space-between; grid-column:2; margin-inline:-.5em; margin-block:4px; }
+@media(max-width:560px) {
+  main { margin-block:24px; }
+  .measure { font-size: 13px; grid-template-columns: 4.8em minmax(0,1fr) 2.6em; }
+  .axis { font-size:12px; }
+  .measure strong,.measure b,.measure output { font-size:15px; }
+}
+@media print {
+  * { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  body { background:white; color:black; }
+  .screen {display:none!important;}
+  h1,h2,h3 {break-after:avoid;}
+  figure {break-inside: avoid;}
+  p { orphans:3; widows:3; }
+}
+@media (forced-colors:active) {
+  .primary,.light {border:1px solid ButtonText;}
+  .track::after,.dot,.square {border:2px solid CanvasText;}
+}

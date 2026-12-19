@@ -1,0 +1,56 @@
+{
+  "id": "apple-porcelain",
+  "name": "Apple Porcelain（瓷白柔和）",
+  "mood": "冷静、通透、精密的工业工具感，适合交互演示、现代 Web App 与设计展示",
+  "mode": "light",
+  "color": {
+    "bgPage":        "#f6f7f9",
+    "surface":       "#ffffff",
+    "surfaceSubtle": "#f3f5f8",
+    "surfaceSoft":   "#eaedf2",
+    "surfaceHover":  "#e1e5ed",
+    "inkPrimary":    "#1d1d1f",
+    "inkSecondary":  "#5a5d66",
+    "inkTertiary":   "#8a8e98",
+    "inkNote":       "#676a71",
+    "accentFg":      "#0163c5",
+    "accentPress":   "#004b98",
+    "successFg":     "#176d37",
+    "warningFg":     "#96480d",
+    "dangerFg":      "#b31e1e",
+    "dangerInk":     "#ffffff",
+    "dangerHover":   "#b01a1a",
+    "dangerPress":   "#9a1717",
+    "borderHairline":"rgba(29, 29, 31, 0.085)",
+    "borderStrong":  "rgba(29, 29, 31, 0.20)",
+    "accent":        "#0066cc",
+    "accentHover":   "#0055ad",
+    "accentSoft":    "#edf4fd",
+    "accentInk":     "#ffffff",
+    "success":       "#15803d",
+    "successSoft":   "#edf9f0",
+    "warning":       "#b45309",
+    "warningSoft":   "#fef7e8",
+    "danger":        "#c81e1e",
+    "dangerSoft":    "#fef2f2"
+  },
+  "typography": {
+    "headingFont": "sans",
+    "bodyFont":    "sans",
+    "monoFont":    "mono",
+    "headingWeight": 650,
+    "headingTracking": "-0.024em"
+  },
+  "shape": {
+    "cornerStyle": "smooth-g-inf",
+    "cardRadius":  "24px",
+    "controlRadius": "10px",
+    "pillRadius":  "999px",
+    "concentricRule": "normal-equidistant"
+  },
+  "elevation": {
+    "level1": "0 18px 44px rgba(110, 124, 150, 0.095), 0 3px 12px rgba(110, 124, 150, 0.045)",
+    "level2": "0 12px 32px rgba(110, 124, 150, 0.13), 0 2px 6px rgba(110, 124, 150, 0.06)",
+    "level3": "0 24px 64px rgba(84, 98, 126, 0.18), 0 4px 16px rgba(84, 98, 126, 0.08)"
+  }
+}

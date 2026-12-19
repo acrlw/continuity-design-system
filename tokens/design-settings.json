@@ -1,0 +1,172 @@
+{
+  "$description": "Continuity 设计系统默认设置。这个版本保留旧字段，标准格式见 design-tokens.dtcg.json。",
+  "color": {
+    "light": {
+      "bgPage": {"$value":"#f6f7f9","$type":"color"},
+      "surface": {"$value":"#ffffff","$type":"color"},
+      "surfaceSubtle": {"$value":"#f3f5f8","$type":"color"},
+      "surfaceSoft": {"$value":"#eaedf2","$type":"color"},
+      "inkPrimary": {"$value":"#1d1d1f","$type":"color"},
+      "inkSecondary": {"$value":"#5a5d66","$type":"color"},
+      "inkTertiary": {"$value":"#8a8e98","$type":"color"},
+      "accent": {"$value":"#0066cc","$type":"color"},
+      "accentSoft": {"$value":"#edf4fd","$type":"color"},
+      "accentInk": {"$value":"#ffffff","$type":"color"},
+      "success": {"$value":"#15803d","$type":"color"},
+      "warning": {"$value":"#b45309","$type":"color"},
+      "danger": {"$value":"#c81e1e","$type":"color"},
+      "surfaceHover": {"$value":"#e1e5ed","$type":"color"},
+      "borderHairline": {"$value":"rgba(29, 29, 31, 0.085)","$type":"color"},
+      "borderStrong": {"$value":"rgba(29, 29, 31, 0.20)","$type":"color"},
+      "accentHover": {"$value":"#0055ad","$type":"color"},
+      "inkNote": {"$value":"#676a71","$type":"color"},
+      "accentFg": {"$value":"#0163c5","$type":"color"},
+      "accentPress": {"$value":"#004b98","$type":"color"},
+      "successFg": {"$value":"#176d37","$type":"color"},
+      "warningFg": {"$value":"#96480d","$type":"color"},
+      "dangerFg": {"$value":"#b31e1e","$type":"color"},
+      "dangerInk": {"$value":"#ffffff","$type":"color"},
+      "dangerHover": {"$value":"#b01a1a","$type":"color"},
+      "dangerPress": {"$value":"#9a1717","$type":"color"}
+    },
+    "dark": {
+      "bgPage": {"$value":"#161a22","$type":"color"},
+      "surface": {"$value":"#1e232e","$type":"color"},
+      "surfaceSubtle": {"$value":"#252b38","$type":"color"},
+      "surfaceSoft": {"$value":"#2d3444","$type":"color"},
+      "inkPrimary": {"$value":"#eff1f5","$type":"color"},
+      "inkSecondary": {"$value":"#a8b0bf","$type":"color"},
+      "inkTertiary": {"$value":"#798295","$type":"color"},
+      "accent": {"$value":"#3b9eff","$type":"color"},
+      "accentSoft": {"$value":"rgba(59, 158, 255, 0.15)","$type":"color"},
+      "accentInk": {"$value":"#071b30","$type":"color"},
+      "success": {"$value":"#4ade80","$type":"color"},
+      "warning": {"$value":"#fbbf24","$type":"color"},
+      "danger": {"$value":"#f87171","$type":"color"},
+      "surfaceHover": {"$value":"#363e50","$type":"color"},
+      "borderHairline": {"$value":"rgba(255, 255, 255, 0.09)","$type":"color"},
+      "borderStrong": {"$value":"rgba(255, 255, 255, 0.20)","$type":"color"},
+      "accentHover": {"$value":"#5cb0ff","$type":"color"},
+      "inkNote": {"$value":"#abb1bd","$type":"color"},
+      "accentFg": {"$value":"#6db5fc","$type":"color"},
+      "accentPress": {"$value":"#70b9ff","$type":"color"},
+      "successFg": {"$value":"#4ade80","$type":"color"},
+      "warningFg": {"$value":"#fbbf24","$type":"color"},
+      "dangerFg": {"$value":"#f59697","$type":"color"},
+      "dangerInk": {"$value":"#151418","$type":"color"},
+      "dangerHover": {"$value":"#f98282","$type":"color"},
+      "dangerPress": {"$value":"#fa9292","$type":"color"}
+    },
+    "viz": {
+      "series1": {"$value":"#0072b2","$type":"color","$description":"Azure Blue"},
+      "series2": {"$value":"#d55e00","$type":"color","$description":"Vermilion"},
+      "series3": {"$value":"#009e73","$type":"color","$description":"Bluish Green"},
+      "series4": {"$value":"#cc79a7","$type":"color","$description":"Reddish Purple"},
+      "series5": {"$value":"#e69f00","$type":"color","$description":"Amber Orange"},
+      "series6": {"$value":"#56b4e9","$type":"color","$description":"Sky Cyan"}
+    },
+    "vizDark": {
+      "series1": {"$value":"#4ea8de","$type":"color","$description":"Azure Blue"},
+      "series2": {"$value":"#f28b50","$type":"color","$description":"Vermilion"},
+      "series3": {"$value":"#34d399","$type":"color","$description":"Bluish Green"},
+      "series4": {"$value":"#e39cc2","$type":"color","$description":"Reddish Purple"},
+      "series5": {"$value":"#fbbf24","$type":"color","$description":"Amber Orange"},
+      "series6": {"$value":"#7dd3fc","$type":"color","$description":"Sky Cyan"}
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "sans": {"$type":"fontFamily","$value":["Fira Sans","MiSans","MiSans VF","HarmonyOS Sans SC","Noto Sans CJK SC","PingFang SC","Microsoft YaHei","sans-serif"]},
+      "serif": {"$value":["Source Serif 4","Noto Serif SC","Songti SC","Georgia","serif"],"$type":"fontFamily"},
+      "math": {"$type":"fontFamily","$value":["Fira Math","STIX Two Math","Cambria Math","math"]},
+      "mono": {"$type":"fontFamily","$value":["IBM Plex Mono","Source Code Pro","ui-monospace","monospace"]},
+      "heading": {"$type":"fontFamily","$value":["Fira Sans","MiSans","MiSans VF","HarmonyOS Sans SC","Noto Sans CJK SC","sans-serif"]},
+      "quote": {"$type":"fontFamily","$value":["Kaiti SC","STKaiti","Source Serif 4","Songti SC","serif"]}
+    },
+    "fontSize": {
+      "caption": {"$value":"12px","$type":"dimension"},
+      "sm": {"$value":"13.5px","$type":"dimension"},
+      "note": {"$value":"13px","$type":"dimension"},
+      "body": {"$value":"15px","$type":"dimension"},
+      "h3": {"$value":"17px","$type":"dimension"},
+      "h2": {"$value":"21px","$type":"dimension"},
+      "h1": {"$value":"32px","$type":"dimension"},
+      "display": {"$value":"36px","$type":"dimension"}
+    }
+  },
+  "spacing": {
+    "1": {"$value":"4px","$type":"dimension"},
+    "2": {"$value":"8px","$type":"dimension"},
+    "3": {"$value":"12px","$type":"dimension"},
+    "4": {"$value":"16px","$type":"dimension"},
+    "6": {"$value":"24px","$type":"dimension"},
+    "8": {"$value":"32px","$type":"dimension"},
+    "12": {"$value":"48px","$type":"dimension"}
+  },
+  "motion": {
+    "duration": {
+      "instant": {"$value":"90ms","$type":"duration"},
+      "fast": {"$value":"160ms","$type":"duration"},
+      "std": {"$value":"240ms","$type":"duration"},
+      "sheet": {"$value":"320ms","$type":"duration"}
+    },
+    "easing": {
+      "default": {"$value":[0.22,1,0.36,1],"$type":"cubicBezier"},
+      "outExpo": {"$value":[0.16,1,0.3,1],"$type":"cubicBezier"},
+      "inExit": {"$value":[0.4,0,1,1],"$type":"cubicBezier"},
+      "spring": {"$value":[0.34,1.48,0.64,1],"$type":"cubicBezier"}
+    },
+    "spring": {
+      "stiffness": {"$value":320,"$type":"number"},
+      "damping": {"$value":26,"$type":"number"},
+      "dampingRatio": {"$value":0.727,"$type":"number"}
+    }
+  },
+  "zIndex": {
+    "base": {"$value":0,"$type":"number"},
+    "sticky": {"$value":20,"$type":"number"},
+    "dock": {"$value":100,"$type":"number"},
+    "popover": {"$value":120,"$type":"number"},
+    "drawer": {"$value":160,"$type":"number"},
+    "modal": {"$value":220,"$type":"number"},
+    "toast": {"$value":300,"$type":"number"}
+  },
+  "architecture": {
+    "default": {"$value":"craft","$type":"string","$description":"默认使用明度区分层次，可选 craft、editorial、hairline。"},
+    "maxBorderNesting": {"$value":1,"$type":"number","$description":"同一层级只保留一层外框。"},
+    "buttonGradients": {"$value":false,"$type":"boolean","$description":"按钮采用纯色填充。"}
+  },
+  "smoothCorner": {
+    "law": {"$value":"exp-default","$type":"string","$description":"默认指数缓和，a = √3/2。"},
+    "lightweightLaw": {"$value":"cubic-g3","$type":"string","$description":"直线端 G²，圆弧端 G³，每侧使用一段三次 Bézier。"},
+    "fitMode": {"$value":"arc-ramp","$type":"string","$description":"arc-ramp 与 pure-nC 在 smooth-corner.js 中分别传入 arc 与 pure。"},
+    "optimize": {"$value":true,"$type":"boolean","$description":"优化指数缓和、多项式缓和与整角单峰的拟合。单段构造仅在纯三次模式下参与优化。关闭后使用原拟合。"},
+    "segmentsPerCorner": {"$value":8,"$type":"number","$description":"每个矩形角的三次曲线总数，含两侧缓和曲线。"},
+    "alphaDeg": {"$value":27,"$type":"number"},
+    "segmentsPerRamp": {"$value":4,"$type":"number","$description":"保留圆弧时，每侧缓和曲线的拟合段数。"},
+    "capsuleAlphaDeg": {"$value":27,"$type":"number","$description":"胶囊两端请求的接入角，独立于矩形接入角。宽度不足时按实际尺寸重算。"},
+    "compactControlsUseGlobalAngle": {"$value":true,"$type":"boolean","$description":"矩形按钮继承全站设置的矩形接入角。"},
+    "rectControlMaxRatio": {"$value":0.34,"$type":"number","$description":"常规矩形按钮的起弯距离占短边的最大比例。倍率超过 1.05 时为 0.365。"},
+    "buttonShape": {"$value":"rect","$type":"string","$description":"矩形使用 rect，胶囊使用 capsule。"},
+    "scale": {"$value":1,"$type":"number"},
+    "concentricMode": {"$value":"normal-equidistant","$type":"string","$description":"normal-equidistant 对应 offset，沿外轮廓法线向内等距偏移。"},
+    "smoothCapsule": {"$value":true,"$type":"boolean"}
+  },
+  "controls": {
+    "toolbarInset": {"$value":"4px","$type":"dimension","$description":"浮动工具栏外沿到按钮底色的距离。"},
+    "rowInset": {"$value":"4px","$type":"dimension","$description":"从菜单或选项列表最外沿沿法线量起，包含向内描边。"},
+    "rowGap": {"$value":"2px","$type":"dimension"},
+    "rowMinHeight": {"$value":"34px","$type":"dimension"},
+    "touchRowMinHeight": {"$value":"42px","$type":"dimension"}
+  },
+  "accessibility": {
+    "$description":"第 15 节用普通文字对比度检查。apca 开头的字段保留旧配置，供对照使用。",
+    "normalTextMinContrast": {"$value":4.5,"$type":"number"},
+    "largeTextMinContrast": {"$value":3,"$type":"number"},
+    "apcaBodyMinLc": {"$value":75,"$type":"number"},
+    "apcaUiMinLc": {"$value":60,"$type":"number"},
+    "apcaLargeMinLc": {"$value":45,"$type":"number"},
+    "focusRingOffset": {"$value":"2px","$type":"dimension"},
+    "focusRingWidth": {"$value":"2px","$type":"dimension"}
+  }
+}

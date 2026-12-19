@@ -1,0 +1,57 @@
+// Local, read-only. No network, dependencies or project modifications.
+import {readFileSync} from 'node:fs';
+const spec=JSON.parse(readFileSync(new URL('../spec.json',import.meta.url),'utf8'));
+const usage='node scripts/brief.mjs <'+Object.keys(spec.media).join('|')+'> [--theme id | --settings file.json]';
+const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
+function decode(obj){
+  if(!obj||typeof obj!=='object'||Array.isArray(obj))return obj;
+  if(own(obj,'$value')){
+    const v=obj.$value;
+    if(obj.$type==='color'&&v?.colorSpace==='srgb'){
+      const [r,g,b]=v.components.map(x=>Math.round(x*255));
+      if(v.alpha<1)return 'rgba('+[r,g,b,v.alpha].join(', ')+')';
+      return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    if(['duration','dimension'].includes(obj.$type)&&v?.unit)return v.value+v.unit;
+    return v;
+  }
+  // Older snapshots used a different extension namespace.
+  const extensions=obj.$extensions??{};
+  const custom=extensions['design.continuity']??Object.values(extensions).find(e=>
+    e?.meta?.theme || ['pixelCoverage','optimize','smoothCapsule'].some(key=>own(e,key)))??{};
+  return {...custom,...Object.fromEntries(Object.entries(obj).filter(([k])=>!k.startsWith('$')).map(([k,v])=>[k,decode(v)]))};
+}
+// Both exports use the same groups after decoding. Compare against the captured
+// defaults to catch truncated snapshots while allowing extra settings.
+function validate(value,model=spec.defaults,path=''){
+  const fail=()=>{throw Error('设置快照缺少有效的 '+(path||'根对象')+'。请从第 14 或 18 节重新导出完整设置 JSON 或 DTCG。')};
+  if(Array.isArray(model)){
+    if(!Array.isArray(value)||!value.length||value.some(v=>typeof v!==typeof model[0]))fail();
+  }else if(model && typeof model==='object'){
+    if(!value||typeof value!=='object'||Array.isArray(value))fail();
+    for(const [key,child] of Object.entries(model))validate(value[key],child,path?path+'.'+key:key);
+  }else if(typeof value!==typeof model||typeof value==='string'&&!value.trim()||typeof value==='number'&&!Number.isFinite(value))fail();
+}
+function run([key,flag,file,...rest]){
+  if(key==='--help'){console.log(usage+'\n'+Object.entries(spec.themes).map(([id,t])=>id+'  '+t.name).join('\n'));return}
+  if(!own(spec.media,key)||rest.length||flag&&(!file||!['--theme','--settings'].includes(flag)))throw Error(usage);
+  const current=flag==='--settings'?decode(JSON.parse(readFileSync(file,'utf8'))):null;
+  if(flag==='--settings'){
+    validate(current);
+    const {cornerLaw,exponent:n}=current.shape;
+    if(cornerLaw==='squircle-4'&&(!Number.isFinite(n)||n<2||n>8))
+      throw Error('超椭圆快照的 shape.exponent 需要 2 至 8 之间的数字。请重新导出完整设置。');
+  }
+  const theme=flag==='--theme'?file:current?.meta.theme??spec.defaults.meta.theme;
+  if(!own(spec.themes,theme)&&!current)throw Error('未知主题。可选 '+Object.keys(spec.themes).join(', '));
+  const {defaults:d,scale,spacing,accessibility}=spec, route=spec.media[key];
+  const chosen=current??{...d,color:spec.themes[theme].color,meta:{...d.meta,theme,themeName:spec.themes[theme].name}};
+  const {cornerLaw:law,entryAngleDeg:alpha,capsuleAngleDeg,fitMode,fitSegments:segs,optimize,exponent}=chosen.shape;
+  const rect={law,alpha,fitMode,segs,optimize,n:exponent};
+  const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
+  console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
+    rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,
+    ...(key==='print'?{print:spec.print}:{}),geometry:{rect,capsule,note:'d 需根据实际尺寸确定。cardExtent、controlExtent 分别对应 240 × 140、78 × 32 px 的参考组件。'}
+  },null,2));
+}
+try{run(process.argv.slice(2))}catch(e){console.error(e.message);process.exitCode=1}

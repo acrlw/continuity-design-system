@@ -1,0 +1,131 @@
+// 在已安装 Playwright 与 Chrome 的环境运行 node tests/agent-kit.cjs。
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+const root = path.resolve(__dirname, '..');
+const spec = JSON.parse(fs.readFileSync(path.join(root, 'spec.json'), 'utf8'));
+
+async function capture() {
+  const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+    await page.route(/^https?:/, route => route.abort());
+    await page.goto(pathToFileURL(path.join(root, 'specimen.html')).href+'#sec-pdf');
+    await page.waitForSelector('html[data-page-ready]');
+    await page.evaluate(() => document.fonts.ready);
+    const prompts=new Set();
+    for (const [key,route] of Object.entries(spec.media)) {
+      await page.locator('#pdf-agent-seg button[data-medium="'+key+'"]').click();
+      const href=await page.locator('#pdf-example').getAttribute('href');
+      assert(route.start.includes(href.replace(/^\.\//,'')),key+' 样板与规范入口不同');
+      const prompt=await page.locator('#pdf-agent-prompt').textContent();
+      assert.match(prompt,/continuity-design-system\/SKILL\.md/);
+      prompts.add(prompt);
+    }
+    assert.equal(prompts.size,6);
+    const snapshots = await page.evaluate(() => {
+      setTheme('studio-dark');
+      setFont('ibm-plex');
+      setMathFont('stix-math');
+      setPageCorner({ law: 'squircle-4', n: 5.25, fitMode: 'pure', segs: 8,
+        alpha: 23, capsuleAlpha: 32, optimize: false, pixelCoverage: false, smoothCapsule: true });
+      return {
+        dtcg: buildExportPayload('dtcg').code,
+        dtcg2025: buildExportPayload('dtcg2025').code
+      };
+    });
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),page.locator('#pdf-save-settings').click()
+    ]);
+    assert.equal(download.suggestedFilename(),'tokens.json');
+    assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(),'utf8')),JSON.parse(snapshots.dtcg));
+    return snapshots;
+  } finally {
+    await browser.close();
+  }
+}
+
+// 只消除 CSS 写法差异，例如 0.20 与 0.2。透明度、尺寸单位和布尔类型必须保留。
+function normalize(value) {
+  return JSON.parse(JSON.stringify(value), (key, v) => {
+    if (typeof v !== 'string') return v;
+    if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase();
+    if (/^rgba\(.+\)$/.test(v)) return v.slice(5, -1).split(',').map(Number);
+    return v;
+  });
+}
+
+async function check(dir) {
+  const run = (...args) => spawnSync(process.execPath, [path.join(root, 'scripts/brief.mjs'), ...args],
+    { cwd: dir, encoding: 'utf8' });
+  function brief(...args) {
+    const result = run(...args);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  const media = ['print', 'ui', 'ux', 'blog', 'video', 'graphic'];
+  for (const key of media) {
+    const out = brief(key);
+    assert.equal(out.medium, key);
+    assert.deepEqual(out.settings, spec.defaults);
+    assert.ok(out.rules.length && out.start.length && out.checks.length, key);
+    for (const file of [...out.rules, ...out.start]) {
+      assert.ok(fs.statSync(path.join(root, file)).isFile(), file);
+    }
+    if (key === 'print') assert.deepEqual(out.print, spec.print);
+  }
+  const dark = brief('ui', '--theme', 'studio-dark').settings;
+  assert.deepEqual(dark.color, spec.themes['studio-dark'].color);
+  assert.deepEqual(dark.typography, spec.defaults.typography);
+  assert.equal(dark.meta.architecture, spec.defaults.meta.architecture);
+
+  fs.writeFileSync(path.join(dir, 'broken.json'), '{');
+  fs.writeFileSync(path.join(dir, 'empty.json'), '{}');
+  const partial = structuredClone(spec.defaults);
+  delete partial.shape.fitSegments;
+  fs.writeFileSync(path.join(dir,'partial.json'), JSON.stringify(partial));
+  const noExponent = structuredClone(spec.defaults);
+  noExponent.shape.cornerLaw = 'squircle-4';
+  fs.writeFileSync(path.join(dir,'no-exponent.json'), JSON.stringify(noExponent));
+  const invalid = [[], ['missing'], ['ui', '--theme', 'missing'], ['ui', '--settings'],
+    ['ui', '--theme', 'studio-dark', '--settings', 'empty.json'],
+    ...['broken.json', 'empty.json', 'partial.json', 'no-exponent.json', path.join(root, 'tokens/design-settings.json'),
+      path.join(root, 'tokens/design-tokens.dtcg.json')].map(file => ['ui', '--settings', file])];
+  for (const args of invalid) {
+    const result = run(...args);
+    assert.equal(result.status, 1, args.join(' '));
+    assert.ok(result.stderr.trim() && !result.stdout.trim(), args.join(' '));
+  }
+
+  const snapshots = await capture();
+  // 先从页面的普通设置独立取值，再检查两种输入。不能只比较脚本两次输出是否一致。
+  const dtcg = JSON.parse(snapshots.dtcg2025);
+  assert.equal(dtcg.$extensions['design.continuity'].meta.theme, 'studio-dark');
+  assert.equal(dtcg.shape.$extensions['design.continuity'].pixelCoverage, false);
+  assert.equal(dtcg.color.border.strong.$value.alpha, 0.2);
+  const expected = JSON.parse(snapshots.dtcg, (k, v) => k === '$description' ? undefined : v?.$value ?? v);
+  assert.equal(expected.meta.theme, 'studio-dark');
+  assert.deepEqual(normalize(expected.color), normalize(dark.color));
+  assert.equal(expected.typography.fontFamily.ui[0], 'IBM Plex Sans');
+  assert.equal(expected.typography.fontFamily.math[0], 'STIX Two Math');
+  assert.equal(expected.shape.pixelCoverage, false);
+  assert.equal(expected.shape.smoothCapsule, true);
+  const rect = { law: 'squircle-4', n: 5.25, fitMode: 'pure', segs: 8, alpha: 23, optimize: false };
+  for (const [format, code] of Object.entries(snapshots)) {
+    const file = format + '.json';
+    fs.writeFileSync(path.join(dir, file), code);
+    const out = brief('ui', '--settings', file);
+    assert.deepEqual(normalize(out.settings), normalize(expected));
+    assert.deepEqual(out.geometry.rect, rect);
+    assert.deepEqual(out.geometry.capsule, { ...rect, alpha: 32 });
+  }
+  console.log('通过：6 种用途、' + invalid.length + ' 组无效输入、第 18 节普通设置与 DTCG 2025 快照。');
+}
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'continuity-test-'));
+check(dir).catch(error => { console.error(error); process.exitCode = 1; })
+  .finally(() => fs.rmSync(dir, { recursive: true, force: true }));

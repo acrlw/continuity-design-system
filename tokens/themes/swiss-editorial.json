@@ -1,0 +1,56 @@
+{
+  "id": "swiss-editorial",
+  "name": "Swiss Editorial（瑞士纸感 · PDF 出版）",
+  "mood": "克制、恒久、书刊与学术出版物气质，极适合 PDF 报告、技术白皮书、长文博客与简历",
+  "mode": "light",
+  "color": {
+    "bgPage":        "#f5f2eb",
+    "surface":       "#fcfbf8",
+    "surfaceSubtle": "#f2eee5",
+    "surfaceSoft":   "#e9e4d9",
+    "surfaceHover":  "#dfd8ca",
+    "inkPrimary":    "#1c1a17",
+    "inkSecondary":  "#575249",
+    "inkTertiary":   "#847d71",
+    "inkNote":       "#6a645b",
+    "accentFg":      "#ad311e",
+    "accentPress":   "#8b2515",
+    "successFg":     "#1b653f",
+    "warningFg":     "#8a480b",
+    "dangerFg":      "#a91f1e",
+    "dangerInk":     "#ffffff",
+    "dangerHover":   "#9e1b1b",
+    "dangerPress":   "#8b1818",
+    "borderHairline":"rgba(48, 45, 40, 0.12)",
+    "borderStrong":  "rgba(48, 45, 40, 0.28)",
+    "accent":        "#b8331e",
+    "accentHover":   "#9e2a18",
+    "accentSoft":    "#f7ece8",
+    "accentInk":     "#ffffff",
+    "success":       "#1b6b42",
+    "successSoft":   "#ebf6ef",
+    "warning":       "#a15208",
+    "warningSoft":   "#fbf3e2",
+    "danger":        "#b41f1f",
+    "dangerSoft":    "#fbecec"
+  },
+  "typography": {
+    "headingFont": "serif",
+    "bodyFont":    "sans",
+    "monoFont":    "mono",
+    "headingWeight": 600,
+    "headingTracking": "-0.015em"
+  },
+  "shape": {
+    "cornerStyle": "crisp-editorial",
+    "cardRadius":  "6px",
+    "controlRadius": "4px",
+    "pillRadius":  "4px",
+    "concentricRule": "crisp-hairline"
+  },
+  "elevation": {
+    "level1": "0 1px 2px rgba(31, 29, 26, 0.05)",
+    "level2": "0 8px 24px rgba(31, 29, 26, 0.08)",
+    "level3": "0 18px 44px rgba(31, 29, 26, 0.14)"
+  }
+}

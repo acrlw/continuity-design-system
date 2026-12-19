@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="apple-porcelain" data-font="misans-fira">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>午后，哪条路更凉快？ · 城市树荫调查</title>
+<link rel="stylesheet" href="study.css">
+<style>
+body {background:var(--surface);}
+main {max-width:748px;}
+.lede {font-size:17px;line-height:1.6;}
+.lede strong {color:var(--accent-fg);white-space:nowrap;}
+.scene {margin-block:24px;}
+section,figure {display:grid; grid-template-columns:minmax(0,1fr) 24%; gap:16px 5%; margin-block:28px;}
+h2 {margin-bottom:10px;}
+aside {border-top:1px solid var(--border-strong);padding-top:9px;}
+aside b {display:block;color:var(--ink-primary);margin-bottom:5px;}
+figure {border-block:1px solid var(--border-strong);padding-block:20px;}
+figcaption {align-self:center;}
+footer {border-top:1px solid var(--border-strong);padding-top:14px;}
+@media screen and (max-width:680px) {section,figure {grid-template-columns:1fr;}aside {border:none;padding:0;}aside b {display:inline;margin-right:8px;}}
+@page {size:A4; margin:22mm 20mm 26mm;}
+@media print {
+  main {margin:0;width:170mm;}
+  body {font:10pt/15pt var(--font-ui);}
+  h1 {font-size:24pt;margin:15pt 0 8pt;}
+  .lede {font-size:12pt;line-height:18pt;}
+  .scene {margin-block:15pt;}
+  section,figure {grid-template-columns:118mm 44mm;gap:8mm;margin-block:15pt;}
+  h2 {font-size:15pt;line-height:20pt;margin-bottom:6pt;}
+  .muted,figcaption,.kicker,.axis {font-size:9pt;line-height:13pt;}
+  figure {padding-block:12pt;}
+}
+</style>
+</head>
+<body>
+<main>
+  <article>
+    <header>
+      <div class="kicker"><b>城市树荫调查</b><span>观察笔记　01　/　虚构数据演示</span></div>
+      <h1>午后，哪条路更凉快？</h1>
+      <p class="lede">在 14:00 的这组示例中，树荫路段的地表温度低 <strong>4.2 °C</strong>。</p>
+    </header>
+    <img class="scene" src="street.svg" width="960" height="336" alt="左侧圆点位于树下，右侧方块位于无遮挡的路面。">
+    <section>
+      <div>
+        <h2>先看两个落点</h2>
+        <p>想象你走到一条街的岔口。一边有成排的树，另一边的路面完全露在阳光下。我们给两处地面各设一个读数，看看同一时刻，两者相差多少。</p>
+      </div>
+      <aside class="muted"><b>比较范围</b>同一时刻，两个点位。数字只描述这两处地面。</aside>
+    </section>
+    <figure aria-labelledby="graph">
+      <div>
+        <h3 id="graph">14:00　地表温度（°C）</h3>
+        <div class="plot num">
+          <div class="measure"><span><i class="dot"></i>有树荫</span><div class="track" style="--position:20%" aria-hidden="true"></div><strong>31.6</strong></div>
+          <div class="measure sun"><span><i class="square"></i>无遮挡</span><div class="track" style="--position:72.5%" aria-hidden="true"></div><strong>35.8</strong></div>
+          <div class="measure" aria-hidden="true"><div class="axis"><span>30</span><span>32</span><span>34</span><span>36</span><span>38</span></div></div>
+        </div>
+      </div>
+      <figcaption>图 1　按圆点和方块的位置读数，横轴每格 2 °C。两点相差略多于两格。<br>数据为演示虚构。</figcaption>
+    </figure>
+    <section>
+      <div>
+        <h2>这条街每天都这样吗？</h2>
+        <p>单次比较答不了这个问题。下一次可以选用相同的铺装，记录两处路面的干湿状况，在多个日期、多个时段重复测量，再观察温差是否稳定。</p>
+      </div>
+      <aside class="muted"><b>读数的边界</b>地表读数不能直接预测行人的体感，也无法单独解释温差的成因。</aside>
+    </section>
+  </article>
+  <footer class="between muted"><span>城市树荫调查　/　虚构案例</span><a class="screen" href="interface.html">自己调节两处读数 →</a></footer>
+</main>
+</body>
+</html>

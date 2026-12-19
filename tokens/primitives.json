@@ -1,0 +1,109 @@
+{
+  "description": "原始色阶、字级、间距、圆角与 A4 页边距。界面颜色取自 themes 对应的语义色。",
+  "color": {
+    "neutral": {
+      "0":   "#ffffff",
+      "25":  "#fcfbf8",
+      "50":  "#f6f7f9",
+      "75":  "#f5f2eb",
+      "100": "#edf0f5",
+      "200": "#dce1ea",
+      "300": "#c2cad8",
+      "400": "#8e96a6",
+      "500": "#666d7a",
+      "600": "#484d57",
+      "700": "#32363f",
+      "800": "#232730",
+      "900": "#1d1d1f",
+      "950": "#161920"
+    },
+    "blue": {
+      "50":  "#edf5ff",
+      "100": "#d6e9ff",
+      "500": "#0071e3",
+      "600": "#005ec4",
+      "700": "#004999"
+    },
+    "vermilion": {
+      "50":  "#fceee9",
+      "500": "#c83721",
+      "600": "#a82b18"
+    },
+    "green": {
+      "50":  "#edf9f0",
+      "500": "#16a34a",
+      "600": "#15803d"
+    },
+    "amber": {
+      "50":  "#fef7e8",
+      "500": "#d97706",
+      "600": "#b45309"
+    },
+    "red": {
+      "50":  "#fef2f2",
+      "500": "#ef4444",
+      "600": "#dc2626"
+    }
+  },
+  "typography": {
+    "fontFamily": {
+      "modernGeometric": "\"Fira Sans\", \"MiSans\", \"MiSans VF\", \"HarmonyOS Sans SC\", \"Noto Sans CJK SC\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif",
+      "engineeringPlex": "\"IBM Plex Sans\", \"Hiragino Sans GB\", \"Noto Sans CJK SC\", \"MiSans\", \"Microsoft YaHei\", sans-serif",
+      "editorialSerif":  "\"Source Serif 4\", \"Noto Serif SC\", \"Source Han Serif SC\", \"Songti SC\", Georgia, serif",
+      "classicBook":     "\"EB Garamond\", \"Noto Serif SC\", \"Songti SC\", Georgia, serif",
+      "chineseQuote":    "\"Kaiti SC\", \"STKaiti\", \"Source Serif 4\", \"Songti SC\", serif",
+      "crossPlatformUI": "\"Inter\", \"Noto Sans CJK SC\", \"Source Han Sans SC\", \"MiSans\", \"Microsoft YaHei\", sans-serif",
+      "appleNative":     "\"Hiragino Sans GB\", -apple-system, BlinkMacSystemFont, \"PingFang SC\", \"MiSans\", sans-serif",
+      "mathFira":        "\"Fira Math\", \"STIX Two Math\", \"Cambria Math\", math",
+      "mathStix":        "\"STIX Two Math\", \"Cambria Math\", \"Fira Math\", math",
+      "mathEuler":       "\"Euler Math\", \"STIX Two Math\", \"Fira Math\", math",
+      "monoClean":       "\"IBM Plex Mono\", \"Source Code Pro\", ui-monospace, monospace"
+    },
+    "numeric": {
+      "uiNumbers": {
+        "rule": "读数使用正文等宽数字，0 的字形由字体决定。",
+        "fontVariantNumeric": "tabular-nums",
+        "fontFeatureSettings": "\"tnum\" 1, \"zero\" 0"
+      },
+      "codeMono": {
+        "fontFaceFeatureSettings": {"IBM Plex Mono":"\"ss04\" 1"},
+        "rule": "默认用 IBM Plex Mono，打开 ss04 使数字 0 中间留白。",
+        "fontFeatureSettings": "\"tnum\" 1, \"zero\" 0"
+      }
+    },
+    "scale": {
+      "caption":  { "size": "12px", "lineHeight": 1.45 },
+      "sm":       { "size": "13.5px", "lineHeight": 1.5 },
+      "note":     { "size": "13px", "lineHeight": 1.5 },
+      "body":     { "size": "15px", "lineHeight": 1.66 },
+      "h3":       { "size": "17px", "lineHeight": 1.35 },
+      "h2":       { "size": "21px", "lineHeight": 1.28 },
+      "h1":       { "size": "32px", "lineHeight": 1.2 },
+      "display":  { "size": "36px", "lineHeight": 1.15 }
+    }
+  },
+  "spacing": {
+    "1": "4px", "2": "8px", "3": "12px", "4": "16px",
+    "6": "24px", "8": "32px", "12": "48px", "16": "64px"
+  },
+  "radius": {
+    "none": "0px", "sm": "4px", "md": "8px", "lg": "14px", "xl": "20px", "pill": "999px"
+  },
+  "print": {
+    "preset": "latex",
+    "pageMarginsMm": {
+      "report": {"left":20,"right":20,"top":22,"bottom":26},
+      "latex": {"left":22,"right":22,"top":22,"bottom":22},
+      "typst": {"left":22,"right":20,"top":22,"bottom":26},
+      "specimen": {"left":18,"right":18,"top":20,"bottom":18}
+    },
+    "pageSize": "210mm 297mm",
+    "marginTop": "22mm",
+    "marginBottom": "22mm",
+    "marginInner": "22mm",
+    "marginOuter": "22mm",
+    "bodySizePt": 10,
+    "baselinePt": 15,
+    "minStrokePt": 0.35
+  }
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Inspect a continuous rounded rectangle, compare curvature against a circular fillet, and export an SVG directly from the geometry library.">
+  <title>Continuous Corners · Continuity Design System</title>
+  <link rel="stylesheet" href="./examples/playground.css">
+</head>
+<body>
+  <header>
+    <h1>
+      <svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <path d="M3 4H9C26 4 32 10 32 27V33"/>
+        <path d="M3 12H9C20 12 24 16 24 27V33M3 20H9C14 20 16 22 16 27V33" stroke="var(--ramp)"/>
+      </svg>
+      <span><small>Continuity Design System</small>Continuous Corners</span>
+    </h1>
+    <nav>
+      <a href="./specimen.html" data-en="Design system · 19 sections">设计规格 · 19 节</a>
+      <a href="./docs/handbook.pdf" data-en="Handbook ↗">PDF 手册 ↗</a>
+      <a href="./README.md" data-en="Docs">文档</a>
+      <a href="./specimen.html#sec-corner"><span data-en="Advanced lab">深度实验室</span> ↗</a>
+      <button type="button" id="language" lang="en">English</button>
+    </nav>
+  </header>
+  <aside id="offline" hidden>此演示使用浏览器 ES 模块，请从项目根目录启动本地静态服务器后打开。<br>This demo uses ES modules. Serve the project root over HTTP.<br><code>python3 -m http.server 8000 --bind 127.0.0.1</code>　<a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a></aside>
+  <script>if (location.protocol === 'file:') document.getElementById('offline').hidden = false</script>
+  <main>
+    <section class="drawing">
+      <div class="tools">
+        <div class="switch">
+          <label><input type="radio" name="view" value="rect" checked><span data-en="Rectangle">完整矩形</span></label>
+          <label><input type="radio" name="view" value="corner"><span data-en="Corner">单角放大</span></label>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="comb" checked><span data-en="Comb">曲率梳</span></label>
+          <label><input type="checkbox" id="compare"><span data-en="Compare circle">圆弧对照</span></label>
+        </div>
+      </div>
+      <svg id="geometry" viewBox="-40 -40 400 280" role="img" aria-labelledby="description">
+        <title id="description">连续圆角矩形</title>
+        <defs>
+          <g id="comb-fan">
+            <path class="ramp teeth" />
+            <path class="arc teeth" />
+            <path class="ramp envelope" />
+            <path class="arc envelope" />
+          </g>
+          <g id="fillet">
+            <path class="ramp line"/>
+            <path class="arc line"/>
+            <path class="joins"/>
+          </g>
+        </defs>
+        <path id="outer"/>
+        <path id="inner"/>
+        <path id="round"/>
+        <g id="fans"></g>
+        <g id="fillets"></g>
+        <g id="probe" hidden>
+          <path/>
+          <circle r="2.2"/>
+        </g>
+        <g id="dimensions">
+          <text x="160" y="103" text-anchor="middle">320 × 200 px</text>
+        </g>
+      </svg>
+      <ul class="legend">
+        <li><i></i><span data-en="Straight">直边</span></li>
+        <li id="ramp-key"><i class="ramp"></i><span data-en="Bézier">缓和段</span></li>
+        <li id="arc-key"><i class="arc"></i><span data-en="Arc">圆弧</span></li>
+        <li id="inset-key"><i class="inset"></i><span data-en="Offset">等距内框</span></li>
+        <li id="circle-key" hidden><i class="circle"></i><span data-en="Circle · r = d">对照圆弧 · r = d</span></li>
+      </ul>
+    </section>
+    <form id="settings">
+      <div class="row">
+        <h2 data-en="Parameters">轮廓参数</h2>
+        <button type="button" id="restore">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M2 2v4h4M2.4 5.8A6 6 0 1 1 2.5 11"/></svg>
+          <span data-en="Reset">重置</span>
+        </button>
+      </div>
+      <label class="field" for="law" data-en="Curvature profile">曲率函数</label>
+      <select id="law">
+        <option value="exp-default" data-en="Exponential · √3/2">指数缓和 · √3/2</option>
+        <option value="exp-soft" data-en="Exponential · 0.45">指数缓和 · 0.45</option>
+        <option value="exp-steep" data-en="Exponential · 2">指数缓和 · 2</option>
+        <option value="poly-g2" data-en="Linear · clothoid">欧拉回旋线</option>
+        <option value="poly-g3" data-en="Cubic polynomial">三次多项式</option>
+        <option value="poly-g4" data-en="Quintic polynomial">五次多项式</option>
+        <option value="poly-g5" data-en="Septic polynomial">七次多项式</option>
+        <option value="bump" data-en="Single peak">整角单峰</option>
+        <option value="squircle-4" data-en="Superellipse">超椭圆</option>
+      </select>
+      <label class="slider" for="d">
+        <span><span data-en="Setback">起弯距离</span> <var>d</var></span><output for="d"></output>
+        <input type="range" min="16" max="100" value="72" step="1" id="d">
+      </label>
+      <label class="slider" for="alpha">
+        <span><span data-en="Entry angle">接入角</span> <var>α</var></span><output for="alpha"></output>
+        <input type="range" min="4" max="45" value="27" step="1" id="alpha">
+      </label>
+      <label class="slider" for="n" hidden>
+        <span><span data-en="Exponent">超椭圆指数</span> <var>n</var></span><output for="n"></output>
+        <input type="range" min="2" max="8" value="4" step="0.05" id="n">
+      </label>
+      <label class="slider" for="t">
+        <span><span data-en="Inset">内缩</span> <var>t</var></span><output for="t"></output>
+        <input type="range" min="0" max="48" value="14" step="1" id="t" aria-describedby="limit">
+      </label>
+      <small id="limit"></small>
+      <fieldset>
+        <legend id="fit-label">每侧贝塞尔段数</legend>
+        <div class="switch">
+          <label hidden><input type="radio" name="segments" value="2"><span>2C</span></label>
+          <label hidden><input type="radio" name="segments" value="3"><span>3C</span></label>
+          <label><input type="radio" name="segments" value="4" checked><span>4C</span></label>
+          <label><input type="radio" name="segments" value="8"><span>8C</span></label>
+          <label><input type="radio" name="segments" value="16"><span>16C</span></label>
+        </div>
+      </fieldset>
+      <div class="row metrics">
+        <span data-en="One corner">单角构成</span>
+        <b id="topology"></b>
+      </div>
+      <div class="export">
+        <button type="button" id="copy" data-en="Copy SVG">复制 SVG</button>
+        <button type="button" id="download">
+          <svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v8m-3-3 3 3 3-3M2 10v3h12v-3"/></svg>
+          <span data-en="Download SVG">下载 SVG</span>
+        </button>
+      </div>
+      <small id="status" role="status"></small>
+    </form>
+    <section class="plot">
+      <div class="row">
+        <h2 data-en="Curvature · top right">右上角曲率</h2>
+        <span id="reading"></span>
+      </div>
+      <div class="chart">
+        <svg id="plot" role="img" aria-labelledby="plot-title">
+          <title id="plot-title">曲率与弧长</title>
+          <g id="grid"></g>
+          <path id="area"/>
+          <path id="curve"/>
+          <path id="arc-curve"/>
+          <g id="cursor"><path/><circle r="4"/></g>
+        </svg>
+        <input type="range" min="0" max="360" value="115" id="station">
+      </div>
+      <small id="explanation"></small>
+    </section>
+  </main>
+  <details>
+    <summary data-en="Use this outline in JavaScript">在 JavaScript 中使用当前轮廓</summary>
+    <pre><code id="snippet"></code></pre>
+  </details>
+  <noscript>This playground needs JavaScript to generate the geometry.</noscript>
+  <script type="module">
+    if (location.protocol !== 'file:') import('./examples/playground.js');
+  </script>
+</body>
+</html>

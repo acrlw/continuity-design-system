@@ -1,0 +1,126 @@
+% !TEX program = xelatex
+% 在 templates/ 中运行 xelatex doc-a4.tex。优先使用本机字体，未安装时回退到 TeX 字体。
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,top=22mm,bottom=22mm,left=22mm,right=22mm,headheight=14pt]{geometry}
+\usepackage{fontspec,xeCJK,amsmath,unicode-math,booktabs,xcolor,fancyhdr,titlesec,tikz}
+\usetikzlibrary{arrows.meta}
+\IfFontExistsTF{Fira Sans}{\setmainfont{Fira Sans}}{\setmainfont{lmsans10-regular.otf}[BoldFont=lmsans10-bold.otf,ItalicFont=lmsans10-oblique.otf]}
+\IfFontExistsTF{IBM Plex Mono}{\setmonofont{IBM Plex Mono}[Scale=0.93]}{\setmonofont{lmmono10-regular.otf}}
+\IfFontExistsTF{Fira Math}{\setmathfont{Fira Math}}{\setmathfont{latinmodern-math.otf}}
+\IfFontExistsTF{MiSans-Regular}{
+  \setCJKmainfont{MiSans-Regular}[BoldFont=MiSans-Semibold,Script=Default]
+}{
+  \IfFontExistsTF{PingFangSC-Regular}{
+    \setCJKmainfont{PingFangSC-Regular}[BoldFont=PingFangSC-Semibold]
+  }{
+    \setCJKmainfont{FandolHei-Regular.otf}[BoldFont=FandolHei-Bold.otf]
+  }
+}
+% 纸感出版配色。正文为 10 pt，基线间距 15 pt。
+\definecolor{InkPrimary}{HTML}{1C1A17}
+\definecolor{InkSecondary}{HTML}{575249}
+\definecolor{InkNote}{HTML}{6A645B}
+\definecolor{Accent}{HTML}{AD311E}
+\definecolor{Hairline}{HTML}{D8D2C7}
+\color{InkPrimary}
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\headsep}{17pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[L]{\footnotesize\color{InkNote}Continuity 设计系统\quad / \quad 连续圆角}
+\fancyhead[R]{\footnotesize\color{InkNote}几何笔记\quad 01}
+\fancyfoot[L]{\footnotesize\color{InkNote}A4\quad / \quad 版心 166\,mm}
+\fancyfoot[R]{\footnotesize\color{InkNote}\thepage}
+\titleformat{\section}{\fontsize{14}{15}\bfseries\selectfont}{\color{Accent}0\thesection}{.75em}{}
+\titlespacing*{\section}{0pt}{16pt}{4pt}
+\newenvironment{cleanquote}{%
+  \par\smallskip\begin{list}{}{\leftmargin=1.5em\rightmargin=1.5em\topsep=0pt}%
+  \item\relax\small\color{InkSecondary}%
+}{\end{list}\smallskip}
+
+\begin{document}
+{\fontsize{23}{24}\bfseries\selectfont 嵌套圆角的等距内缩\par}
+{\color{InkSecondary}在直边、圆弧和缓和曲线上，怎样保持相同的内外间距？\par}
+\medskip
+{\color{Hairline}\hrule height .6pt}
+
+\section{沿法线量间距}
+在直边上，间距沿着垂直于边的方向量。在圆弧上，法线经过圆心，内缩前后两段圆弧共用一个圆心。外圆半径为 $R$，向内移动距离 $t$，内圆半径就是 $R-t$。
+
+\vspace{3pt}
+\begin{minipage}[c]{.57\linewidth}
+\centering
+\begin{tikzpicture}[x=1.47mm,y=1.47mm,>=Stealth,line cap=round,
+  guide/.style={line width=.5pt,color=InkNote,dashed},
+  dim/.style={line width=.6pt,color=InkSecondary,{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}}]
+  \draw[guide,-{Stealth[length=1.3mm]}] (0,0)--(20,0);
+  \draw[guide,-{Stealth[length=1.3mm]}] (0,0)--(0,-24);
+  \draw[guide] (0,0)--(-45:24);
+  \draw[InkPrimary,line width=1.15pt] (-30,-24)--(0,-24) arc (-90:0:24)--(24,7);
+  \draw[Accent,line width=1.35pt] (-30,-20)--(0,-20) arc (-90:0:20)--(20,7);
+  \fill (0,0) circle (1.3pt) node[above left] {$O$};
+  \draw[dim] (-20,-24)--(-20,-20) node[midway,right] {$t$};
+  \draw[dim] (-45:20)--(-45:24) node[midway,above right] {$t$};
+  \node[above right,text=Accent,inner sep=3pt] at (-30,-20) {\small 内框};
+  \node[below right,inner sep=3pt] at (-30,-24) {\small 外框};
+  \node[InkSecondary] at (10,2.7) {$R-t$};
+  \node[InkSecondary] at (-2.5,-11) {$R$};
+  \fill[Accent] (20,0) circle (1.4pt);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.37\linewidth}
+\small
+\begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+\toprule
+\textbf{截面尺寸} & \textbf{示例值}\\
+\midrule
+外框半径 $R$ & $24\,\mathrm{px}$\\
+内缩距离 $t$ & $4\,\mathrm{px}$\\
+内框半径 $R-t$ & $20\,\mathrm{px}$\\
+内框曲率 & $0.05\,\mathrm{px}^{-1}$\\
+\bottomrule
+\end{tabular*}
+\end{minipage}\par
+{\small\color{InkNote}图 1\quad 同心圆弧。两条尺寸线分别沿直边法线和圆弧法线测量，长度相等。\par}
+
+\section{从圆弧推广到缓和曲线}
+缓和段的曲率随弧长变化。以外框的弧长 $s$ 为参数，记外框上的点为 $\mathbf P(s)$，指向内侧的单位法向量为 $\mathbf N(s)$。把每个点都向内移动 $t$，得到内框上对应的点 $\mathbf Q(s)$。
+\begin{equation}
+  \mathbf Q(s)=\mathbf P(s)+t\,\mathbf N(s).
+\end{equation}
+记 $\mathbf T(s)=\mathbf P'(s)$ 为单位切向量，凸弯处的曲率 $\kappa(s)$ 取正。代入 $\mathbf N'(s)=-\kappa(s)\,\mathbf T(s)$，可得 $\mathbf Q'(s)=(1-t\kappa(s))\,\mathbf T(s)$。当 $t\kappa(s)<1$ 时，两条曲线的切线同向，转过相同角度时，内框走过的弧长更短。
+
+记内框从对应起点量得的弧长为 $s_{\mathrm{in}}(s)$。曲率是切线方向角对自身弧长的变化率，因此
+\begin{equation}
+  \frac{\mathrm d s_{\mathrm{in}}}{\mathrm d s}=1-t\kappa(s),
+  \qquad
+  \kappa_{\mathrm{in}}\!\left(s_{\mathrm{in}}(s)\right)
+    =\frac{\kappa(s)}{1-t\kappa(s)}.
+\end{equation}
+\begin{cleanquote}
+把圆弧的曲率 $1/R$ 代回式（2），就得到 $1/(R-t)$。条件 $t\kappa<1$ 保证局部曲线仍有确定的切线。若轮廓有狭窄的凹槽，还须检查不同位置的内缩线是否相交。
+\end{cleanquote}
+
+\section{圆形滑块与轨道端部}
+\begin{minipage}[c]{.32\linewidth}
+\centering
+\begin{tikzpicture}[x=1.1mm,y=1.1mm,line cap=round]
+  \path[fill=InkNote!9,draw=InkPrimary,line width=1pt]
+    (0,-11)--(18,-11) arc (-90:90:11)--(0,11) arc (90:270:11)--cycle;
+  \draw[Accent,line width=1.1pt,fill=white] (18,0) circle (9);
+  \draw[InkSecondary,line width=.5pt,dashed] (18,0)--(29,0);
+  \draw[InkSecondary,line width=.5pt,dashed] (18,0)--++(45:11);
+  \fill[InkSecondary] (18,0) circle (1.1pt);
+  \fill (18,-11) circle (1.3pt);
+  \node[below,inner sep=3pt] at (18,-11) {\footnotesize 直线接点};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.63\linewidth}
+轨道高 $22\,\mathrm{px}$，滑块直径为 $18\,\mathrm{px}$，上下各留 $2\,\mathrm{px}$。要让滑块停在最右端时，右侧各个方向也都留出 $2\,\mathrm{px}$，轨道末端就要画成与滑块同心的半圆。
+
+半圆接直线只满足 $G^1$。若改用曲率连续的轨道，可沿新轮廓等距内缩来画滑块。保留圆滑块时，间距会随方向变化。
+\end{minipage}\par
+\end{document}

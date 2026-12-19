@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { posix as path } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as corners from '../src/smooth-corner.js';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = file => readFileSync(path.join(root, file), 'utf8');
+const pkg = JSON.parse(read('package.json'));
+const spec = JSON.parse(read('spec.json'));
+assert.equal(pkg.main, pkg.exports['.'].import);
+assert.equal(pkg.types, pkg.exports['.'].types);
+const declared = [...read(pkg.types).matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]);
+assert.equal(declared.length, 17, 'Check the public API before changing the export count');
+assert.deepEqual(declared.sort(), Object.keys(corners).sort(), 'Runtime and declaration exports differ');
+const api = read('docs/api.md');
+for (const name of declared) assert.ok(api.includes(name), 'Missing API entry ' + name);
+
+// Compare at a second angle as well. The default 27° fit can share optimized and baseline controls.
+const shape = spec.defaults.shape;
+const options = {
+  law: shape.cornerLaw, fitMode: shape.fitMode, segs: shape.fitSegments,
+  alpha: shape.entryAngleDeg, optimize: shape.optimize,
+};
+assert.deepEqual(options, { law: 'exp-default', fitMode: 'arc', segs: 4, alpha: 27, optimize: true });
+assert.equal(shape.capsuleAngleDeg, 27);
+assert.equal(shape.pixelCoverage, true);
+const unit = corners.getUnit4C1A4C();
+assert.ok(Math.abs(unit.aRad * 180 / Math.PI - shape.entryAngleDeg) < 1e-9);
+assert.ok(Math.abs(corners.getUnitCapsuleData().aRad * 180 / Math.PI - shape.capsuleAngleDeg) < 1e-9);
+assert.equal(shape.segmentsPerCorner, 2 * unit.cubics.length);
+assert.equal(shape.topology, [unit.cubics.length + 'C', '1A', unit.cubics.length + 'C'].join('+'));
+assert.ok(Math.abs(unit.betaRad * 180 / Math.PI - shape.arcAngleDeg) < 1e-9);
+for (const alpha of [undefined, 20]) {
+  const implicit = alpha === undefined ? {} : { alpha };
+  assert.equal(corners.buildSmoothRectPath(240, 96, implicit),
+    corners.buildSmoothRectPath(240, 96, { ...options, d: 32, ...implicit }));
+  assert.equal(corners.buildSmoothCapsulePath(160, 48, implicit),
+    corners.buildSmoothCapsulePath(160, 48, { ...options, alpha: shape.capsuleAngleDeg, ...implicit }));
+}
+
+// Use repository-relative names to catch case mismatches even on case-insensitive filesystems.
+const files = new Set();
+const ignored = new Set(['node_modules', 'tmp', 'dist', 'coverage', 'playwright-report', 'test-results']);
+function collect(dir) {
+  for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || ignored.has(entry.name)) continue;
+    const name = path.join(dir, entry.name);
+    if (entry.isDirectory()) collect(name);
+    else if (entry.isFile()) files.add(name);
+  }
+}
+collect('');
+
+// Inspect static markup only. Retain external script tags but skip generated HTML inside scripts.
+function parseDocument(file) {
+  let text = read(file).replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/(<script\b[^>]*>)[\s\S]*?<\/script\s*>/gi, '$1')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
+  const anchors = new Set(), links = [];
+  if (file.endsWith('.md')) {
+    text = text.replace(/^ {0,3}(```|~~~).*?^\s*\1\s*$/gms, '');
+    for (const [, heading] of text.matchAll(/^#{1,6}\s+(.+)$/gm)) {
+      const base = heading.trim().toLowerCase().replace(/<[^>]+>/g, '')
+        .replace(/[^\p{L}\p{N}\p{M} _-]/gu, '').replaceAll(' ', '-');
+      let slug = base;
+      for (let i = 1; anchors.has(slug); i++) slug = base + '-' + i;
+      anchors.add(slug);
+    }
+    text = text.replace(/`[^`\n]+`/g, '');
+    for (const [, link] of text.matchAll(/\]\(\s*<?([^>\s)]+)>?(?:\s+"[^"]*")?\s*\)/g)) links.push(link);
+  }
+  for (const [, tag, attrs] of text.matchAll(/<([a-z][\w:-]*)\b([^>]*)>/gi)) {
+    for (const [, key, , value] of attrs.matchAll(/\s(id|href|src|name)\s*=\s*(["'])(.*?)\2/gi)) {
+      const attr = key.toLowerCase();
+      if (attr === 'id' || (attr === 'name' && tag.toLowerCase() === 'a')) anchors.add(value);
+      if (attr === 'href' || attr === 'src') links.push(value);
+    }
+  }
+  return { text, anchors, links };
+}
+
+const docs = new Map();
+for (const file of files) {
+  if (/\.(md|html)$/i.test(file)) docs.set(file, parseDocument(file));
+}
+const specimen = docs.get('specimen.html');
+const sections = [...specimen.text.matchAll(/<section\b[^>]*\bid="(sec-[^"]+)"/g)].map(m => m[1]);
+const toc = [...specimen.text.matchAll(/<a class="toc-link\b[^"]*" href="#(sec-[^"]+)"/g)].map(m => m[1]);
+assert.equal(sections.length, 19);
+assert.equal(new Set(sections).size, 19, 'Section IDs must be unique');
+assert.deepEqual(toc, sections, 'Contents must follow the section order');
+assert.equal(sections[3], 'sec-corner');
+assert.equal(sections[13], 'sec-pdf');
+assert.equal(spec.source, 'specimen.html#' + sections[17]);
+assert.ok(docs.get('index.html').links.includes('./specimen.html#sec-corner'));
+for (const link of ['./index.html', './docs/handbook.pdf', './SKILL.md', './src/smooth-corner.js']) {
+  assert.ok(specimen.links.includes(link), 'Missing specimen entry ' + link);
+}
+
+const problems = new Set();
+function check(source, link) {
+  if (!link || /[{}$]/.test(link)) return;
+  if (/^(?:file:|[a-z]:[\\/]|~\/)/i.test(link)) {
+    problems.add(source + ' contains a machine-local link');
+    return;
+  }
+  // External URLs, host routes and GitHub repository navigation are outside the source tree.
+  if (/^(?:[a-z][\w+.-]*:|\/)/i.test(link)) return;
+  if (/^(?:\.\.\/)+(?:issues|pulls|releases|actions|discussions|wiki|archive|tree|blob|raw)(?:[/?#]|$)/i.test(link)) return;
+  const [address, hash] = link.split('#');
+  const file = decodeURIComponent(address.split('?')[0]);
+  const target = file ? path.join(path.dirname(source), file) : source;
+  if (!files.has(target)) {
+    if ([...files].some(name => name.startsWith(target + '/')) || target === '.') return;
+    problems.add(source + ' → missing ' + target);
+    return;
+  }
+  if (!hash || !docs.has(target)) return;
+  const id = decodeURIComponent(hash).replace(/^user-content-/, '');
+  if (target.endsWith('.md') && id === 'readme') return;
+  if (!docs.get(target).anchors.has(id)) problems.add(source + ' → missing ' + target + '#' + id);
+}
+for (const [file, doc] of docs) for (const link of doc.links) check(file, link);
+check('spec.json', spec.source);
+for (const medium of Object.values(spec.media)) {
+  for (const start of medium.start) check('spec.json', start);
+  for (const rule of medium.rules) check('spec.json', 'rules/' + rule + '.md');
+}
+assert.equal(problems.size, 0, [...problems].join('\n'));
+console.log('Project checks passed · 17 exports · 19 sections · ' + docs.size + ' documents');

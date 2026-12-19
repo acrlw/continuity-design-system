@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="apple-porcelain" data-font="misans-fira">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>午后，哪条路更凉快？ · 15 秒视频分镜</title>
+<link rel="stylesheet" href="study.css">
+<style>
+.controls {margin-block:20px; }
+label {display:flex;align-items:center;min-height:44px;gap:9px;cursor:pointer;}
+ol {margin:0; padding:0; list-style:none;}
+li {display:grid;grid-template-columns:minmax(0,1.92fr) minmax(0,1fr);background:var(--surface);gap:clamp(16px,3vw,32px);align-items:center;padding:20px;margin-bottom:16px;border-radius:24px;}
+.frame {container-type:inline-size; aspect-ratio:16/9;background:var(--surface-subtle);position:relative;isolation:isolate;}
+.shot {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:3.5cqw;font-weight:500;}
+.shot img {position:absolute;top:15%;left:0;z-index:-1;}
+.shot b {font-weight:650;letter-spacing:-.024em;font-size:6.1cqw;}
+.shot small {position:absolute;left:10%;top:9%;font-size:2.6cqw;}
+.shot .subtitle {position:absolute;bottom:10%;max-width:84%;font-size:3.4cqw;line-height:1.48; padding:.45cqw 1.65cqw;color:var(--surface);background:var(--ink-primary);text-align:center;}
+.shot .over {position:absolute;top:19%;padding:0 1.5cqw;background:var(--surface);}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:7cqw;text-align:center;transform:translateY(-2cqw);}
+.pair b {display:block;}
+.shot .big {font-size:14cqw;line-height:1.15;color:var(--accent-fg);margin-bottom:4cqw;}
+.guides .frame::after {content:"";position:absolute;inset:8%;outline:1px dashed var(--accent);pointer-events:none;}
+h2 {font-size:18px;margin:6px 0;}
+li p {margin:6px 0;}
+li p b {font-size:13px;color:var(--ink-secondary);margin-right:10px;}
+.timing {font-size:14px;font-weight:600;color:var(--accent-fg);}
+@media (max-width:720px){li {grid-template-columns:1fr;padding:14px;}}
+@media print {main {margin:0;width:auto;}li {break-inside:avoid;border-top:1px solid var(--border-strong);border-radius:0;padding-inline:0;} .guides .frame::after {display:none;} }
+</style>
+</head>
+<body>
+<main>
+  <header class="kicker"><b>城市树荫调查</b><span>虚构数据演示　/　视频分镜</span></header>
+  <h1>午后，哪条路更凉快？</h1>
+  <p>横屏 16:9　·　1920 × 1080　·　25 帧/秒　·　共 15 秒</p>
+  <div class="between controls screen">
+    <label><input class="ds-check" type="checkbox" id="grid" checked>显示字幕安全框</label>
+    <button id="save" type="button" class="primary">下载字幕 SRT</button>
+  </div>
+  <ol class="guides" id="board">
+    <li data-start="0" data-end="4">
+      <div class="frame">
+        <div class="shot">
+          <small>城市树荫调查　/　虚构数据</small>
+          <img src="street.svg" class="scene" alt="街道的左侧有树荫，右侧无遮挡。">
+          <b class="over">午后，哪条路更凉快？</b>
+          <span class="subtitle">下午两点，看看两处地面的温度。</span>
+        </div>
+      </div>
+      <div>
+        <span class="timing num">00:00 – 00:04　·　4 秒</span>
+        <h2>01　找到两处路面</h2>
+        <p><b>画面</b>街道全景，圆点和方块依次标出两个位置。</p>
+        <p><b>声音</b>街边环境声渐弱，旁白读出字幕。</p>
+      </div>
+    </li>
+    <li data-start="4" data-end="9">
+      <div class="frame">
+        <div class="shot">
+          <small>14:00　/　地表温度　/　虚构数据</small>
+          <div class="pair">
+            <div><i class="dot"></i>有树荫<b>31.6 °C</b></div>
+            <div><i class="square"></i>无遮挡<b>35.8 °C</b></div>
+          </div>
+          <span class="subtitle">树下 31.6 °C，无遮挡处 35.8 °C。</span>
+        </div>
+      </div>
+      <div>
+        <span class="timing num">00:04 – 00:09　·　5 秒</span>
+        <h2>02　比较读数</h2>
+        <p><b>画面</b>沿用上个镜头的左右顺序和图形，两个数字同时出现。</p>
+        <p><b>声音</b>依次念出读数，单位读作摄氏度。</p>
+      </div>
+    </li>
+    <li data-start="9" data-end="15">
+      <div class="frame">
+        <div class="shot">
+          <small>14:00　/　两处地表温差　/　虚构数据</small>
+          <span>树荫路段的地表温度低</span>
+          <b class="big">4.2 °C</b>
+          <span class="subtitle">相差 4.2 °C，仅代表这一次对照。</span>
+        </div>
+      </div>
+      <div>
+        <span class="timing num">00:09 – 00:15　·　6 秒</span>
+        <h2>03　交代比较范围</h2>
+        <p><b>画面</b>切到差值，保留时刻和数据标记。末帧停留 1 秒。</p>
+        <p><b>声音</b>旁白说清比较范围，环境声收尾。</p>
+      </div>
+    </li>
+  </ol>
+  <p class="muted">虚线框为本例的四边内缩 8% 参考线，打印时隐藏。实际制作请核对目标播放器的字幕与控制条位置。</p>
+</main>
+<script>
+const board=document.querySelector('#board'), grid=document.querySelector('#grid');
+const toggle=()=>board.classList.toggle('guides',grid.checked);
+toggle();
+grid.addEventListener('change',toggle);
+function timestamp(seconds){
+  return new Date(Number(seconds)*1000).toISOString().slice(11,23).replace('.',',');
+}
+document.querySelector('#save').addEventListener('click',()=>{
+  const cues=Array.from(board.children,(shot,index)=>{
+    const {start,end}=shot.dataset;
+    return [index+1,timestamp(start)+' --> '+timestamp(end),shot.querySelector('.subtitle').textContent].join('\r\n');
+  });
+  const url=URL.createObjectURL(new Blob([cues.join('\r\n\r\n')+'\r\n'],{type:'application/x-subrip;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;link.download='street-temperature.srt';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+});
+</script>
+</body>
+</html>

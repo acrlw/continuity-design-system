@@ -1,0 +1,31 @@
+{
+  "name": "continuity-design-system",
+  "version": "1.0.0",
+  "description": "Curvature-continuous rounded rectangles, SVG paths and a design system built around them.",
+  "type": "module",
+  "license": "MIT",
+  "types": "./src/smooth-corner.d.ts",
+  "main": "./src/smooth-corner.js",
+  "exports": {
+    ".": {
+      "types": "./src/smooth-corner.d.ts",
+      "import": "./src/smooth-corner.js"
+    },
+    "./base.css": "./templates/base.css",
+    "./spec.json": "./spec.json"
+  },
+  "files": ["src", "templates/base.css", "spec.json", "docs/api.md"],
+  "scripts": {
+    "test": "node tests/corner-fit.mjs && node tests/project.mjs",
+    "test:dense": "node tests/corner-fit.mjs --dense",
+    "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts",
+    "test:ui": "node tests/specimen-ui.cjs && node tests/agent-kit.cjs",
+    "capture": "node scripts/capture-design.cjs",
+    "handbook": "node scripts/build-handbook.mjs",
+    "art": "node scripts/art.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "typescript": "5.9.3"
+  }
+}

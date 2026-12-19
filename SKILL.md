@@ -1,0 +1,42 @@
+---
+name: continuity-design-system
+description: 使用 Continuity Design System 的曲率连续圆角矩形、胶囊、法向内缩、主题、排版和交互规范。适用于用户要求用 Continuous Corners 生成或检验 SVG，或使用本系统制作出版物、UI、UX、Blog、视频和图文。Use when asked to apply this design system, its geometry module, or a supplied specimen snapshot.
+---
+
+# Continuity Design System
+
+## 先选入口
+
+- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单独使用 [src/smooth-corner.js](src/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](index.html) 和 [第 04 节](specimen.html#sec-corner)。
+- 生成界面时先确定组件尺寸和轮廓，再应用主题、字体、间距、控件状态和动效。完整的 19 节 [交互样本](specimen.html) 可在本地直接打开。
+- 制作其他媒介时按下表选用相应模板。优先读 [手册](docs/handbook.html) 的相关章节。
+
+先确定读者要看懂什么或完成哪一步。保留用户内容、语言、比例、品牌限制和交付格式。产出所请求的成品或可运行实现。只在用户要求时单独提交设计说明。所有路径以本文件所在目录为基准。
+
+## 取值
+
+1. 用户明确要求优先。若附带第 18 节的设置快照，沿用其中的主题、颜色、排版、密度、动效、形状与按钮设置。用 `node scripts/brief.mjs ui --settings my.json` 读取第 18 节导出的 JSON 或 DTCG。文件路径相对命令执行目录。无需安装依赖。
+2. 未提供快照时，读 [spec.json](spec.json) 的 `defaults`、`media[用途]` 和相关 `themes[id]`。例如 `node scripts/brief.mjs print --theme swiss-editorial`。默认用瓷白清透、纯平明度、Fira Sans 与本机中文回退。单换主题不改字体和架构。用户指定其他介质时可从下表选最接近的一项。
+3. 无 Node 时直接读 JSON。普通设置逐项读取 `$value`。DTCG 的 `$extensions["design.continuity"]` 保存该组内的自定义字段，根组含 meta。颜色保留 alpha，尺寸保留单位。`tokens/design-settings.json` 与 `tokens/design-tokens.dtcg.json` 是基础库，字段与快照不同。需要按当前版本核实时看 [样本第 18 节](specimen.html#sec-export)。
+
+## 按交付物选读
+
+| 用途键 | 先看 | 可直接改的起点 |
+| --- | --- | --- |
+| print | [纸张与版心](rules/pdf-print.md)、[字体](rules/typography.md) | [可打印文章](examples/article.html)、[Typst](templates/doc-a4.typ)、[XeLaTeX](templates/doc-a4.tex) |
+| ui | [组件](rules/components.md)、[连续圆角](rules/shape-and-corners.md)、[图标](rules/iconography.md) | [温度比较器](examples/interface.html)、[底层样式](templates/base.css) |
+| ux | [焦点](rules/accessibility-and-focus.md)、[错误恢复](rules/microcopy-and-recovery.md)、[动效](rules/motion-and-layers.md) | [交互示例](examples/interface.html)、[选中动效](templates/motion.js) |
+| blog | [字体与公式](rules/typography.md)、[版面](rules/visual-principles.md) | [响应式文章](examples/article.html) |
+| video | [跨媒介编排](rules/cross-media.md)、[动效](rules/motion-and-layers.md) | [三镜分镜与字幕](examples/storyboard.html) |
+| graphic | [跨媒介编排](rules/cross-media.md)、[图表](rules/dataviz-math.md) | [可编辑图文](examples/post.svg) |
+
+只复制目标项目实际需要的模板、字体和依赖，按目标路径调整引用。已有项目沿用其框架和控件语义。全局 CSS 按作用域接入。案例数据为虚构，换成用户素材，缺失信息明确标注，保留单位、来源、时间和不确定性。沿用现有授权范围。
+
+## 在不同载体保持一致
+
+- 先用对齐和留白分组。一个区域优先呈现一个读数、问题或操作。中性背景为主，强调色留给操作和关键信息。颜色用语义角色，标签、点形和线型提供第二条线索。
+- 屏幕正文可从 15 px / 1.66 起，约 28–38 个汉字一行。读数用等宽数字，正文与代码分开。通用 A4 版心 170 mm，正文 10 pt / 15 pt。按目标媒介重排。
+- 网页先引入 `templates/base.css`，再指定正文、容器和组件样式。精确圆角用 [几何模块](src/smooth-corner.js)，显式传实际尺寸和起弯距离 d。默认 27°、arc、每侧 4 段。超椭圆显式传 `n`。嵌套等距按法线计算，先用 `getSmoothInsetLimit` 检查内缩上限。矩形内框传外框尺寸，胶囊内框传内框尺寸。裁切与焦点线共用轮廓。
+- 默认缓和段的解析目标可达 G∞，三次拟合按 G² 约束。圆弧对照与直线只达 G¹。超椭圆 n = 2 是圆弧，n 接近 2 时 2C 可能升段。报告实际 SVG 的分段与误差，并注明单位和采样范围。
+- 交互要能从失败恢复，键盘与触屏可操作，关闭弹层归还焦点。减弱动态时直接到达结果。视频按旁白与读速定时，字幕单独校时。
+- 完成后按 `media[用途].checks` 实测。按需交付可编辑源文件与输出，简述关键选择、实测范围及未能验证的部分。请求成片时明确区分视频文件、分镜和字幕。
