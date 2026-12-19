@@ -1,29 +1,61 @@
 # 参与开发
 
-几何模块在 [src/smooth-corner.js](src/smooth-corner.js)，类型声明与实现同目录。完整样本 [specimen.html](specimen.html) 为支持本地双击打开，内置了同一算法的浏览器版本。修改算法时同步两处，运行路径一致性测试。精简演示、手册和 README 图直接调用模块。
-
-改动几何模块或 [界面适配器](src/continuous-ui.js) 后执行 `npm run build:ui`，将供离线样板使用的脚本一并提交。`npm test` 会核对它与模块源码是否一致。
+[几何模块](src/smooth-corner.js)与[离线样本](specimen.html)各有一份曲线实现。前者供项目导入，后者允许直接打开本地 HTML。两者对同一组参数应给出相同的控制点和 SVG 路径。[界面适配器](src/continuous-ui.js)负责测量、裁切、描边与焦点状态。
 
 ## 本地检查
 
+使用 Node.js 22.12 或更高版本，在仓库根目录执行命令。几何测试只依赖 Node.js。类型检查和浏览器测试需要先运行 `npm ci`。
+
+| 改动范围 | 同步与验证 |
+| --- | --- |
+| 曲线构造、拟合、内缩、路径输出 | 同步 `src/smooth-corner.js` 与 `specimen.html`，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
+| 公共 API | 同步 [类型声明](src/smooth-corner.d.ts)、[界面类型](src/continuous-ui.d.ts)和 [API 参考](docs/api.md)，运行 `npm run test:types` 与 `npm test` |
+| 组件、裁切、描边或交互 | 改动适配器源码后运行 `npm run build:ui`，再执行浏览器测试 |
+| 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 18 节导出的设置，按需重新生成图版与手册 |
+
+`npm run build:ui` 将两个模块打包成 [离线脚本](src/continuous-ui.global.js)。请随源码一并提交。`npm test` 会核对离线脚本、图稿及测量数据，检查导出名称和文档链接，并运行[几何回归测试](tests/corner-fit.mjs)。
+
+### 几何验证
+
+改动接点附近的拟合时，分别检查**接点连续性**和**段内单调性**。相邻两段可以在接点处具有相同的切向和曲率，同时在接点前出现局部峰值。
+
 ```sh
-npm ci
-npm test
-npm run test:types
+node scripts/measure-join.mjs 20 54
 npm run test:dense
-npm run test:ui
 ```
 
-- 使用 Node.js 22.12 或更高版本。UI 测试默认通过 Playwright 启动本机 Chrome。可用 `CHANNEL=chromium` 配合 `npx playwright install chromium`。
-- 测试 WebKit 时安装 `npx playwright install webkit`，再运行 `WEBKIT=1 node tests/specimen-ui.cjs` 和 `WEBKIT=1 node tests/continuous-ui.cjs`。后者检查标签切换、焦点、减少动效、动态插入和卸载。
-- `node tests/outline-width.cjs` 检查不同像素倍率下的线宽。`WEBKIT=1 SQUIRCLE=1 FULL_RECT=1 ONLY_16C=1 node tests/angle-drag.cjs` 记录在完整矩形视图下拖动指数的帧间隔。对比性能时一并记录环境、视口、像素倍率和参数。
-- 路径改动需说明适用范围、接点连续性及偏差。请区分目标函数、实际控制点和栅格化显示。附带截图时先移除私人数据。
+[接点测量脚本](scripts/measure-join.mjs)比较接入角 20°、起弯距离 54 px 的两组指数缓和拟合。两组都在圆弧两侧各用四段三次 Bézier 曲线。`curvatureGap` 是首个接点两侧的曲率差，单位为 px⁻¹。`dropPercent` 是第一段采样峰值到段末的相对降幅。拟合后接点可以移动，比较时使用各自的弧长坐标。
 
-需要 GitHub Actions 时，可将[只读测试配置示例](docs/ci.yml)放入 `.github/workflows/`。
+`nondecreasing` 由[曲率导数检查](scripts/lib/curvature.mjs)给出。检查逐段计算导数分子的 Bernstein 系数。系数有正有负时，细分该段继续检查，避免漏掉相邻采样点之间的短暂回落。
+
+加密测试以 0.01° 为步长检查七种缓和曲线的指定分段组合。超椭圆部分在 `n = 2.005…8` 上每隔 0.001 取值，检查实际控制点、接续条件和采样径向误差。法向间距由另一组测试验证。测试在外框采样点作法线，求它与内框的交点，再将两点距离与指定的内缩量比较。报告误差时，请列出度量方向、单位、取样范围和实际段数，尤其是接近圆时可能自动增加段数的超椭圆。
+
+### 浏览器验证
+
+`npm run test:ui` 默认使用本机 Chrome。使用 Playwright 提供的 Chromium 时，先执行 `npx playwright install chromium`，再执行 `CHANNEL=chromium npm run test:ui`。下列命令使用 WebKit。
+
+```sh
+npx playwright install webkit
+WEBKIT=1 node tests/specimen-ui.cjs
+WEBKIT=1 node tests/continuous-ui.cjs
+WEBKIT=1 node tests/outline-width.cjs
+```
+
+- [样本测试](tests/specimen-ui.cjs)覆盖全局设置、局部预览和浮层交互。[组件测试](tests/continuous-ui.cjs)覆盖标签切换、焦点线、减弱动效、动态插入和卸载。
+- [描边测试](tests/outline-width.cjs)在 1×、1.25×、1.5×、2× 和 3× 下测量像素覆盖率。复现渲染差异时，请注明浏览器版本、设备像素比及像素抗锯齿开关状态。
+
+### 拖动性能
+
+```sh
+WEBKIT=1 FULL_RECT=1 ONLY_16C=1 node tests/angle-drag.cjs
+WEBKIT=1 FULL_RECT=1 ONLY_16C=1 SQUIRCLE=1 node tests/angle-drag.cjs
+```
+
+[拖动测试](tests/angle-drag.cjs)使用 1512 × 982 的视口和 2× 像素倍率。第一条命令依次拖动矩形和胶囊的接入角滑杆，第二条拖动超椭圆指数滑杆。两者均核对拖动中的 SVG 控制点，并对比松手后的重绘结果。
+
+默认约每 17 ms 发送一次移动事件。统计排除按住滑杆静止的时间。`BURST=1` 会尽快发送事件，浏览器可能合并输入。请在同一设备、浏览器和输入模式下报告帧间隔的中位数、P95、最长值及超过 25 ms 的帧数。测试对几何一致性设断言，帧间隔只作记录。
 
 ## 生成文档
-
-`npm run capture` 从独立样本采集默认设置、主题和字体，结合 [rules/media.json](rules/media.json) 写出 `spec.json`。修改用途、控制参数或默认值后检查差异。
 
 ```sh
 npm run capture
@@ -32,8 +64,13 @@ npm run handbook
 python3 scripts/prepare-pdf.py
 ```
 
-最后一步需要 Python 3 和支持 `PdfWriter.metadata` 的 pypdf 6.x。它替换浏览器写入的文档信息，并检查 20 张 A4 页面和 19 个内部目标。使用装有中文字体的环境，导出后逐页核对文本与图形。手册源稿在 [scripts/build-handbook.mjs](scripts/build-handbook.mjs)，编辑生成的 HTML 不会回写源稿。
+- [参数采集](scripts/capture-design.cjs)读取样本第 18 节的实际默认值及各主题颜色，合并 [基础参数](tokens/primitives.json)、[动效和可访问性参数](tokens/motion-and-layers.json)与[媒介规范](rules/media.json)。
+- [图版脚本](scripts/art.mjs)调用几何模块与[接点测量函数](scripts/lib/join-study.mjs)，生成 [README 与手册共用的曲率图](docs/continuous-corners.svg)。修改拟合后请比较测量值，再核对刻度、标注和曲线的位置。
+- [手册源稿](scripts/build-handbook.mjs)生成 HTML 和 PDF。请在源稿中修改正文与布局，避免下次构建覆盖手工改动。
+- [PDF 检查](scripts/prepare-pdf.py)需要 Python 3 与 pypdf 6.x。它替换浏览器写入的文档信息，检查 20 张 A4 页面的尺寸和文本，并核对 19 个内部目标。生成环境需要中文字体。提交前逐页检查缺字、图注、分页和目录跳转。
 
 ## 提交前
 
-用干净目录运行测试。检查是否意外带入了导出快照、私有路径、个人邮箱、令牌或未经授权的字体与图片。改动请遵循 [MIT](LICENSE) 许可。
+在干净的工作目录复现问题。几何改动请附最小参数集、改动前后的测量值及对应测试。界面改动请附复现步骤，必要时提供同一尺寸下的局部截图。移除私人路径、邮箱、令牌、个人设置和未经授权的素材。
+
+仓库采用 [MIT 许可](LICENSE)。[GitHub Actions 配置示例](docs/ci.yml)可放入 `.github/workflows/` 启用。

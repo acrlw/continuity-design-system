@@ -1,8 +1,8 @@
 {
   "meta": {
-    "name": "Smooth Corner & Concentric Geometry Specification",
+    "name": "Continuous Corners · Curvature profiles and normal offsets",
     "version": "1.0.0",
-    "note": "接入角 alpha 在接口中用度，公式中的 α 用弧度。连续阶数说明目标曲线的性质。分段三次拟合以两端位置、切向和曲率为约束。"
+    "note": "接入角 alpha 在接口中用度，公式中的 α 用弧度。连续阶数描述目标曲线。默认 arc-ramp 在几何接口中写作 fitMode=arc，segs=4 表示每侧四段，合计八段三次曲线。"
   },
   "defaults": {
     "law": "exp-default",

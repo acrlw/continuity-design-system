@@ -37,6 +37,7 @@ button svg { width: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; s
 #language { position: relative; padding: 7px 12px; --line: #cdd8dc }
 #language:hover, #copy:hover { background: #e8eeef }
 #offline { padding: 14px; background: #ffefd7; overflow-wrap: anywhere }
+#offline a { text-decoration: underline; text-underline-offset: 3px }
 #offline:not([hidden]) ~ :is(main,details) { display: none }
 main {
   background: white;
@@ -126,7 +127,8 @@ small { display: block; font-size: 12px; color: var(--sub) }
 #limit { margin-top: 3px }
 fieldset { border: 0; min-width: 0; margin: clamp(15px, 2.35vh, 27px) 0 14px }
 legend { margin-bottom: 8px }
-.metrics { font-size: 13px; color: var(--sub); margin-bottom: 20px }
+.metrics { font-size: 13px; color: var(--sub) }
+#fit-detail { margin: 5px 0 16px; text-wrap: pretty }
 #topology { color: var(--ink); font-weight: 600 }
 .export { margin-top: auto; display: grid; grid-template-columns: 1fr 1.24fr; gap: 8px; border-top: 1px solid var(--edge); padding-top: 20px }
 .export button { font-size: 13px; height: 41px }
@@ -165,7 +167,8 @@ button.sc-active:focus-visible, .select-frame.sc-active select:focus-visible,
   header { flex-wrap: wrap }
   nav { gap: 14px }
   .tools, .legend { padding: 12px 16px; gap: 6px 12px }
-  .tools .switch span { padding-inline: 10px }
+  .tools .switch span { padding-inline: 7px }
+  .tools { padding-inline: 11px; column-gap: 6px }
   .toggles { gap: 12px }
   #settings, .plot { padding: 18px }
 }
@@ -182,7 +185,6 @@ button.sc-active:focus-visible, .select-frame.sc-active select:focus-visible,
   #dimensions { font-size: 12px }
   #settings { border-left: none; border-top: 1px solid var(--edge) }
   .tools { padding: 10px 11px 6px }
-  .tools .switch span { padding-inline: 7px }
   .toggles, .switch { font-size: 12px }
   .legend { padding-top: 8px }
   .plot { padding: 12px 16px }
@@ -193,6 +195,8 @@ button.sc-active:focus-visible, .select-frame.sc-active select:focus-visible,
 @media (max-width: 355px) {
   h1 { font-size: 18px }
   .tools { justify-content: center }
+  .legend { column-gap: 9px; padding-inline: 8px }
+  .legend li { gap: 4px }
   nav { font-size: 11px }
 }
 

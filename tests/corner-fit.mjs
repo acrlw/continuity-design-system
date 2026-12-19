@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { measure, rectSpans, curvatureSlope, rises } from '../scripts/lib/curvature.mjs';
 import * as template from '../src/smooth-corner.js';
 
 // 离线样本自带一份几何代码，只加载其中与 DOM 无关的部分。
@@ -33,15 +34,6 @@ const original27 = {
   8: 'd75f33048ad338716ec34b352a3dd425befe9ca1838e182b6c80ba67f8b47305',
   16: 'd6ad9e97e3296b037cf746d30329738a1dba25b80d2863268c7314bc21eb6559'
 };
-
-// 直接由控制点求切线和曲率，避免读到拟合器标注的目标值。
-function measure([a, b, c, d], t) {
-  const u = 1 - t;
-  const v = axis => 3 * (u*u*(b[axis]-a[axis]) + 2*u*t*(c[axis]-b[axis]) + t*t*(d[axis]-c[axis]));
-  const acc = axis => 6 * (u*(a[axis]-2*b[axis]+c[axis]) + t*(b[axis]-2*c[axis]+d[axis]));
-  const x = v('x'), y = v('y');
-  return { th: Math.atan2(y, x), k: (x*acc('y') - y*acc('x')) / Math.hypot(x, y)**3 };
-}
 
 function checkJoin(a, b, label) {
   for (const field of ['x', 'y', 'th', 'k']) {
@@ -156,50 +148,6 @@ for (const [w,h,d] of [[109.5,27.25,12.125],[27.25,109.5,16],[.04,.05,.01],[1000
 }
 console.log(`通过 ${count} 组指数缓和圆角测试，以及优化开关、缓存和 14 种曲率选项的 SVG 回归测试。`);
 
-// node tests/corner-fit.mjs --dense
-// 对每个角度检查整段曲线。令 v = B′/3、C = det(v,v′)、V = v·v，
-// 则曲率导数与 2 C′ V − 3 C V′ 同号。用五次 Bernstein 系数的凸包
-// 判断非负性，正负混合时二分，避免采样漏掉接点附近的极短回落。
-function nonnegative(values, depth = 0) {
-  if (values.every(v => v >= 0)) return true;
-  if (!(values[0] >= 0 && values[5] >= 0) || depth === 20) return false;
-  const work = values.slice(), left = [work[0]], right = [work[5]];
-  for (let n = 5; n > 0; n--) {
-    for (let i = 0; i < n; i++) work[i] = (work[i] + work[i+1])/2;
-    left.push(work[0]);
-    right.push(work[n-1]);
-  }
-  return nonnegative(left, depth+1) && nonnegative(right.reverse(), depth+1);
-}
-
-function rises({ p0, p1, p2, p3 }, flatEnd = false) {
-  const edge = (a, b) => [b.x-a.x, b.y-a.y];
-  const dot = (a, b) => a[0]*b[0] + a[1]*b[1];
-  const det = (a, b) => a[0]*b[1] - a[1]*b[0];
-  const a = edge(p0,p1), b = edge(p1,p2), c = edge(p2,p3);
-  if (!(a[0] > 0 && b[0] > 0 && c[0] > 0)) return false;
-  const C = [2*det(a,b), det(a,c), 2*det(b,c)];
-  const V = [dot(a,a), dot(a,b), (dot(a,c)+2*dot(b,b))/3, dot(b,c), dot(c,c)];
-  const q = Array(6).fill(0);
-  for (let i=0; i<2; i++) for (let j=0; j<5; j++) {
-    q[i+j] += 4*(C[i+1]-C[i])*V[j]*[1,4,6,4,1][j];
-  }
-  for (let i=0; i<3; i++) for (let j=0; j<4; j++) {
-    q[i+j] -= 12*C[i]*(V[j+1]-V[j])*[1,2,1][i]*[1,3,3,1][j];
-  }
-  // 对称中点的理论斜率为零。只容许该端点出现双精度运算的舍入尾差。
-  if (flatEnd === true && Math.abs(q[5]) < 18 * V[4]**3 * 1e-11) q[5]=0;
-  return nonnegative(q.map((v,i) => v/[1,5,10,10,5,1][i]));
-}
-
-// 矩形控制点以起弯距离为单位，转换到与胶囊相同的局部坐标。
-function rectSpans(unit) {
-  const point = p => ({ x: 1-p.dx, y: p.dy });
-  return unit.cubics.map(c => ({
-    p0: point(c.p0), p1: point(c.p1), p2: point(c.p2), p3: point(c.p3)
-  }));
-}
-
 function checkPieces(spans, label) {
   let end = { x: 0, y: 0, th: 0, k: 0 };
   for (const c of spans) {
@@ -208,18 +156,6 @@ function checkPieces(spans, label) {
     end = { ...c.p3, ...measure(points,1) };
   }
   return end;
-}
-
-// 从控制点独立计算 dκ/ds，检查曲率梳在内部接点处是否折断。
-function curvatureSlope(c, t) {
-  const points=[c.p0,c.p1,c.p2,c.p3];
-  const axis=k=>{
-    const [a,b,d,e]=points.map(p=>p[k]), u=1-t;
-    return [3*((b-a)*u*u+2*(d-b)*u*t+(e-d)*t*t),
-      6*((a-2*b+d)*u+(b-2*d+e)*t),6*(e-3*d+3*b-a)];
-  };
-  const [x,xx,xxx]=axis('x'),[y,yy,yyy]=axis('y'),v=x*x+y*y;
-  return ((x*yyy-y*xxx)*v-3*(x*yy-y*xx)*(x*xx+y*yy))/v**3;
 }
 
 for(const segs of [2,3]){
@@ -449,6 +385,7 @@ function checkGap(d,t,n,segs,steps=96){
   }
   return {gapError:max,radialError:err};
 }
+let maxGapError = 0;
 for (const n of [2.05,2.1,2.25,4,6,8]) for (const segs of [2,3,4,8,16]) {
   const options={d:1024,law:'squircle-4',segs,n,fitMode:'pure'};
   const limit=template.getSmoothInsetLimit(4096,3072,options);
@@ -456,10 +393,12 @@ for (const n of [2.05,2.1,2.25,4,6,8]) for (const segs of [2,3,4,8,16]) {
   assert.equal(limit,specimen.getSmoothInsetLimit(4096,3072,options));
   assert.ok(Math.abs(limit-template.getSmoothInsetLimit(4096,2048,{...options,capsule:true}))<1e-8);
   const {gapError,radialError}=checkGap(1024,120,n,segs);
+  maxGapError = Math.max(maxGapError, gapError);
   assert.ok(gapError<.002,'大尺寸法向间距误差 '+gapError);
   if(n===8)assert.ok(radialError<({2:7.09,3:.211,4:.083,8:.00137,16:.000036})[segs]);
   if(n===2.05 && segs>=8)assert.ok(radialError<(segs===8?.000092:.0000045));
 }
+console.log('内缩 120 px，30 组超椭圆 SVG 的最大采样法向间距误差为 '+maxGapError.toPrecision(5)+' px。');
 assert.ok(checkGap(83,18,6,2).gapError<.002);
 // 首段极短时，固定小数位会放大接点的曲率差。直接从导出路径读取首两段。
 for(const segs of [8,16])for(const method of ['buildSmoothRectPath','buildSmoothCapsulePath']){

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as corners from '../src/smooth-corner.js';
+import { inspectJoin } from '../scripts/lib/join-study.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = file => readFileSync(path.join(root, file), 'utf8');
@@ -15,6 +16,28 @@ assert.equal(declared.length, 17, 'Check the public API before changing the expo
 assert.deepEqual(declared.sort(), Object.keys(corners).sort(), 'Runtime and declaration exports differ');
 const api = read('docs/api.md');
 for (const name of declared) assert.ok(api.includes(name), 'Missing API entry ' + name);
+
+// Verify the first-join experiment against the numbers printed in the two
+// READMEs. Peak-to-end drop and a whole-interval sign check are distinct tests.
+const baseline = inspectJoin({ optimize: false });
+const optimized = inspectJoin();
+for (const row of [baseline, optimized]) {
+  assert.ok(row.positionGap < 1e-12 && row.angleGap < 1e-15 && row.curvatureGap < 1e-15);
+  assert.equal(row.nondecreasing, row.optimize);
+  assert.ok(row.slopeRight > 0);
+}
+assert.ok(baseline.slopeLeft < 0 && optimized.slopeLeft > 0);
+assert.equal(baseline.dropPercent.toFixed(2), '2.18');
+assert.equal(optimized.dropPercent, 0);
+for (const file of ['README.md', 'README.en.md']) {
+  const text = read(file);
+  for (const value of [baseline.peak.s, baseline.join.s, optimized.join.s]) {
+    assert.ok(text.includes(value.toFixed(3)), 'Update join coordinates in ' + file);
+  }
+  assert.ok(text.includes(baseline.dropPercent.toFixed(2)+'%'), 'Update peak drop in ' + file);
+}
+assert.deepEqual(corners.getUnit4C1A4C('exp-default', 27, 4, 'arc', true).cubics,
+  corners.getUnit4C1A4C('exp-default', 27, 4, 'arc', false).cubics);
 
 // Compare at a second angle as well. The default 27° fit can share optimized and baseline controls.
 const shape = spec.defaults.shape;

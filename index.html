@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Inspect a continuous rounded rectangle, compare curvature against a circular fillet, and export an SVG directly from the geometry library.">
+  <meta name="description" content="Inspect curvature along a fitted SVG corner. Compare Bézier and circular segments, measure the inset limit and export the outer path.">
   <title>Continuous Corners · Continuity Design System</title>
   <link rel="stylesheet" href="./examples/playground.css">
 </head>
@@ -17,15 +17,24 @@
       <span><small>Continuity Design System</small>Continuous Corners</span>
     </h1>
     <nav>
-      <a href="./specimen.html" data-en="Design system · 19 sections">设计规格 · 19 节</a>
-      <a href="./docs/handbook.pdf" data-en="Handbook ↗">PDF 手册 ↗</a>
-      <a href="./README.md" data-en="Docs">文档</a>
-      <a href="./specimen.html#sec-corner"><span data-en="Advanced lab">深度实验室</span> ↗</a>
+      <a href="./specimen.html" data-en="Specimen">交互样本</a>
+      <a href="./docs/handbook.pdf" data-en="Handbook PDF">设计手册 PDF</a>
+      <a id="readme" href="./README.md">README</a>
+      <a href="./specimen.html#sec-corner"><span data-en="Fit analysis">拟合与偏差</span></a>
       <button type="button" id="language" lang="en">English</button>
     </nav>
   </header>
-  <aside id="offline" hidden>此演示使用浏览器 ES 模块，请从项目根目录启动本地静态服务器后打开。<br>This demo uses ES modules. Serve the project root over HTTP.<br><code>python3 -m http.server 8000 --bind 127.0.0.1</code>　<a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a></aside>
-  <script>if (location.protocol === 'file:') document.getElementById('offline').hidden = false</script>
+  <aside id="offline" hidden>
+    <a href="./specimen.html#sec-corner">离线打开圆角工具</a>。本页使用 ES 模块，需在项目根目录启动 HTTP 服务。<br>
+    <span lang="en"><a href="./specimen.html#sec-corner">Open the offline corner tool</a> (Chinese). To use this page, serve the project root over HTTP.</span><br>
+    <code>python3 -m http.server 8000 --bind 127.0.0.1</code>　<a href="http://127.0.0.1:8000/">http://127.0.0.1:8000/</a>
+  </aside>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('offline').hidden = false;
+      document.getElementById('language').hidden = true;
+    }
+  </script>
   <main>
     <section class="drawing">
       <div class="tools">
@@ -34,8 +43,8 @@
           <label><input type="radio" name="view" value="corner"><span data-en="Corner">单角放大</span></label>
         </div>
         <div class="toggles">
-          <label><input type="checkbox" id="comb" checked><i class="check" aria-hidden="true"></i><span data-en="Comb">曲率梳</span></label>
-          <label><input type="checkbox" id="compare"><i class="check" aria-hidden="true"></i><span data-en="Compare circle">圆弧对照</span></label>
+          <label><input type="checkbox" id="comb" checked><i class="check" aria-hidden="true"></i><span data-en="Curvature comb">曲率梳</span></label>
+          <label><input type="checkbox" id="compare"><i class="check" aria-hidden="true"></i><span data-en="Reference arc">圆弧对照</span></label>
         </div>
       </div>
       <svg id="geometry" viewBox="-40 -40 400 280" role="img" aria-labelledby="description">
@@ -67,11 +76,11 @@
         </g>
       </svg>
       <ul class="legend">
-        <li><i></i><span data-en="Straight">直边</span></li>
-        <li id="ramp-key"><i class="ramp"></i><span data-en="Bézier">缓和段</span></li>
+        <li><i></i><span data-en="Line">直边</span></li>
+        <li id="ramp-key"><i class="ramp"></i><span data-en="Cubic Bézier">三次贝塞尔</span></li>
         <li id="arc-key"><i class="arc"></i><span data-en="Arc">圆弧</span></li>
-        <li id="inset-key"><i class="inset"></i><span data-en="Offset">等距内框</span></li>
-        <li id="circle-key" hidden><i class="circle"></i><span data-en="Circle · r = d">对照圆弧 · r = d</span></li>
+        <li id="inset-key"><i class="inset"></i><span data-en="Inset">等距内框</span></li>
+        <li id="circle-key" hidden><i class="circle"></i><span data-en="Reference arc (r = d)">对照圆弧（r = d）</span></li>
       </ul>
     </section>
     <form id="settings">
@@ -82,17 +91,17 @@
           <span data-en="Reset">重置</span>
         </button>
       </div>
-      <label class="field" for="law" data-en="Curvature profile">曲率函数</label>
+      <label class="field" for="law" data-en="Corner profile">圆角曲线</label>
       <div class="select-frame">
         <select id="law">
-          <option value="exp-default" data-en="Exponential · √3/2">指数缓和 · √3/2</option>
-          <option value="exp-soft" data-en="Exponential · 0.45">指数缓和 · 0.45</option>
-          <option value="exp-steep" data-en="Exponential · 2">指数缓和 · 2</option>
-          <option value="poly-g2" data-en="Linear · clothoid">欧拉回旋线</option>
-          <option value="poly-g3" data-en="Cubic polynomial">三次多项式</option>
-          <option value="poly-g4" data-en="Quintic polynomial">五次多项式</option>
-          <option value="poly-g5" data-en="Septic polynomial">七次多项式</option>
-          <option value="bump" data-en="Single peak">整角单峰</option>
+          <option value="exp-default" data-en="Exponential · a = √3/2">指数缓和 · a = √3/2</option>
+          <option value="exp-soft" data-en="Exponential · a = 0.45">指数缓和 · a = 0.45</option>
+          <option value="exp-steep" data-en="Exponential · a = 2">指数缓和 · a = 2</option>
+          <option value="poly-g2" data-en="Clothoid · linear curvature">欧拉回旋线 · 线性曲率</option>
+          <option value="poly-g3" data-en="Cubic curvature ramp">三次多项式缓和</option>
+          <option value="poly-g4" data-en="Quintic curvature ramp">五次多项式缓和</option>
+          <option value="poly-g5" data-en="Septic curvature ramp">七次多项式缓和</option>
+          <option value="bump" data-en="Single curvature peak">整角单峰</option>
           <option value="squircle-4" data-en="Superellipse">超椭圆</option>
         </select>
       </div>
@@ -118,7 +127,7 @@
         </span>
       </label>
       <label class="slider" for="t">
-        <span><span data-en="Inset">内缩</span> <var>t</var></span><output for="t"></output>
+        <span><span data-en="Normal offset">法向内缩</span> <var>t</var></span><output for="t"></output>
         <span class="rail">
           <i class="track" aria-hidden="true"></i>
           <input type="range" min="0" max="48" value="14" step="1" id="t" aria-describedby="limit">
@@ -126,7 +135,7 @@
       </label>
       <small id="limit"></small>
       <fieldset>
-        <legend id="fit-label">每侧贝塞尔段数</legend>
+        <legend id="fit-label">每侧三次贝塞尔段数</legend>
         <div class="switch">
           <label hidden><input type="radio" name="segments" value="2"><span>2C</span></label>
           <label hidden><input type="radio" name="segments" value="3"><span>3C</span></label>
@@ -136,9 +145,10 @@
         </div>
       </fieldset>
       <div class="row metrics">
-        <span data-en="One corner">单角构成</span>
+        <span data-en="SVG per corner">单角 SVG 路径</span>
         <b id="topology"></b>
       </div>
+      <small id="fit-detail"></small>
       <div class="export">
         <button type="button" id="copy" data-en="Copy SVG">复制 SVG</button>
         <button type="button" id="download">
@@ -150,7 +160,7 @@
     </form>
     <section class="plot">
       <div class="row">
-        <h2 data-en="Curvature · top right">右上角曲率</h2>
+        <h2 data-en="Curvature κ(s) · top right">右上角曲率 κ(s)</h2>
         <span id="reading"></span>
       </div>
       <div class="chart">
@@ -168,10 +178,10 @@
     </section>
   </main>
   <details>
-    <summary data-en="Use this outline in JavaScript">在 JavaScript 中使用当前轮廓</summary>
+    <summary data-en="JavaScript · outer path">JavaScript · 生成外轮廓</summary>
     <pre><code id="snippet"></code></pre>
   </details>
-  <noscript>This playground needs JavaScript to generate the geometry.</noscript>
+  <noscript>计算轮廓需要 JavaScript。<span lang="en">Enable JavaScript to compute the path.</span></noscript>
   <script type="module">
     if (location.protocol !== 'file:') import('./examples/playground.js');
   </script>

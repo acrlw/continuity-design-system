@@ -1,8 +1,8 @@
 {
   "id": "replace-with-kebab-name",
-  "name": "新主题名称（例如：Nordic Sage / Linear Slate）",
-  "source": "灵感来源 URL / 书名 / 截图备注（以后回头能查到出处）",
-  "mood": "一句话形容气质 + 适用场景（例如：冷静低饱和、适合技术文档）",
+  "name": "主题显示名称",
+  "source": "配色依据或公开来源",
+  "mood": "背景、正文与强调色的关系及适用场景",
   "mode": "light",
   "color": {
     "bgPage":         "#f6f7f9",

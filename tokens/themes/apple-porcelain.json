@@ -1,7 +1,7 @@
 {
   "id": "apple-porcelain",
-  "name": "Apple Porcelain（瓷白柔和）",
-  "mood": "冷静、通透、精密的工业工具感，适合交互演示、现代 Web App 与设计展示",
+  "name": "瓷白清透",
+  "mood": "白色控件与浅灰背景，蓝色标识主操作和焦点。",
   "mode": "light",
   "color": {
     "bgPage":        "#f6f7f9",

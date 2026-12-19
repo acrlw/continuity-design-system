@@ -1,7 +1,7 @@
 {
   "id": "swiss-editorial",
-  "name": "Swiss Editorial（瑞士纸感 · PDF 出版）",
-  "mood": "克制、恒久、书刊与学术出版物气质，极适合 PDF 报告、技术白皮书、长文博客与简历",
+  "name": "纸感出版",
+  "mood": "暖白底、深褐正文，朱红用于图号和强调文字。",
   "mode": "light",
   "color": {
     "bgPage":        "#f5f2eb",

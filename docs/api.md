@@ -1,55 +1,37 @@
 # Continuous Corners API
 
-The geometry functions are ES module exports. They work without a browser and return SVG path data or numbers. The two [DOM adapters](#dom-adapters) require a browser. See the [TypeScript declarations](../src/smooth-corner.d.ts) for every field and return type.
+[Rectangles](#rectangles) · [Capsules](#capsules) · [Laws and fitting](#laws-and-fitting) · [Insets](#insets) · [Curvature sampling](#curvature-sampling) · [Unit geometry](#unit-geometry-and-single-cubics) · [Continuous UI](#continuous-ui) · [DOM adapters](#dom-adapters)
 
-Continuous Corners is the geometry module of Continuity Design System. The examples use paths relative to this document.
+The [geometry module](../src/smooth-corner.js) constructs a corner in normalized coordinates and scales it to the requested box. The path builders return closed SVG path data. Use the same string for the `d` attribute of an SVG `<path>` or the argument to `new Path2D(path)`. The geometry functions run in Node.js and in a browser.
 
-```js
-import { buildSmoothRectPath, buildSmoothCapsulePath } from '../src/smooth-corner.js';
-
-const card = buildSmoothRectPath(240, 96, { d: 32, alpha: 27 });
-const badge = buildSmoothCapsulePath(112, 36, { alpha: 32 });
-```
-
-Assign either string to the `d` attribute of an SVG `<path>` or pass it to `new Path2D(path)`. The origin is the top left. Positive x runs right and positive y runs down. Width, height, corner extent and inset use the same units. Each nonempty path is closed.
-
-## Continuous UI
-
-Use [the UI adapter](../src/continuous-ui.js) together with [base.css](../templates/base.css) for a whole screen. Apply the same geometry to cards, panels, chips, tabs, their states, control tracks and focus rings. Keep dots and round thumbs circular. [Section 06](../specimen.html#surface-tabs) is a working tab example with arrow keys, Home and End.
-
-```js
-import { bindContinuousUI } from '../src/continuous-ui.js';
-
-const ui = bindContinuousUI(document, { alpha: 27, capsuleAlpha: 27 });
-ui.refresh({ alpha: 20 }); // Subsequent changes merge with the current options.
-// At teardown call ui.destroy().
-```
-
-A classic [offline build](../src/continuous-ui.global.js) exposes `window.ContinuityUI.bindContinuousUI`. Choose one build per page. Rerun `npm run build:ui` after editing either source.
-
-- Pass a document or mounted element. The adapter watches sizes and added or removed controls. The host owns values, ARIA attributes and input events. Refresh after changing layout classes or setting a range value programmatically.
-- Automatic selectors include `[role="tablist"]`, `.ds-card`, `.ds-btn`, `[role="tab"]`, `.ds-tab`, `.ds-toolbar`, `.ds-option-list`, `.ds-badge`, `.ds-switch`, `.ds-check` and `.ds-range`. Groups own their direct buttons. Avoid a second binding on a managed surface.
-- Mark other elements with `data-continuous="16"` (extent in CSS px), `data-continuous="capsule"` or `data-continuous="off"` (skip subtree). Use a wrapper with `data-continuous-stroke="1"` for text fields. The adapter replaces ordinary borders. Set `--ct-stroke` and `--ct-focus` to customize the colors. Keep outside shadows and floating panels outside the clipped element.
-- The [options](../src/continuous-ui.d.ts) include the curve parameters, rectangle extent `d` (default 12), `capsuleAlpha` and `pixelCoverage`. Pass `smoothCapsule: false` to compare ordinary semicircular caps. A switch track or toolbar with a circular end button limits the requested entry angle to 12°. The round thumb keeps 2 px of axial clearance. Diagonal clearance varies. Forced colors and browsers without path clipping use the base styles.
+Examples resolve imports from the `docs/` directory. The [type declarations](../src/smooth-corner.d.ts) specify the options, control points and return types. Coordinates start at the top left, with x increasing to the right and y increasing downward. All distances in a call use the same units. Public angle options use degrees. Fields ending in `Rad` and sample angles `th` use radians.
 
 ## Rectangles
 
 `buildSmoothRectPath(w, h, options?) → string`
 
-`d` measures the distance from the sharp vertex along either adjacent side to the start of the smooth corner. For a 240 × 96 box, `d: 32` leaves 32 units of straight edge on each short side. At `d: 48` those straight segments disappear. The circular comparison law has its own [radius conversion](#laws-and-fitting).
+```js
+import { buildSmoothRectPath } from '../src/smooth-corner.js';
 
-| Option | Default | Behavior |
+const outline = buildSmoothRectPath(316, 198, {
+  d: 54, law: 'exp-default', alpha: 27, fitMode: 'arc', segs: 4,
+});
+```
+
+The top edge starts turning 54 units before the top-right vertex, at `(262, 0)`. Each shoulder turns through 27°. A circular arc of radius approximately 36.37246 supplies the remaining 36°. The path contains 32 cubic Bézier commands and four circular arcs across the four corners.
+
+| Option | Default | Meaning |
 | --- | --- | --- |
-| `d` | `32`, or `5` for `micro` | Clamped to `[0, min(w,h)/2]`. Zero gives square corners. |
-| `law` | `'exp-default'` | Curvature profile or direct construction. |
-| `alpha` | `27` | Entry angle in degrees, clamped to 4–45 for rectangles. At 45° the central arc disappears for ramp and single-cubic laws. |
-| `segs` | `4` | Positive integer. The default uses four cubics on each side of an arc. |
-| `fitMode` | `'arc'` | Retain a circular interval when available. Use `'pure'` to fit that interval with cubics. |
-| `optimize` | `true` | Select optimized fits where available. Some constructions use fixed controls regardless of this flag. |
-| `n` | omitted | Exponent for `'squircle-4'`. Pass `4` explicitly for the current fit at exponent four. |
-| `strict` | `false` | Reject an invalid box, out-of-range extent or applicable angle with `RangeError`. |
+| `d` | `32`, or `5` for `micro` | Setback along each edge from the sharp vertex. Clamped to `[0, min(w, h) / 2]`. Zero gives square corners. The `circle` law applies a [radius conversion](#laws-and-fitting). |
+| `law` | `'exp-default'` | Curvature profile or geometric construction. |
+| `alpha` | `27` | Turn of one shoulder, from 4° to 45°. For a ramp or single-cubic construction, the central arc spans `90° − 2α`. |
+| `fitMode` | `'arc'` | Preserve the central arc where applicable. `'pure'` approximates the full turn with cubics. Circular profiles retain arcs. |
+| `segs` | `4` | Positive integer. The [counting convention](#segment-counts) depends on shape, law and representation. |
+| `optimize` | `true` | Use calibrated fits where available. |
+| `n` | omitted | Lamé exponent for `'squircle-4'`. Specify `n: 4` for the current exponent-four fit. |
+| `strict` | `false` | Throw `RangeError` for an invalid box, setback or applicable angle. |
 
-Supply finite positive dimensions and finite option values. In default mode a nonpositive dimension returns `''`. Strict mode checks the angle for `circle` as well as the ramp and single-cubic laws. It skips that check for `micro`, `bump` and `squircle-4`. Callers still need to validate law names, fit modes, segment counts and exponents when reading external input.
+Use finite, positive dimensions. In default mode, nonpositive dimensions produce `''` and the builder clamps the setback and angle. Strict mode checks `alpha` for the ramp, single-cubic and `circle` laws. It skips that check for `micro`, `bump` and `squircle-4`. Validate law names, fit modes, counts and exponents separately when accepting external input.
 
 ## Capsules
 
@@ -57,103 +39,128 @@ Supply finite positive dimensions and finite option values. In default mode a no
 
 `resolveSmoothCapsule(w, h, options?) → ResolvedCapsule`
 
-Both orientations work. The short side sets the cap height, so omit `d`. The other curve options have the same defaults as rectangles. The entry angle spans 0.5–88° for ramp laws and `cubic-g2`, or 0.5–60° for the two G3 variants. The circular, whole-peak and superellipse caps have fixed geometry for a given short side and profile.
+The short side sets the cap height for either orientation. Omit `d`. Other options use the rectangle defaults. A ramp or `cubic-g2` accepts 0.5°–88°. The two shifted-center constructions accept 0.5°–60°. The `bump`, superellipse and circular caps are independent of the requested angle.
 
 ```js
 import { resolveSmoothCapsule, buildSmoothCapsulePath } from '../src/smooth-corner.js';
 
 const options = { alpha: 45 };
 const cap = resolveSmoothCapsule(53, 40, options);
-const path = buildSmoothCapsulePath(53, 40, options);
-// cap.adjusted is true. The pair needs about 68.56 units at 45°.
-// The 53-unit box fits an effective angle of 19°.
+const outline = buildSmoothCapsulePath(53, 40, options);
+console.log(cap.minimumLength.toFixed(2), cap.adjusted, cap.aEff);
+// 68.56 true 19
 ```
+
+At the requested 45°, the two caps need 68.56 units of width. The resolver searches for the largest angle that fits 53 units, in half-degree increments. At 19° each cap occupies 26.43943 units, leaving a straight span of about 0.12114. If 0.5° still exceeds the available length, the resolver uses semicircular caps.
 
 | Field | Meaning |
 | --- | --- |
-| `minimumLength` | Required long side for both caps after clamping the requested angle and before fitting to the box. |
-| `adjusted` | The angle was clamped or the requested pair did not fit. |
-| `aEff` | Effective angle in degrees for angle-driven laws. Zero denotes a circular cap. Use `u.kind` to identify fixed profiles. |
-| `Dcap` | Actual length of one cap. The straight span is `max(w,h) - 2 * Dcap`. |
-| `R`, `u` | Scale and normalized cap data. A central circular interval has radius `R`. |
+| `minimumLength` | Long side required by the pair after angle clamping, before any adjustment for the box. |
+| `adjusted` | The resolver clamped an applicable angle or changed the caps to fit. |
+| `aEff` | Effective angle for angle-driven caps. A circular cap reports zero. For fixed profiles, inspect `u.kind`. |
+| `Dcap` | Actual extent of one cap along the long axis. The straight span is `max(w, h) − 2 × Dcap`. |
+| `R`, `u` | Scale and normalized cap geometry. When the cap has a circular interval, its radius is `R`. |
 
-The resolver reduces the angle in half-degree steps when necessary. If even 0.5° cannot fit, it falls back to semicircles. With `strict: true`, an out-of-range applicable angle or insufficient space throws `RangeError`. The resolver always requires finite positive dimensions. The path builder returns `''` for nonpositive dimensions in default mode.
+The resolver always requires finite, positive dimensions. The path builder returns `''` for nonpositive dimensions in default mode. With `strict: true`, an invalid box, out-of-range applicable angle or insufficient cap length raises `RangeError`.
+
+## Laws and fitting
+
+`SMOOTH_LAWS` maps each `SmoothLaw` key to a display label, a construction kind and a function `F`. Only `ramp` and `whole` entries define curvature through `F`. The other entries construct geometry directly.
+
+| Law | Construction |
+| --- | --- |
+| `exp-default`, `exp-soft`, `exp-steep` | Exponential curvature ramps with shape parameters √3/2, 0.45 and 2, respectively. |
+| `poly-g2`, `poly-g3`, `poly-g4`, `poly-g5` | Linear, cubic, quintic and seventh-degree curvature ramps. The linear ramp is a clothoid. |
+| `bump` | A symmetric curvature peak centered on the diagonal. No circular interval. |
+| `cubic-g2` | Single cubic shoulder with a fixed circle center. Curvature can peak above the circular value before the join. |
+| `cubic-g3` | Solve a center shift so that the curvature derivative also vanishes at the arc join. |
+| `cubic-g3-k5` | Request a center shift coefficient of 1/5, subject to the construction's feasibility bound. |
+| `squircle-4` | Equal-axis Lamé superellipse with adjustable exponent `n`. |
+| `circle` | Match the diagonal position of `exp-default` at the same `alpha`. At 27° the rectangle fillet radius is about `0.706336 × d`. Capsules use semicircular ends. |
+| `micro` | Circular fillet of radius `d` on a rectangle. Capsules use semicircular ends. |
+
+For the ramps, `u` is arc length divided by the shoulder length. The target curvature is `κ(u) = F(u) / R`, where `R` is the radius of the adjoining circle. For an exponential ramp, all derivatives of the target curvature vanish at both ends of the shoulder. The cubic fit targets G² joins, matching position, tangent direction and curvature. A continuous curvature value alone permits a local overshoot or a change of slope in a curvature plot.
+
+`optimize` selects calibrated fits for supported ramp and whole-peak counts and for selected all-cubic representations. The default exponential shoulder at 27° can reuse the same control points in both settings. Run `node scripts/measure-join.mjs 20 54` from the repository root to compare the first join at 20° and a setback of 54 px. Superellipses have a separate fitting procedure.
+
+### Segment counts
+
+`C` denotes one cubic Bézier segment and `A` one SVG arc. The following counts use `segs: 4` and `alpha: 27`. A rectangle corner turns 90°. A capsule end turns 180°.
+
+| Construction | Rectangle, `arc` | Rectangle, `pure` | One cap, `arc` | One cap, `pure` |
+| --- | --- | --- | --- | --- |
+| Exponential or polynomial ramp | 4C + 1A + 4C | 4C | 4C + 1A + 4C | 8C |
+| Single cubic shoulder | 1C + 1A + 1C | 4C | 1C + 1A + 1C | 8C |
+| `bump` or superellipse with `n: 4` | 8C | 4C | 8C | 8C |
+
+In `arc` mode, `segs` counts cubics per ramp. A single-cubic construction fixes that count at one. When the rectangle angle reaches 45°, the central arc disappears. In `pure` mode a rectangle normally assigns `max(1, round(segs / 2))` cubics to each half-corner. A capsule normally assigns `max(2, segs)` cubics to each quadrant. Cubic approximations to a circle allow small curvature variations. Choose `arc` when constant curvature over a nonzero interval is required.
+
+### Superellipse limits
+
+Use `{ law: 'squircle-4', n: 4, fitMode: 'pure', segs: 4 }` for four cubics per quadrant. Omitting `n` retains the legacy exponent-four fit for longer counts. For rectangles, counts of four and above refer to a half-corner in `arc` mode. Dedicated 2C and 3C constructions span a full quadrant in either mode.
+
+The symmetric 2C construction fixes zero curvature at the straight edge, the exact diagonal point and zero curvature slope at the diagonal. Near `n = 2` these constraints would cause curvature to fall before the diagonal. The builder increases the segment count in that range.
+
+| Explicit finite exponent | Output |
+| --- | --- |
+| `n < 2.005` | Circular arcs of radius `d` on rectangles. This includes the circle at `n = 2`. |
+| `2.005 ≤ n < 2.05` | At least four cubics per quadrant. A rectangle requesting 3C in `arc` mode uses six. |
+| `2.05 ≤ n < 2.206` | A 2C request uses three cubics. |
+| `2.206 ≤ n ≤ 8` | Both 2C and 3C are available. |
+| `n > 8` | Clamp to 8. |
+
+Nonfinite numeric exponents fall back to 4. The implementation preserves intermediate finite exponents within the stated limits. For the emitted rectangle count, inspect `unit.quadrant?.length ?? 2 * unit.cubics.length` on the [unit geometry](#unit-geometry-and-single-cubics).
 
 ## Insets
 
-Use `getSmoothInsetLimit(w, h, options?)` on the **outer box** first. It returns a distance based on the tightest curvature of the fitted outline. Set `capsule: true` for a capsule. Nonpositive dimensions yield zero. The rectangle branch clamps the extent independently of `strict`.
+`getSmoothInsetLimit(w, h, options?) → number`
 
-Keep `T` nonnegative and comfortably below the limit. When the inset reaches the local radius of curvature, the parallel curve can develop a cusp. The implementation allows a numerical safety margin near that boundary. A nonempty path alone does not certify uniform spacing.
+Pass the **outer dimensions** and the same curve options used for the outer path. Set `capsule: true` for a capsule. For an inward offset `T`, the local arc-length scale is `1 − Tκ`. At zero the offset loses regularity. Keep `T` nonnegative and below the returned estimate of the minimum radius of curvature, with a numerical margin. The function returns zero for nonpositive dimensions. Its rectangle branch clamps `d` regardless of `strict`.
 
-| Function | Dimensions supplied | Other arguments |
+| Function | Width and height | Remaining arguments |
 | --- | --- | --- |
-| `buildExactOffsetRectPath` | **Outer** width and height | `T, outerD, lawKey?, alpha?, segs?, fitMode?, optimize?, n?` |
-| `buildExactOffsetCapsulePath` | **Inner** width and height | `T, outerH?, options?`. The fourth argument is retained for compatibility and ignored. |
-| `buildClosedFormOffsetRectPath` | **Outer** width and height | `T, outerD, options?`. Single-cubic approximation for `cubic-g3` and `cubic-g3-k5` in arc mode. |
+| `buildExactOffsetRectPath` | **Outer** box | `T, outerD, lawKey?, alpha?, segs?, fitMode?, optimize?, n?` |
+| `buildExactOffsetCapsulePath` | **Inner** box | `T, outerH?, options?`. The legacy `outerH` slot is ignored. |
+| `buildClosedFormOffsetRectPath` | **Outer** box | `T, outerD, options?`. Available for the two shifted-center single-cubic laws in arc mode. |
 
-All three return paths in **inner coordinates**. Translate the inner path by `(T, T)` when drawing it in the outer viewport. A separate inner viewport already placed at that offset needs no extra translation.
+The three builders return paths in **inner coordinates**. Translate by `(T, T)` when drawing in the outer viewport. Omit this translation if the inner viewport is already at that offset.
 
 ```js
 import {
   buildExactOffsetRectPath, buildExactOffsetCapsulePath, getSmoothInsetLimit,
 } from '../src/smooth-corner.js';
 
-const T = 3;
-const rect = { d: 32, law: 'exp-soft', alpha: 30 };
+const T = 16;
+const rect = { d: 54, law: 'exp-default', alpha: 27 };
 const pill = { law: 'exp-default', alpha: 30 };
 const limit = Math.min(
-  getSmoothInsetLimit(240, 96, rect),
+  getSmoothInsetLimit(316, 198, rect),
   getSmoothInsetLimit(140, 48, { ...pill, capsule: true }),
 );
-if (T >= limit * 0.999) throw new RangeError('Choose a smaller inset');
+if (T >= limit * 0.999) throw new RangeError('Reduce the inset');
 
-const cardInner = buildExactOffsetRectPath(240, 96, T, rect.d, rect.law, rect.alpha);
-const pillInner = buildExactOffsetCapsulePath(140 - 2*T, 48 - 2*T, T, undefined, pill);
-// Both paths start in a local box inset three units on every side.
+const inner = buildExactOffsetRectPath(316, 198, T, rect.d, rect.law, rect.alpha);
+const innerPill = buildExactOffsetCapsulePath(140 - 2*T, 48 - 2*T, T, undefined, pill);
 ```
 
-The two `buildExactOffset…` functions trace the inward normals of the fitted outer cubics and fit the result adaptively. Circular intervals retain their centers. The cubic approximation tests interior distances against 0.0015 drawing units and has a subdivision limit. This is a numerical fit. Both functions return `''` for an empty inner box. At unsafe offsets the rectangle can fall back to a similar corner with reduced extent, and the capsule can be rebuilt at the inner size.
+The top-right corner of `inner` begins at `(246, 0)` in its local box. After translation it begins at `(262, 16)`, directly below the outer corner's start. The circular interval keeps its center and its radius decreases by 16.
 
-`buildClosedFormOffsetRectPath` defaults to `{ law: 'cubic-g3', alpha: 27, fitMode: 'arc' }`. It preserves the circle center and solves one new cubic per side. It returns `null` for unsupported laws, pure mode, an empty inner box or an infeasible construction. This shortcut can vary in thickness along the shoulder.
+**Numerical accuracy.** Both `buildExactOffset…` functions trace the normals of the fitted outer cubics. The resulting parallel curve generally requires another fit. Each candidate cubic is checked at seven interior locations against a distance tolerance of 0.0015 drawing units. Subdivision stops at depth ten, where the fallback preserves endpoint tangents. The tolerance is a local acceptance test. It does not bound the error everywhere.
 
-`getLawKFactor(lawKey?, alphaDeg?, n?) → number` gives the diagonal correction used for similar corners. For example, `max(0, outerD - T * factor)` estimates an inner extent when matching the diagonal is sufficient.
+**Fallbacks.** An empty inner box returns `''`. An unsafe offset may produce a similar rectangle corner with reduced setback or a fresh capsule at the inner size. A nonempty result therefore does not certify a uniform gap. `getLawKFactor(lawKey?, alphaDeg?, n?)` gives the factor in `max(0, outerD − T × factor)` for a similar corner matched along the diagonal.
 
-## Laws and fitting
-
-`SMOOTH_LAWS` maps each `SmoothLaw` key to its display label, construction kind and function `F`. Only the ramp and whole-peak entries use `F` as a source curvature profile over normalized arc length. To inspect actual fitted curvature, use [sampling](#curvature-sampling).
-
-| Keys | Construction |
-| --- | --- |
-| `exp-default`, `exp-soft`, `exp-steep` | Exponential ramps with parameters √3/2, 0.45 and 2 respectively. |
-| `poly-g2`, `poly-g3`, `poly-g4`, `poly-g5` | Linear, cubic, quintic and seventh-degree curvature ramps. |
-| `cubic-g2`, `cubic-g3`, `cubic-g3-k5` | In arc mode each shoulder uses one cubic regardless of `segs`. The G3 variants use a solved shift or a requested shift of 0.2. |
-| `bump` | A symmetric curvature peak across the quadrant. No circular plateau. |
-| `squircle-4` | Equal-axis Lamé superellipse with adjustable exponent `n`. |
-| `circle` | A rectangle fillet matched to the diagonal of `exp-default` at the same `alpha`. At 27° its radius is about `0.70634 * d`. Capsule ends are semicircles. |
-| `micro` | Rectangle fillet of radius `d`, default 5. Capsule ends are semicircles. |
-
-For a rectangle with ramp shoulders, `segs: 4` and `fitMode: 'arc'` gives four cubics, one arc and four mirrored cubics per 90° turn. In pure mode the usual count per corner is `2 * max(1, round(segs / 2))`. The same half-count rule applies to `bump` in pure mode. For an angle-driven capsule in pure mode, each 90° quadrant uses at least two cubics and normally uses `segs`. Circular profiles keep their arc commands in either mode.
-
-Use `{ law: 'squircle-4', n: 4, fitMode: 'pure', segs: 4 }` for a four-cubic superellipse quadrant. Omitting `n` preserves the older exponent-four fit for longer segment counts. In rectangle arc mode the longer counts are **per half**. The dedicated 2C and 3C requests count the entire quadrant in either mode. For explicit exponents the following safeguards apply.
-
-| Finite exponent | Result |
-| --- | --- |
-| `n < 2.005` | Circular arcs, with rectangle radius `d`. |
-| `2.005 ≤ n < 2.05` | At least four cubics. A three-segment rectangle request in arc mode uses six. |
-| `2.05 ≤ n < 2.206` | A two-segment request uses three cubics. |
-| `2.206 ≤ n ≤ 8` | The two- and three-cubic constructions are both available. |
-| `n > 8` | Clamped to 8. |
-
-Nonfinite numeric exponents fall back to 4. A finite exponent between slider ticks is preserved within these bounds. The `optimize` flag affects selected ramp and whole-peak fits. Superellipses use their own fitting routines. The precomputed default exponential shoulder at 27° can also be shared by both settings.
+`buildClosedFormOffsetRectPath` defaults to `{ law: 'cubic-g3', alpha: 27, fitMode: 'arc' }`. It preserves the circle center and solves one cubic per shoulder. Thickness may vary within a shoulder. Unsupported laws, pure mode, an empty inner box and infeasible constructions return `null`.
 
 ## Curvature sampling
 
-`getFittedCornerSamples(lawKey?, alpha?, samples?, segs?, fitMode?, optimize?, n?)` samples a single **rectangle** corner, including both endpoints. The default is 80 intervals and 81 points. Use a positive integer for `samples`. The count changes the sampling density independently of the number of fitted cubics.
+`getFittedCornerSamples(lawKey?, alpha?, samples?, segs?, fitMode?, optimize?, n?) → FittedCornerSamples`
+
+The function samples one fitted 90° rectangle corner at equal intervals of arc length, including both endpoints. The default `samples = 80` yields 81 points. Use a positive integer. Increasing `samples` changes the plot density and leaves the control points unchanged.
 
 ```js
 import { getFittedCornerSamples } from '../src/smooth-corner.js';
 
-const w = 240, D = 32;
+const w = 316, D = 54;
 const fit = getFittedCornerSamples('exp-default', 27, 80, 4, 'arc', true);
 const points = fit.pts.map(({ dx, dy, th, k }, i) => ({
   x: w - D * dx, y: D * dy,
@@ -162,24 +169,62 @@ const points = fit.pts.map(({ dx, dy, th, k }, i) => ({
 }));
 ```
 
-Use the effective positive extent `D` after clamping. Here `dx` measures leftward from the sharp top-right vertex and `dy` measures downward. `th` is the clockwise tangent angle in radians. The inward unit normal is `(-sin(th), cos(th))`. Plot the comb outward by subtracting a scaled multiple of this normal from the point.
+Here `D` is the effective positive setback after clamping. For the top-right corner, `dx` measures leftward from the sharp vertex and `dy` downward. The clockwise tangent angle `th` is in radians. The inward unit normal is `(−sin θ, cos θ)`. To draw a curvature comb, displace each sample outward along the opposite normal by a length proportional to curvature.
 
-The fit contains normalized arc length `length`, peak curvature `maxKPerD` and `RPerD`. Multiply length and radius by `D` and divide curvature by `D`. `RPerD` uses the model radius when available and otherwise the reciprocal peak curvature. Use `D / maxKPerD` for the minimum fitted radius. Sampling interpolates a numerical arc-length table for the cubics and evaluates the arc analytically. A sparse sample may miss the peak.
+| Quantity | Drawing units | Example above |
+| --- | --- | --- |
+| Corner arc length | `D × fit.length` | 91.41366 |
+| Model radius, or reciprocal peak curvature when absent | `D × fit.RPerD` | 36.37246 |
+| Estimated peak curvature | `fit.maxKPerD / D` | 0.02749 per unit |
+
+The sampler interpolates a numerical arc-length table for cubic segments and evaluates circular intervals analytically. A sparse comb can miss a short reversal. The [geometry tests](../tests/corner-fit.mjs) evaluate joins from Bézier derivatives. The [monotonicity check](../scripts/lib/curvature.mjs) uses the Bernstein coefficients of the curvature derivative’s numerator, subdividing a segment when the signs are mixed.
 
 ## Unit geometry and single cubics
 
-Treat the unit data, sample arrays and law table as read-only. The module reuses cached values across calls.
+Treat the law table, unit geometry and samples as read-only. Calls can return shared cached objects.
 
-- `getUnit4C1A4C(lawKey?, alphaDeg?, segsPerRamp?, fitMode?, optimize?, n?)` returns the entry-side controls `cubics` in `{dx,dy}` coordinates, the normalized radius `R`, clamped angle `aRad`, arc sweep `betaRad` and `maxKPerD`. `getUnitCorner4C1A4C` is an alias. For the three-cubic superellipse, `quadrant` preserves the full unsplit middle cubic. The half view splits it at the diagonal.
-- `getUnitCapsuleData` takes the same arguments. Its control points use `{x,y}` from the beginning of the upper shoulder. Multiply by `R = min(w,h) / (2 * denom)` to obtain lengths. `spanPerR * R` gives one cap's extent. `betaFull` is the full cap arc sweep in radians. This low-level function treats an angle below 0.5° as circular. Use `resolveSmoothCapsule` for the size-dependent result.
-- `solveCriticalG3K(s, fOverR = 1 + s)` solves for a center shift. The input `s` is the entry angle divided by 45°. The solver clamps its angle parameter to 0.001–1.5.
-- `buildSingleCubicG3(alphaRad, shiftK = null)` accepts **radians** and clamps to the equivalent of 0.5–60°. A null shift selects the critical value. Explicit shifts are bounded by the construction. `P0` through `P3` use leftward offsets from the vertex. `raw` contains 161 samples with x increasing along the incoming edge. The returned `k` is the shift parameter, while `raw[i].k` is curvature. `raw[i].slope` encodes the sign of its derivative.
+- `getUnit4C1A4C(lawKey?, alphaDeg?, segsPerRamp?, fitMode?, optimize?, n?)` returns the entry-side `cubics` in `{dx, dy}` coordinates at unit setback, the normalized radius `R`, clamped angle `aRad`, arc sweep `betaRad` and `maxKPerD`. `getUnitCorner4C1A4C` is an alias. For a three-cubic superellipse, `quadrant` keeps the middle cubic intact. The half-corner view splits it at the diagonal.
+- `getUnitCapsuleData` takes the same arguments. Each point uses `{x, y}` from the start of the upper shoulder. Multiply by `R = min(w, h) / (2 × denom)` to recover distances. One cap occupies `spanPerR × R`. The full arc sweep `betaFull` is in radians. Angles below 0.5° select circular caps at this level. Use `resolveSmoothCapsule` to account for available space.
+- `solveCriticalG3K(s, fOverR = 1 + s)` solves for the center shift coefficient. Pass the angle divided by 45° as `s`. The solver clamps this parameter to 0.001–1.5.
+- `buildSingleCubicG3(alphaRad, shiftK = null)` takes radians and clamps to the equivalent of 0.5°–60°. A null shift selects the critical value. The construction bounds explicit shifts. `P0` through `P3` measure x leftward from the vertex. The 161 samples in `raw` measure x along the incoming edge. The returned `k` is a shift coefficient. Each sample's `k` is curvature and `slope` gives the sign of the curvature derivative.
+
+## Continuous UI
+
+`bindContinuousUI(root?, init?) → ContinuousUIBinding`
+
+Use the [UI adapter](../src/continuous-ui.js) with [base.css](../templates/base.css) to manage a document or mounted subtree. The root defaults to `document`. The [tab example](../specimen.html#surface-tabs) shows keyboard navigation, the moving selection and the inside focus ring.
+
+```js
+import { bindContinuousUI } from '../src/continuous-ui.js';
+
+const ui = bindContinuousUI(document, { alpha: 27, capsuleAlpha: 32 });
+ui.refresh({ alpha: 20 }); // The cap angle remains 32°.
+// Call ui.destroy() when unmounting the root.
+```
+
+For offline pages, the [classic script](../src/continuous-ui.global.js) exposes `window.ContinuityUI.bindContinuousUI`. Load one build per page. The host application controls values, accessible names, ARIA state and keyboard behavior.
+
+| Selector | Geometry |
+| --- | --- |
+| `.ds-card`, `.ds-btn`, `[role="tablist"]`, `[role="tab"]`, `.ds-tab` | Rectangles, default setback 12 CSS px. |
+| `.ds-badge`, `.ds-switch` | Capsules. Switch tracks limit the requested angle to 12°. The circular thumb has 2 px clearance on the axes. Diagonal clearance varies. |
+| `.ds-toolbar`, `.ds-option-list` | [Groups](#groups) manage the frame and direct child buttons. |
+| `.ds-check`, `input.ds-range` | Checkbox with a 4.5 px setback, or a separate 4 px track under the native range input. |
+| `data-continuous="16"`, `data-continuous="capsule"` | Standalone surface with a 16 px setback or capsule ends. `data-continuous="off"` excludes a subtree from automatic binding. |
+
+The [binding options](../src/continuous-ui.d.ts) extend the curve options with `d`, `capsuleAlpha`, `smoothCapsule` and `pixelCoverage`. The cap angle defaults to 27° independently of `alpha`. Setting `smoothCapsule: false` selects semicircular ends for badges, switches, capsule surfaces and toolbars. The range track uses its own path.
+
+For a text input, put `data-continuous="12" data-continuous-stroke="1"` on a wrapper. The adapter replaces the ordinary border with an inside stroke. Customize its colors through `--ct-stroke` and `--ct-focus`. Place outer shadows and popovers outside the clip.
+
+The binding watches size changes and inserted or removed controls. `refresh(changes?)` merges changes and rescans the root. Call it after changing layout classes or setting a range value programmatically. `destroy()` disconnects observers and restores managed styles. Rebinding the same root destroys the previous binding. Forced colors and missing CSS path support leave the base styles in effect.
 
 ## DOM adapters
 
 ### One element
 
-`applyAnalyticSmoothMask(el, options?) → void` applies a clip or mask at the current layout size. Call it after mounting. An absent element or missing CSS `clip-path: path(...)` support causes an early return. Provide a CSS fallback for those browsers.
+`applyAnalyticSmoothMask(el, options?) → void`
+
+Apply a mask or clip after layout. A missing element or missing CSS `clip-path: path(...)` support causes an early return. Reapply on resize.
 
 ```js
 import { applyAnalyticSmoothMask } from '../src/smooth-corner.js';
@@ -192,24 +237,28 @@ if (panel) {
   paint();
   const observer = new ResizeObserver(paint);
   observer.observe(panel);
-  // Call observer.disconnect() when removing this panel.
+  // Disconnect the observer when removing the panel.
 }
 ```
 
-| Mask option | Default | Behavior |
+| Mask option | Default | Meaning |
 | --- | --- | --- |
-| `d` | `12` or `5` for `micro` | Rectangle extent for this element. |
-| `capsule` | `false` | Derive the cap from the short side. |
-| `strokeWidth`, `stroke` | `0`, `'currentColor'` | Inside width in CSS pixels and stroke color. |
-| `inset` | `0` | Derive this shape from a parent larger by twice the inset on each axis. The rectangle parent uses `d + inset`. |
-| `grouped` | `false` | Preserve fractional box dimensions at fractional device pixel ratios. |
-| `pixelCoverage` | `true` | Use a coverage mask where available, with a flattened vector fallback. False uses the original path directly. |
+| `d` | `12` or `5` for `micro` | Setback in CSS pixels. |
+| `capsule` | `false` | Use the short side to size the cap. |
+| `strokeWidth`, `stroke` | `0`, `'currentColor'` | Inside stroke width in CSS pixels and its color. |
+| `inset` | `0` | Offset from a parent larger by twice the inset on each axis. Its rectangle setback is `d + inset`. |
+| `grouped` | `false` | Preserve fractional box sizes at fractional device pixel ratios. |
+| `pixelCoverage` | `true` | Request area coverage masks for eligible elements. |
 
-The adapter adds `sc-active`, resets the native radius and border width, and manages inline clipping and mask styles. A visible stroke can add a child marked `data-smooth-outline` and change static positioning to relative. Use an element that can contain children. Keep shadows or focus effects that must extend beyond the clip on a wrapper. Disconnecting a resize observer only stops updates.
+**Screen rendering.** With `pixelCoverage: true`, eligible boxes use cached alpha masks for the fill and inside stroke on a shared device-pixel grid. Eligibility depends on mask support, device pixel ratio, stroke and image size. For example, an unstroked element at a fractional pixel ratio uses a flattened vector clip. With `pixelCoverage: false` the adapter passes the original curve commands to CSS path clipping. Both modes leave exported SVG paths and curvature calculations unchanged.
+
+The adapter adds `sc-active` and resets the native border width and radius. A stroke can insert a child marked `data-smooth-outline` and set `position: relative`. Use an element that can contain children. Disconnecting a resize observer only stops updates. Use [Continuous UI](#continuous-ui) when unmounting must restore managed styles.
 
 ### Groups
 
-`bindSmoothGroup(group, init?) → SmoothGroup` expects a mounted `.ds-toolbar` for a horizontal capsule or `.ds-option-list` for a vertical stack of rectangles. Other selectors throw `TypeError`. Use direct `<button>` children and uniform padding. The adapter reads top padding as the inset for all sides.
+`bindSmoothGroup(group, init?) → SmoothGroup`
+
+Pass a mounted `.ds-toolbar` for a horizontal capsule or `.ds-option-list` for a vertical stack of rectangles. Other selectors throw `TypeError`. Use direct `<button>` children and uniform padding. The adapter reads top padding as the inset on all sides.
 
 ```js
 import { bindSmoothGroup } from '../src/smooth-corner.js';
@@ -221,18 +270,19 @@ if (toolbar) {
   const first = toolbar.querySelector(':scope > button');
   if (first) {
     const highlight = group.outline(first, first.offsetWidth, first.offsetHeight);
-    // Use highlight as the local SVG path for a moving selection.
+    // Use the returned SVG path for the moving selection.
   }
-  // Call group.destroy() on unmount.
+  // Call group.destroy() when unmounting the toolbar.
 }
 ```
 
-- Groups accept the shared curve options plus `d`, `strokeWidth`, `stroke` and `pixelCoverage`. The frame stroke defaults to `var(--border-hairline,currentColor)` with zero width. Option lists derive `d` from padding and the profile, then constrain it to the visible items. Toolbars use the available end widths.
-- `refresh(changes?)` merges changes and remeasures. The binding watches size, direct child changes and device pixel ratio. Refresh manually after layout changes the observers miss.
-- `outline(button, w, h)` uses the toolbar's shared cap profile. It returns `''` for an inactive binding, a non-child, or a group without a measured toolbar profile.
-- `destroy()` removes observers, listeners and generated outlines and restores managed styles. Rebinding the same group destroys the previous binding.
+Groups accept the curve options plus `d`, `strokeWidth`, `stroke` and `pixelCoverage`. The frame stroke defaults to zero width and `var(--border-hairline,currentColor)`. Option lists derive the setback from padding and the profile, then constrain it to visible items. A toolbar uses both end widths to select a shared cap angle. A square end button stays circular and limits the toolbar angle to 12°.
 
-The application owns keyboard behavior, selection, focus visibility and accessible names. For supported focused buttons the adapter provides `data-sc-focus` and `--sc-focus-edge`. You can use them to style an inner focus ring while keeping a fallback for other cases.
+- `refresh(changes?)` merges changes and measures the group again. The binding watches sizes, direct child changes and device pixel ratio.
+- `outline(button, w, h)` returns the toolbar's selection path. It returns `''` for an inactive binding, a non-child or a group without a measured cap profile.
+- `destroy()` removes observers, listeners and generated outlines, then restores managed styles. Rebinding the same group destroys the previous binding.
+
+For eligible focused buttons the adapter sets `data-sc-focus` and `--sc-focus-edge`. The base stylesheet uses them for an inside focus ring. When supplying custom styles, keep a fallback for buttons without a measured path.
 
 ```css
 :is(.ds-toolbar, .ds-option-list) > button {

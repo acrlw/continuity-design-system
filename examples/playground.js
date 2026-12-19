@@ -98,26 +98,41 @@ function updateForm() {
   hide('label[for="n"]', !squircle);
   for (const input of controls.elements.segments) input.parentElement.hidden = !squircle && +input.value < 4;
   $('fieldset').disabled = n === 2;
-  $('#fit-label').textContent = whole ? words('单角贝塞尔段数','Béziers per corner') : words('每侧贝塞尔段数','Béziers per ramp');
+  $('#fit-label').textContent = whole ? words('单角三次贝塞尔段数', 'Cubics per corner') : words('每侧三次贝塞尔段数', 'Cubics per ramp');
   $('output[for="d"]').value = d + ' px';
   $('output[for="alpha"]').value = alpha + '°';
   $('output[for="n"]').value = n?.toFixed(2) ?? '';
   $('output[for="t"]').value = t + ' px';
-  $('#limit').textContent = (requestedInset > t ? words('已限制内缩 · ', 'Inset limited · ') : '') +
-    words('最小曲率半径 ', 'Min. radius ') + limit.toFixed(2) + ' px';
+  $('#limit').textContent = (requestedInset > t ? words('已限制内缩。', 'Inset limited. ') : '') +
+    words('最小曲率半径 ', 'Min. radius of curvature ') + limit.toFixed(2) + ' px';
 
   const corner = outer.split(' L ')[0];
   const count = corner.match(/ C /g)?.length || 0;
   const topology = !count ? '1A' : arc ? count / 2 + 'C + 1A + ' + count / 2 + 'C' : count + 'C';
-  $('#topology').textContent = topology + (squircle && count > segs ? words('（自动）',' (auto)') : '');
-  $('#description').textContent = words('连续圆角矩形，','Rounded rectangle, ') + topology + ', d = ' + d;
+  $('#topology').textContent = topology;
+  $('#fit-detail').textContent = fitDetail(state, count);
+  $('#description').textContent = words('圆角矩形，单角路径 ', 'Rounded rectangle, path per corner ') + topology + ', d = ' + d + ' px';
   $('#snippet').textContent = "import { buildSmoothRectPath } from './src/smooth-corner.js';\n\n" +
-    'const d = buildSmoothRectPath(320, 200, ' + JSON.stringify(options, null, 2) + ');';
-  $('#explanation').textContent = n === 2
-    ? words('n = 2 时整角为圆弧，直边与圆弧的接点处曲率跳变。', 'At n = 2 the corner is circular. Curvature jumps at the straight edges.')
-    : words('沿图表移动，查看右上角的弧长 s 和曲率 κ。梳齿长度按当前峰值缩放。',
-      'Trace the graph for arc length s and curvature κ. Comb lengths are scaled to the current peak.');
+    'const path = buildSmoothRectPath(320, 200, ' + JSON.stringify(options, null, 2) + ');';
+  $('#explanation').textContent = words('沿图取点，读取外框的弧长 s 和曲率 κ。',
+    'Trace κ along the outer path by arc length s.') +
+    ($('#comb').checked ? words('梳齿长度按曲率峰值缩放。', ' Comb lengths are relative to peak κ.') : '');
   showStatus();
+}
+
+// The selected count describes the fit request. Explain the commands written to the SVG.
+function fitDetail({ n, segs, whole, squircle, arc, alpha }, count) {
+  if (n === 2) return words('每角为 90° 圆弧（A）。直边接点处的曲率从 0 跳至 1/d。',
+    'Each corner is a 90° arc (A). Curvature jumps from 0 to 1/d at the join.');
+  if (squircle && count > segs) return words(`为避免曲率出现额外峰值，已将 ${segs}C 调整为 ${count}C。`,
+    `The fit uses ${count}C in place of ${segs}C to avoid an extra curvature peak.`);
+  if (whole) return words('三次贝塞尔段（C）覆盖整个 90° 角，曲率在 45° 处达到峰值。',
+    'Cubics (C) span the full 90° turn. Curvature peaks at 45°.');
+  if (!arc) return words('两侧缓和段在 45° 处相接，中间圆弧的转角为 0°。',
+    'The two ramps meet at 45°, leaving no circular arc.');
+  const sweep = 90 - 2 * alpha;
+  return words(`每侧用 ${segs} 段三次曲线（C）转过 ${alpha}°。中间圆弧（A）占 ${sweep}°。`,
+    `Each ramp turns ${alpha}° over ${segs} cubics (C). The arc (A) spans ${sweep}°.`);
 }
 
 function normal(p) {
@@ -250,7 +265,7 @@ function render() {
 }
 
 function showStatus(message) {
-  $('#status').textContent = message || words('仅导出 320 × 200 px 外轮廓','Outer outline only · 320 × 200 px');
+  $('#status').textContent = message || words('仅导出外轮廓（320 × 200 px）', 'Outer path only (320 × 200 px)');
   clearTimeout(statusTimer);
   if (message) statusTimer = setTimeout(showStatus, 2400);
 }
@@ -325,7 +340,8 @@ for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
   station.addEventListener(event, () => hide('#probe', !station.matches(':hover,:focus')));
 }
 function syncLabels() {
-  $('#plot-title').textContent = words('曲率与弧长','Curvature vs. arc length');
+  $('#readme').href = words('./README.md', './README.en.md');
+  $('#plot-title').textContent = words('右上角曲率随弧长的变化', 'Top right corner, curvature versus arc length');
   station.setAttribute('aria-label', words('沿右上角弧长取样', 'Sample by arc length along the top right corner'));
 }
 syncLabels();

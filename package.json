@@ -1,7 +1,7 @@
 {
   "name": "continuity-design-system",
   "version": "1.0.0",
-  "description": "Curvature-continuous rounded rectangles, SVG paths and a design system built around them.",
+  "description": "Curvature profiles, G2 Bézier fitting and normal offsets for UI contours.",
   "type": "module",
   "license": "MIT",
   "types": "./src/smooth-corner.d.ts",
@@ -21,7 +21,7 @@
   },
   "files": ["src", "templates/base.css", "spec.json", "docs/api.md"],
   "scripts": {
-    "test": "node tests/corner-fit.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check",
+    "test": "node tests/corner-fit.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
     "test:dense": "node tests/corner-fit.mjs --dense",
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts src/continuous-ui.d.ts",
     "test:ui": "node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs",

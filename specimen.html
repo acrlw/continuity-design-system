@@ -10,7 +10,7 @@
    ========================================================================== */
 
 /* ==========================================================================
-   2. 8 套多气质配色主题 + 6 套中英字体 + 3 套数学字体 + 同心圆角变量
+   2. 主题、字体与嵌套圆角变量
    ========================================================================== */
 :root {
   --font-ui: "Fira Sans", "MiSans", "MiSans VF", "HarmonyOS Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -94,7 +94,7 @@
   --scroll-thumb: rgba(87, 82, 73, 0.28); --scroll-thumb-hover: rgba(87, 82, 73, 0.48);
 }
 
-/* 3. 石膏浅灰（低饱和高级感） */
+/* 3. 石膏浅灰（低饱和灰绿） */
 [data-theme="muted-stone"] {
   --bg-page: #efede9; --surface: #f9f8f5; --surface-subtle: #f2f0ec; --surface-soft: #e7e4de; --surface-hover: #ddd9d1;
   --ink-primary: #2b2a28; --ink-secondary: #63615c; --ink-tertiary: #918e87;
@@ -271,7 +271,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .eq-line .eq-body { text-align: center; overflow-x: auto; padding: 14px 6px; line-height: 1.85; }
 .eq-line .eq-num { text-align: right; font-size: 12.5px; color: var(--ink-note); }
 
-/* 经典克制引用样式（顶部短细线 + 左缩进留白，严禁左侧粗彩条） */
+/* 引用段的顶部细线与左缩进 */
 .clean-quote { margin: 16px 0; padding: 2px 0 2px 22px; color: var(--ink-secondary); }
 .clean-quote::before { content: ""; display: block; width: 24px; height: 1px; background: var(--border-strong); margin-bottom: 10px; }
 .clean-quote-text { margin: 0; font-family: var(--font-quote); font-size: 15.5px; line-height: 1.78; color: var(--ink-primary); }
@@ -281,7 +281,7 @@ button, input { font-family: inherit; color: inherit; }
 button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ==========================================================================
-   4. 全套自研跨平台基础控件（零浏览器原生复选框 / 滑块 / 下拉框）
+   4. 基础控件的状态、焦点与键盘操作
    ========================================================================== */
 .ds-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -449,7 +449,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .ds-radio:checked { border-color: var(--accent); border-width: 5px; }
 
 
-/* 自绘跨平台滑块（带动态进度的细胶囊轨道 + 精致手柄） */
+/* 滑块轨道、进度与圆形滑块 */
 .ds-range {
   margin: 0;
   appearance: none; -webkit-appearance: none;
@@ -757,7 +757,7 @@ svg.sc-outline.sc-ring > path {
 .settings-popover > .sc-outline.sc-ring,
 .ds-menu > .sc-outline.sc-ring { --sc-ink: var(--border-strong); }
 
-/* 选中与聚焦强调描边（只作用在自身！自动切换 1.5px 分析描边环） */
+/* 选中与聚焦时的 1.5 px 描边只作用于当前元素 */
 .palette-card.active > .sc-outline.sc-ring,
 .font-card.active > .sc-outline.sc-ring,
 .icon-tile.active > .sc-outline.sc-ring,
@@ -1041,7 +1041,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   box-shadow: 0 1px 2px rgba(15,23,42,0.09);
 }
 
-/* 二级页：2 列紧凑色系网格（永不塌缩成 1 列长墙！） */
+/* 主题选择器固定两列 */
 .set-theme-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .set-theme-btn {
   display: flex; align-items: center; gap: 7px; padding: 6px 8px;
@@ -1257,7 +1257,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .copy-mini:hover { color: var(--accent-fg,var(--accent)); border-color: var(--accent); }
 
 /* ==========================================================================
-   8. 02 字体、03 滚动条（严格同心修复）、04 圆角、05 图标
+   8. 02 字体、03 滚动条、04 圆角、05 图标
    ========================================================================== */
 .font-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .font-card {
@@ -1458,7 +1458,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   font-size: 10.5px; color: var(--ink-note);
 }
-/* 悬停 / 点击锁定分段时：曲线与曲率梳（带、齿、包络）同步整体高亮！ */
+/* 曲线分段与曲率梳共用高亮状态 */
 .sc-canvas-svg.has-active-piece .sc-piece:not(.is-highlight) { opacity: 0.24; }
 .sc-piece { transition: opacity 0.12s; pointer-events: none; }
 .sc-piece .comb-band { fill-opacity: 0; transition: fill-opacity 0.12s; }
@@ -2626,7 +2626,7 @@ html[data-arch="craft"] .rl-subpanel { background: var(--surface-subtle); }
 }
 .ds-chip-x:hover { color: var(--ink-primary); }
 
-/* 克制行内提示条（四边 1px 细线 + 语义图标，明确零左侧粗彩条！） */
+/* 行内提示使用 1px 细线与状态图标 */
 .ds-notice {
   display: flex; align-items: flex-start; gap: 10px; padding: 10px 13px;
   background: var(--surface); font-size: 12.5px; line-height: 1.55; color: var(--ink-secondary);
@@ -2733,7 +2733,7 @@ html[data-dialog-open] {overflow:hidden;}
 .ctx-item:disabled { opacity: 0.4; pointer-events: none; }
 .ctx-sep { height: 1px; background: var(--border-hairline); margin: 4px 6px; }
 
-/* 直接子选择器补充描边规则（零继承污染） */
+/* 仅为直接子元素补充描边 */
 .ds-stepper > .sc-outline.sc-ring,
 .ds-search-wrap > .sc-outline.sc-ring,
 .ds-textarea-wrap > .sc-outline.sc-ring,
@@ -2755,7 +2755,7 @@ html[data-dialog-open] {overflow:hidden;}
 html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 
 /* ==========================================================================
-   11. 空间密度与 12 栏布局示意 + 09 精密仪器与桌面高级控件
+   11. 空间密度与 12 栏布局示意 + 09 数值输入与桌面控件
    ========================================================================== */
 .density-demo {
   display: grid;
@@ -3154,7 +3154,7 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 }
 .ds-popover.open { display: flex; }
 
-/* 09E: 自研 HSB 色彩拾取器（大圆角色板 + 真平滑胶囊色相/透明度条 + 可编辑 HEX + 预设与一键应用强调色）+ 极简瑞士日历 */
+/* 09E. HSB 与透明度选择器、HEX 输入和日历 */
 .picker-split {display:grid; gap:16px; align-items:start;}
 .cp-sv-wrap {
   position: relative; width: 100%; height: 132px;
@@ -3733,9 +3733,9 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 .set-corner-prev-meta span { font-size: 10.5px; color: var(--ink-note); line-height: 1.35; }
 
 /* ==========================================================================
-   19. 反盒子病（Anti-Boxitis）· 三套现代纯平全局版面架构（零渐变、零拟态）
+   19. 版面层次与分隔方式
    ========================================================================== */
-/* --- 模式 A（默认）：纯平明度（Flat Tonal · Apple / Vercel / Arc，100% 扁平零渐变） --- */
+/* --- 模式 A（默认）按背景明度区分层次 --- */
 html[data-arch="craft"] .card > .sc-outline.sc-ring,
 html[data-arch="craft"] .state-card > .sc-outline.sc-ring { --sc-ink: transparent !important; }
 html[data-arch="craft"] .card,
@@ -4400,7 +4400,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 </svg>
 
 <div class="shell vision-scope">
-  <!-- 左侧克制目录 -->
+  <!-- 章节目录 -->
   <aside class="sidebar" aria-label="规范目录">
     <div class="side-title">目录</div>
     <ul class="toc-list">
@@ -4436,8 +4436,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </button>
         </div>
         <nav class="hero-desc" aria-label="常用工具">
-          <a href="#sec-corner">04 圆角工具</a>
-          <a href="./index.html" aria-label="Continuous Corners 核心演示">核心演示</a>
+          <a href="#sec-corner">04 曲率与拟合</a>
+          <a href="./index.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
           <a href="#sec-pdf">设计手册与 A4 预览</a>
           <a href="#sec-export">导出样式</a>
         </nav>
@@ -4560,7 +4560,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 03 间距、滚动条与缺省态（已彻底修复同心圆角！） -->
+    <!-- 03 间距、滚动条与缺省态 -->
     <section class="section" id="sec-space">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">03</span><h2 class="sec-title">间距与栅格</h2></div>
@@ -4711,7 +4711,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
     <section class="section" id="sec-corner">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">04</span><h2 class="sec-title">连续圆角与胶囊体</h2></div>
-        <span class="sec-hint">Continuous Corners · 点按轮廓或曲率图锁定读数。</span>
+        <span class="sec-hint">点击轮廓或曲率图锁定弧长与曲率。</span>
       </div>
 
       <div class="card sc-surface" data-sc-d="28">
@@ -4927,11 +4927,12 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             <details class="sc-presets-menu"><summary>常用组合</summary>
               <div style="display:flex; flex-wrap:wrap; gap:6px;" id="sc-presets">
                 <button class="ds-btn ds-btn-sm" data-preset="card">4C+1A+4C</button>
+                <button class="ds-btn ds-btn-sm" data-preset="join20" title="指数缓和 · 4C+1A+4C · 切换优化拟合比较首个接点">20° 首接点</button>
                 <button class="ds-btn ds-btn-sm" data-preset="hi16">16C+1A+16C</button>
                 <button class="ds-btn ds-btn-sm" data-preset="pure8">整角纯 8C</button>
                 <button class="ds-btn ds-btn-sm" data-preset="g3single">1C+1A+1C (圆弧端 G³)</button>
                 <button class="ds-btn ds-btn-sm" data-preset="g3k5">1C+1A+1C (k=1/5)</button>
-                <button class="ds-btn ds-btn-sm" data-preset="g2single">1C+1A+1C（原规范）</button>
+                <button class="ds-btn ds-btn-sm" data-preset="g2single">1C+1A+1C（固定圆心）</button>
                 <button class="ds-btn ds-btn-sm" data-preset="bump">G∞ 整角单峰</button>
                 <button class="ds-btn ds-btn-sm" data-preset="capsule">指数缓和胶囊</button>
               </div>
@@ -5003,7 +5004,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 06 自研跨平台基础控件（零浏览器原生差异 + 完整四态 + 全控件连续圆角！） -->
+    <!-- 06 基础控件的轮廓与交互状态 -->
     <section class="section" id="sec-ui">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">06</span><h2 class="sec-title">基础控件与状态</h2></div>
@@ -5440,7 +5441,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         <span class="ds-run-status" role="status" aria-atomic="true" id="tbl-status"></span>
       </div>
 
-      <!-- B. 精密进阶表单 + 浮层触发与克制行内提示 -->
+      <!-- B. 表单、浮层与行内提示 -->
       <div class="grid-2">
         <div class="card sc-surface" data-sc-d="28" style="display:flex; flex-direction:column; gap:16px;">
           <div class="sub-label" style="margin-bottom:0;"><span>精密表单控件、筛选标签与进度</span></div>
@@ -5520,7 +5521,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 09 精密仪器与高级控件 -->
+    <!-- 09 数值输入与桌面控件 -->
     <section class="section" id="sec-pro-controls">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">09</span><h2 class="sec-title">参数调节与选择</h2></div>
@@ -5708,7 +5709,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         <div class="card sc-surface" data-sc-d="28">
           <div class="sub-label"><span>颜色与日期范围</span></div>
           <div class="picker-split">
-            <!-- 左侧：自研 HSB + Alpha 拾色器（大平滑圆角色板 + 真 G∞ 胶囊滑条 + 可编辑 HEX + 一键设为强调色） -->
+            <!-- 色相、饱和度、明度与透明度 -->
             <div>
               <div class="cp-sv-wrap sc-surface" data-sc-d="22" id="cp-sv-wrap" tabindex="0" role="slider" aria-label="饱和度，方向键上下调节明度" aria-valuemin="0" aria-valuemax="100" title="左右调节饱和度，上下调节明度">
                 <canvas class="cp-sv-canvas" id="cp-sv-canvas" width="240" height="132"></canvas>
@@ -5851,7 +5852,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         </div>
       </div>
 
-      <!-- D. 信息卡片与内容组织范式（4 类克制实用卡片结构） -->
+      <!-- D. 信息卡片的四种布局 -->
       <div class="info-card-grid">
         <!-- 1. KPI 遥测指标卡 -->
         <div class="card sc-surface" data-sc-d="28" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
@@ -6164,14 +6165,14 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
     <section class="section" id="sec-pdf">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">14</span><h2 class="sec-title">设计手册与 A4 预览</h2></div>
-        <span class="sec-hint">查看印刷样本，或复制一条指令交给 Agent。</span>
+        <span class="sec-hint">手册、排版样板与三页 A4 试印稿。</span>
       </div>
 
       <div class="card sc-surface pdf-kit" data-sc-d="28">
         <div class="pdf-kit-head">
           <div>
-            <h3>跨媒介设计手册</h3>
-            <p>将项目目录和素材交给 Agent。选择用途，复制指令后可替换示例数据和交付要求。</p>
+            <h3>设计规格与实现手册</h3>
+            <p>第 3–7 页介绍圆角构造与拟合误差。下方可按媒介查看样板和任务说明。</p>
           </div>
           <div class="pdf-kit-links">
             <a class="ds-btn ds-btn-primary" href="./docs/handbook.pdf">打开手册 PDF</a>
@@ -6194,7 +6195,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <p id="pdf-agent-prompt" aria-live="polite" aria-atomic="true"></p>
         </div>
         <div class="pdf-kit-line pdf-kit-note">
-          <p>要沿用当前样式，请一并提供<a href="#sec-export">第 18 节的设置 JSON</a>。</p>
+          <p><a href="#sec-export">第 18 节的设置快照</a>记录当前主题、字体和圆角参数。</p>
           <button type="button" class="ds-btn ds-btn-sm" id="pdf-save-settings">下载当前设置 JSON</button>
         </div>
       </div>
@@ -6685,7 +6686,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   </div>
 </div>
 
-<!-- 底部悬浮外观设置浮层（Apple Control Center 风格 · 紧凑分层钻取 + 完整全局圆角配置） -->
+<!-- 外观设置与全局圆角参数 -->
 <div class="settings-wrap" id="settings-wrap" inert>
   <div class="settings-popover sc-surface" data-sc-d="24" data-view="root" id="settings-popover" role="dialog" aria-label="外观与规范分层设置">
     <div class="set-head">
@@ -6749,7 +6750,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             <span class="set-nav-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/></svg></span>
             <span class="set-nav-main">
               <span class="set-nav-title">密度、质感与动效</span>
-              <span class="set-nav-val" id="set-sum-density">标准密度 · 克制细线</span>
+              <span class="set-nav-val" id="set-sum-density">标准密度 · 标准描边</span>
             </span>
             <svg class="set-nav-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
@@ -6919,11 +6920,11 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </div>
 
           <div>
-            <div class="set-field-label" style="margin-bottom:5px;"><span>描边与阴影质感</span></div>
+            <div class="set-field-label" style="margin-bottom:5px;"><span>描边与阴影强度</span></div>
             <div class="set-seg-compact ds-toolbar" id="set-surface-seg" style="grid-template-columns:repeat(3,1fr);">
-              <button type="button" data-gsurf="minimal">极简轻盈</button>
-              <button type="button" class="active" data-gsurf="standard">标准克制</button>
-              <button type="button" data-gsurf="engineering">工程高辨</button>
+              <button type="button" data-gsurf="minimal">减弱</button>
+              <button type="button" class="active" data-gsurf="standard">标准</button>
+              <button type="button" data-gsurf="engineering">增强</button>
             </div>
           </div>
         </div>
@@ -6972,7 +6973,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   </div>
 </div>
 
-<!-- 底部克制悬浮毛玻璃工具条 -->
+<!-- 底部工具栏 -->
 <div class="dock-wrap">
   <nav class="floating-dock ds-toolbar sc-surface" aria-label="悬浮外观工具条">
     <div class="ds-seg" id="dock-quick-themes">
@@ -11700,14 +11701,14 @@ function refreshAllSmoothSurfaces(onlyVisible=false,preview=false,deferHidden=fa
    D. 8 套配色、6 套字体、3 套数学字体与悬浮设置控制
    ========================================================================== */
 const THEMES = [
-  { id:'apple-porcelain', name:'瓷白清透', mood:'清透工业', chips:['#f6f7f9','#ffffff','#1d1d1f','#0066cc'] },
-  { id:'swiss-editorial', name:'纸感出版', mood:'瑞士书刊', chips:['#f5f2eb','#fcfbf8','#1c1a17','#b8331e'] },
-  { id:'muted-stone',     name:'石膏浅灰', mood:'低饱和高级', chips:['#efede9','#f9f8f5','#2b2a28','#4a6b68'] },
-  { id:'botanical-moss',  name:'松烟青苔', mood:'自然有机', chips:['#f2f4ee','#fbfcf8','#1f2620','#2d5f47'] },
-  { id:'humanist-ink',    name:'宣纸黛青', mood:'温润人文', chips:['#f5f0e6','#fdfaf4','#23201c','#2c4c6b'] },
-  { id:'tech-humanist',   name:'钛灰青蓝', mood:'科技人文', chips:['#f2f4f6','#ffffff','#1c232b','#0e7490'] },
-  { id:'studio-dark',     name:'深空暗色', mood:'夜间工作台', chips:['#161a22','#1e232e','#eff1f5','#3b9eff'] },
-  { id:'vivid-bauhaus',   name:'克莱因锐白', mood:'高饱和海报', chips:['#f4f5f8','#ffffff','#11131a','#1d4ed8'] }
+  { id:'apple-porcelain', name:'瓷白清透', mood:'白底蓝色', chips:['#f6f7f9','#ffffff','#1d1d1f','#0066cc'] },
+  { id:'swiss-editorial', name:'纸感出版', mood:'暖白朱红', chips:['#f5f2eb','#fcfbf8','#1c1a17','#b8331e'] },
+  { id:'muted-stone',     name:'石膏浅灰', mood:'灰绿低彩度', chips:['#efede9','#f9f8f5','#2b2a28','#4a6b68'] },
+  { id:'botanical-moss',  name:'松烟青苔', mood:'浅灰松绿', chips:['#f2f4ee','#fbfcf8','#1f2620','#2d5f47'] },
+  { id:'humanist-ink',    name:'宣纸黛青', mood:'米白靛青', chips:['#f5f0e6','#fdfaf4','#23201c','#2c4c6b'] },
+  { id:'tech-humanist',   name:'钛灰青蓝', mood:'冷灰青蓝', chips:['#f2f4f6','#ffffff','#1c232b','#0e7490'] },
+  { id:'studio-dark',     name:'深空暗色', mood:'深底亮蓝', chips:['#161a22','#1e232e','#eff1f5','#3b9eff'] },
+  { id:'vivid-bauhaus',   name:'克莱因锐白', mood:'亮白纯蓝', chips:['#f4f5f8','#ffffff','#11131a','#1d4ed8'] }
 ];
 const CORNER_MODES = [
   { value:'exp-default', label:'G∞ 指数缓和（a = √3/2）' },
@@ -11975,7 +11976,7 @@ function updateSettingsSummaries() {
   const elT = $('#set-sum-type'); if (elT) elT.textContent = `${fontShort} · ${mathShort}`;
 
   const dMap = { compact:'紧凑密度', standard:'标准密度', spacious:'舒展密度' };
-  const sMap = { minimal:'极简轻盈', standard:'标准克制', engineering:'工程高辨' };
+  const sMap = { minimal:'减弱', standard:'标准', engineering:'增强' };
   const aMap = { craft:'纯平明度', editorial:'瑞士图纸', hairline:'经典描边' };
   const elD = $('#set-sum-density');
   if (elD) elD.textContent = `${aMap[pageUiCfg.arch] || '纯平明度'} · ${dMap[pageUiCfg.density]} · ${sMap[pageUiCfg.surface]}${pageUiCfg.motion === 'reduced' ? ' · 减弱动态' : ''}`;
@@ -12830,7 +12831,7 @@ function interpRowAtS(rows, sTarget) {
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, tx: tx / m, ty: ty / m, k: a.k + (b.k - a.k) * f, s: sTarget };
 }
 
-// 等屏细点（vector-effect: non-scaling-stroke，任意缩放 50%–600% 永远精致不发胖！）
+// 缩放画布时用 non-scaling-stroke 保持标记线宽
 function screenPointMark(x, y, color, kind) {
   const fx = x.toFixed(2), fy = y.toFixed(2);
   if (kind === 'straight') {
@@ -12896,7 +12897,7 @@ function updateScHighlight() {
   const f = n => n.toFixed(2);
   if (svg) svg.classList.toggle('has-active-piece', !!(activeId && scSegMeta.has(activeId)));
 
-  // 同步高亮：曲线 + 曲率梳带/齿/包络（同一 <g class="sc-piece"> 内自动同步！）
+  // 轮廓、梳齿和包络共用一个 sc-piece 分组
   $$('#corner-svg .sc-piece').forEach(g => g.classList.toggle('is-highlight', !!(activeId && g.dataset.inspectPiece === activeId)));
   $$('#sc-kappa-svg [data-sc-kseg]').forEach(el => {
     const match = stripId && el.dataset.scKseg === stripId;
@@ -12925,7 +12926,7 @@ function updateScHighlight() {
     const [p0, p1, p2, p3] = m.ctrl;
     ov += `<path d="M ${f(p0.x)},${f(p0.y)} L ${f(p1.x)},${f(p1.y)} M ${f(p3.x)},${f(p3.y)} L ${f(p2.x)},${f(p2.y)}" fill="none" stroke="${m.color}" stroke-width="1.2" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>`;
     ov += `<path d="M ${f(p1.x)},${f(p1.y)} L ${f(p2.x)},${f(p2.y)}" fill="none" stroke="${m.color}" stroke-width="0.9" stroke-opacity="0.45" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
-    // 等屏精致空心控制柄点 + 实心端点（缩放不发胖！）
+    // 空心控制柄与实心端点保持屏幕尺寸
     [p1, p2].forEach(pt => {
       ov += `<path d="M ${f(pt.x)},${f(pt.y)} h 0" stroke="${m.color}" stroke-width="6.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
       ov += `<path d="M ${f(pt.x)},${f(pt.y)} h 0" stroke="var(--surface)" stroke-width="2.8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
@@ -13093,7 +13094,7 @@ function syncScControls(current,dragging) {
   const minimum=minSquircleCubics(options.n);
   const key=[view,w,h,law,fitMode,topology,nest,overlay,comb,scState.optimize,scState.knots,
     scState.ruler,scState.colorMode,scState.bg,scState.combDensity,scState.alpha===45,
-    options.alpha===27,options.alpha===45,options.segs,options.segs<minimum?minimum:0].join(':');
+    options.alpha===20,options.alpha===27,options.alpha===45,options.segs,options.segs<minimum?minimum:0].join(':');
   syncSquircleRange(scState,true);
   if(options.n!=null&&!$('#sc-fit-panel').hidden)syncSquircleErrors(current);
   if(dragging&&key===scControlsKey)return;
@@ -13148,8 +13149,10 @@ function syncScControls(current,dragging) {
       : fitMode==='pure'||cap?'4C、8C 和 16C 分别优化接点、切线和控制柄，曲率在 45° 达到峰值。'
       : '分半拟合按每侧选段数，偏差按整个 90° 角比较。')
     : !canOptimize ? (singleCubic?'单段曲线由公式直接确定。':'圆弧直接绘制，无需拟合。')
-    : law==='exp-default'&&fitMode==='arc'&&options.alpha===27?'27° 两种拟合相同，可改为 20° 对比。'
-    : !active?'已恢复原来的等弧长分段拟合。'
+    : law==='exp-default'&&fitMode==='arc'&&options.alpha===27?'27° 沿用原始控制点。切换到 20° 可比较首个接点。'
+    : law==='exp-default'&&!cap&&fitMode==='arc'&&options.alpha===20&&options.segs===4
+      ? (active?'四段缓入曲线的曲率均单调不减。关闭优化可查看 C1 末端的回落。':'C1 的曲率在接入 C2 前回落约 2.18%。两段在接点处仍满足 G²。')
+    : !active?'按目标曲线的弧长等分。'
     : kind==='whole'?'每个象限的曲率先升后降，峰值在 45°。'
     : fitMode==='pure'?'按原轮廓拟合缓和段和圆弧，全部输出为贝塞尔曲线。'
     : '缓入段的曲率单调上升。';
@@ -14318,6 +14321,7 @@ $('#sc-a').addEventListener('input', e => {
 });
 
 const SC_PRESETS = {
+  join20:   { view:'corner',  law:'exp-default', fitMode:'arc',  segs:4,  nest:'offset', d:54, t:16, alpha:20, optimize:true, colored:true, knots:true, comb:true, overlay:true },
   card:     { view:'corner',  law:'exp-default', fitMode:'arc',  segs:4,  nest:'offset', d:54, t:16, alpha:27, colored:true, knots:true, comb:true, overlay:true },
   hi16:     { view:'corner',  law:'exp-default', fitMode:'arc',  segs:16, nest:'offset', d:54, t:16, alpha:27, colored:true, knots:true, comb:true, overlay:true },
   pure8:    { view:'corner',  law:'exp-default', fitMode:'pure', segs:8,  nest:'offset', d:54, t:16, alpha:27, colored:true, knots:true, comb:true, overlay:true },
@@ -14329,7 +14333,7 @@ const SC_PRESETS = {
 };
 $$('#sc-presets button').forEach(b => b.addEventListener('click', () => {
   const p = SC_PRESETS[b.dataset.preset]; applySurfaceSettings(scState, p);
-  scState.colorMode = p.colored ? 'cubics' : 'mono'; scPinnedId = null;
+  scState.colorMode = p.colored ? 'cubics' : 'mono'; scPinnedId = null; scHeldProbe = null;
   SELECT_INSTANCES.get('sc-law').setValue(p.law);
   $('#sc-d').value=p.d; $('#sc-d-val').textContent=`${p.d} px`; syncRangeVisual($('#sc-d'));
   $('#sc-t').value=p.t; $('#sc-t-val').textContent=`${p.t} px`; syncRangeVisual($('#sc-t'));
@@ -14337,7 +14341,9 @@ $$('#sc-presets button').forEach(b => b.addEventListener('click', () => {
   $$('#sc-color-seg button').forEach(x=>x.classList.toggle('active', x.dataset.cmode===scState.colorMode));
   $$('#sc-view-seg [data-sview]').forEach(x=>x.classList.toggle('active', x.dataset.sview===p.view));
   $$('#sc-nest-seg button').forEach(x=>x.classList.toggle('active', x.dataset.nest===p.nest));
-  resetScCamera(); renderSmoothCorner(); showToast(`已载入预设：${b.textContent}`);
+  resetScCamera(); renderSmoothCorner();
+  if(b.dataset.preset==='join20'&&$('#sc-fit-panel').hidden)$('#sc-fit-toggle').click();
+  showToast('已载入 '+b.textContent);
 }));
 // 参数修改和导出可能发生在同一帧。先完成最后一次绘制，三个出口使用相同的外框。
 function scCurrentOutline(){
@@ -15328,7 +15334,7 @@ createCustomSelect('#pdf-zoom-host', {
   onChange: v => { pdfState.zoom = v==='auto'?v:+v; updatePdfView(); }
 });
 
-// 悬浮外观设置里的自绘下拉框（其余高频项均已升级为一级分段条，零下拉摩擦！）
+// 外观设置的字体与曲线选择器
 createCustomSelect('#set-font-host', { id:'set-font', full:true, value:'misans-fira', options:FONT_OPTS, onChange: setFont });
 createCustomSelect('#set-corner-host', { id:'set-corner', full:true, value:'exp-default', options:CORNER_MODES, onChange: v => setPageCorner(v.startsWith('cubic-')?{law:v,fitMode:'arc'}:{ law:v }) });
 
@@ -16377,7 +16383,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ==========================================================================
-   K. 03 空间密度与 12 栏栅格 + 09 精密仪器与桌面高级控件交互引擎
+   K. 03 空间密度与 12 栏栅格 + 09 数值输入与桌面控件交互引擎
    ========================================================================== */
 // 1. Section 03: 三档空间密度与 12 栏版面栅格
 const DENSITY_PRESETS = {

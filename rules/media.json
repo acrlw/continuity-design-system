@@ -29,13 +29,14 @@
     "start": [
       "examples/interface.html",
       "templates/base.css",
-      "src/smooth-corner.js"
+      "src/smooth-corner.js",
+      "src/continuous-ui.js"
     ],
-    "suggestion": "先让读数和主操作对齐，密度变化后重算轮廓。",
+    "suggestion": "圆角按控件实际尺寸生成。容器和选中项共用外轮廓时，按累计间距向内偏移。",
     "checks": [
       "320 px 与桌面宽度",
       "浅色、深色和长标签",
-      "焦点线、触控面积、内缩距离"
+      "键盘焦点、命中区域与法向间距"
     ]
   },
   "ux": {
@@ -86,11 +87,11 @@
     "start": [
       "examples/storyboard.html"
     ],
-    "suggestion": "示例用 16:9 和 15 秒三镜。根据旁白、读速、平台遮挡区另定时长与安全区。",
+    "suggestion": "示例采用 16∶9 画幅、三个镜头，时长 15 秒。按旁白时长、字幕读速和播放器控件的位置调整。",
     "checks": [
       "字幕起止与口播相符",
-      "静音仍看懂对比，切出不截字",
-      "首中尾帧与目标比例，明确分镜或成片"
+      "静音时保留比较结果，切镜时字幕完整",
+      "首帧、中间帧和末帧的画幅与字幕位置"
     ]
   },
   "graphic": {
@@ -104,7 +105,7 @@
       "examples/post.svg",
       "examples/street.svg"
     ],
-    "suggestion": "示例用 1080 × 1350。缩略图先读出主题和主数，再读条件和出处。",
+    "suggestion": "示例画幅为 1080 × 1350 px。缩略图保留标题和主要读数，原图注明测量条件和来源。",
     "checks": [
       "缩到 360 px 检查字号",
       "改比例先重排文字，保留单位和来源",

@@ -1,4 +1,4 @@
 interface:
   display_name: "Continuity Design System"
-  short_description: "曲率连续圆角、等距内缩、界面交互与跨媒介排版"
-  default_prompt: "请用 $continuity-design-system，根据目标尺寸和内容选用连续圆角、样式与模板，制作成品并检查实际输出。"
+  short_description: "基于曲率函数的界面轮廓、法向内缩与排版规范"
+  default_prompt: "使用 $continuity-design-system 按指定媒介排版所附内容。有设置快照时沿用其中的参数。按实际输出尺寸核对轮廓、间距、字体和数据标注。"

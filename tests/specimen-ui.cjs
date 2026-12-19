@@ -23,12 +23,17 @@ async function check(browser, width, height, dpr) {
   try {
     await page.goto(file + '#sec-corner');
     await page.waitForSelector('html[data-page-ready]');
-    await set('#sc-a', 20);
-    await click('#sc-fit-toggle');
+    await click('.sc-presets-menu summary');
+    await click('[data-preset="join20"]');
+    assert.equal(await value('#sc-a'), 20);
+    assert.equal(await at('#sc-fit-toggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.evaluate(() => pageCornerCfg.alpha), 27, '预设只修改局部预览');
+    await click('.sc-presets-menu summary');
     const outline = () => page.evaluate(() => scCurrentOutline().path);
     const initial = await outline();
     await click('#sc-optimize');
     assert.notEqual(await outline(), initial);
+    assert.match(await at('#sc-optimize-hint').textContent(), /2\.18%/);
     await click('#sc-optimize');
     assert.equal(await outline(), initial);
     await click('[data-sview="capsule"]');
