@@ -340,9 +340,8 @@ for (const event of ['pointerenter', 'pointerleave', 'focus', 'blur']) {
   station.addEventListener(event, () => hide('#probe', !station.matches(':hover,:focus')));
 }
 function syncLabels() {
-  const base = location.hostname.endsWith('.github.io')
-    ? 'https://github.com/acrlw/continuity-design-system/blob/main/' : './';
-  $('#readme').href = base + words('README.md', 'README.en.md');
+  const readme = $('#readme');
+  readme.href = new URL(words('README.md', 'README.en.md'), readme.href);
   $('#plot-title').textContent = words('右上角曲率随弧长的变化', 'Top right corner, curvature versus arc length');
   station.setAttribute('aria-label', words('沿右上角弧长取样', 'Sample by arc length along the top right corner'));
 }

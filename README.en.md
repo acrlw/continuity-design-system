@@ -1,56 +1,83 @@
 # Continuity Design System
 
-[中文](README.md) · [API reference](docs/api.md) · [Geometry specification (中文)](rules/shape-and-corners.md) · [Interactive specimen (中文)](specimen.html)
+**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare 14 corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [API](docs/api.md) · [中文](README.md)
 
-Continuity defines a UI corner by how its curvature changes with arc length. [Continuous Corners](src/smooth-corner.js), the geometry module, fits cubic Bézier segments to that profile and can retain a circular arc between the two transitions. A tab strip, its selection and its focus ring can share a contour through successive normal offsets.
+Continuity is an open-source design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
 
-## A reversal at a G² join
+A tab strip illustrates how the geometry works. The outer edge defines the turn. The selection and keyboard focus ring follow inward offsets of that contour, keeping the layers aligned as the selection moves or the control changes width.
 
-Matching position, tangent direction and curvature at a join still leaves room for curvature to fall just before it. The example below uses a 316 × 198 px rectangle, a 54 px setback and a 20° entry angle. Both fits use four cubics on each side of the same circular arc.
+[![Section 04 of the specimen. A curvature comb and inset trace the fitted corner on the left. Entry angle controls and a plot of curvature against arc length appear on the right.](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner)
 
-![The curvature comb and a 16 px normal offset on the left. On the right, the equal-arc fit loses 2.18% of its first segment’s peak curvature before the join.](docs/continuous-corners.svg)
+## Explore the specimen
 
-With equally spaced knots on the target transition, curvature reaches a local maximum at 6.826 px and falls **2.18%** by the first join at 6.948 px. The curvature derivative changes sign there. The optimized fit moves the join to 5.975 px and solves for the handles again. Curvature is then nondecreasing throughout all four entry segments.
+The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.html) has 19 sections in Chinese. To work offline, [download the source](https://github.com/acrlw/continuity-design-system/archive/refs/heads/main.zip), extract it and open `specimen.html` in a browser.
 
-```sh
-node scripts/measure-join.mjs 20 54
+| Task | Where to start |
+| --- | --- |
+| [Compare corners on controls](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | Choose a profile under **圆角曲线**. Watch the tabs, focus rings and buttons change together. Rectangles and capsules have independent entry angles. |
+| [Draw an SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 04 has its own canvas. Adjust the setback, angle and inset, then select a point on the curvature plot. Use **下载 SVG** to save the outline or **应用到全站** to apply the settings across the specimen. |
+| [Export a theme](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Pick a palette in section 01. Set typography and density in **外观设置** in the bottom toolbar. Navigate to section 18 in the same page to export JSON, DTCG tokens or CSS. |
+
+The global selector offers 12 curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default exponential transition raises curvature gradually from zero to the curvature of the arc. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
+
+## Use Continuity in a project
+
+### Apply continuous corners to existing controls
+
+Include [the base styles](templates/base.css) and [the browser build](src/continuous-ui.global.js). To try this example, save it as an HTML file at the repository root.
+
+```html
+<link rel="stylesheet" href="./templates/base.css">
+<button type="button" data-continuous="16"
+        style="background:var(--accent);color:var(--accent-ink);padding:12px 24px">
+  Save changes
+</button>
+<script src="./src/continuous-ui.global.js"></script>
+<script>
+  const ui = ContinuityUI.bindContinuousUI(document, { alpha: 27, capsuleAlpha: 20 })
+</script>
 ```
 
-To reproduce this in [section 04](specimen.html#sec-corner), select **常用组合 → 20° 首接点** and toggle **优化拟合**.
+`data-continuous="16"` sets a 16 px setback. The [UI adapter](docs/api.md#continuous-ui) recognizes controls such as `role="tab"`, `.ds-btn` and `.ds-card`. It updates clipping, strokes and focus rings as elements resize. Your application handles selection and keyboard behavior. Call `ui.destroy()` on unmount.
 
-[The measurement script](scripts/lib/join-study.mjs) reads the fitted control points. It samples the drop and separately checks the sign of the curvature derivative over each cubic using [Bernstein subdivision](scripts/lib/curvature.mjs). At 27°, both settings preserve the original control points. See the [measurements and derivation (中文)](docs/join-analysis.md).
+### Generate SVG paths
 
-## Nested contours
-
-A concentric superellipse illustrates why a border can look heavier in the corners. At exponent 8, reducing both semi-axes by 16 px leaves a 16 px gap on the axes and a 20.75 px gap on the diagonal. For a uniform gap, offset along the normals of the fitted curve and approximate the resulting offset with cubics.
-
-[The spacing test](tests/corner-fit.mjs) reads the exported SVG. For a 4,096 × 3,072 px rectangle with a 1,024 px setback and a 120 px inset, the largest sampled spacing error was approximately 0.00150 px across six exponents and five segment requests.
+[Continuous Corners](src/smooth-corner.js) is the standalone geometry module. It has no runtime dependencies. Run this ES module from the repository root to generate the `d` attributes of two SVG paths.
 
 ```js
-import {
-  buildSmoothRectPath, buildExactOffsetRectPath, getSmoothInsetLimit
-} from './src/smooth-corner.js'
+import { buildSmoothRectPath, buildExactOffsetRectPath } from './src/smooth-corner.js'
 
-const w = 316, h = 198, d = 54, inset = 16
-if (inset >= getSmoothInsetLimit(w, h, { d })) {
-  throw new RangeError('Inset reaches the minimum radius of curvature')
-}
-const outer = buildSmoothRectPath(w, h, { d })
-const inner = buildExactOffsetRectPath(w, h, inset, d)
+const outer = buildSmoothRectPath(316, 198, { d: 54, alpha: 27 })
+const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 ```
 
-Run this ES module from the repository root. Each call returns SVG path data. Translate the inner path by `(16, 16)` to place it inside the outer path. Both top edges begin turning at `x = 262`. The setback `d` differs from the arc radius, which is approximately 36.37 px at the default 27° entry angle.
+The setback `d` measures the distance along the edge from the sharp vertex to the start of the turn. Here the setback is 54 px and the circular arc has a radius of about 36.37 px. Translate the inner path by `(16, 16)` to align both turns at `x = 262` on their top edges. Check [`getSmoothInsetLimit`](docs/api.md#insets) before applying a variable inset.
 
-The [UI adapter](docs/api.md#continuous-ui) measures mounted controls and updates clips, strokes and focus rings. Use [base.css](templates/base.css) and call `bindContinuousUI(document)` from [the ES module](src/continuous-ui.js) or `ContinuityUI.bindContinuousUI(document)` from [the offline build](src/continuous-ui.global.js). Mark custom surfaces with `data-continuous="12"` for a 12 px setback. The application manages selection and keyboard behavior.
+## Geometry and fitting
 
-## Reference implementations
+A radius alone leaves the transition from the straight edge to the arc unspecified. Continuous Corners describes that transition as curvature against arc length and fits cubic Bézier segments to it. The default fit uses four cubics on either side of an arc. Adjacent segments match in position, tangent direction and curvature (G²).
 
-- **Bilingual geometry tool.** Run `python3 -m http.server 8000 --bind 127.0.0.1` in the repository root and open [the local page](http://127.0.0.1:8000/playground.html). [The tool](playground.html) exposes nine profiles and exports SVG.
-- **Full design system.** Open [specimen.html](specimen.html) directly. Section 04 has 14 profiles, including circular references. Compare fits locally or apply one across the interface. Section 06 covers [tab and button states](docs/ui-states.png). Section 18 exports settings and code.
-- **Design references.** [Handbook (中文)](docs/handbook.pdf), [themes](tokens/themes), [design settings](spec.json), [print and screen examples](rules/cross-media.md) and [agent instructions](SKILL.md).
+**Why measure curvature inside each segment?** Both fits in the [20° experiment](docs/join-analysis.md) satisfy G². With equally spaced knots, curvature peaks at 6.826 px and falls **2.18%** by the first join at 6.948 px. The optimized fit moves the join to 5.975 px and recomputes the handles. Curvature then increases monotonically across all four entry segments.
 
-## Verification
+[![Two fits with the same segment count. The plot on the right shows the local drop in curvature immediately before the first join.](docs/continuous-corners.svg)](docs/join-analysis.md)
 
-Run `npm test` and `npm run test:dense` with Node.js 22.12 or later. The checks cover join conditions, curvature monotonicity, superellipse radial error, normal spacing and agreement between module and offline paths. Browser testing and the handbook build are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
+To reproduce the comparison, open [the canvas](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner), choose **常用组合 → 20° 首接点** and toggle **优化拟合**. You can also run `node scripts/measure-join.mjs 20 54`. At the default angle of 27°, both settings preserve the original control points and produce the same path.
+
+[Geometry specification](rules/shape-and-corners.md) · [Profiles and fitting](docs/api.md#laws-and-fitting) · [Capsules](docs/api.md#capsules) · [Normal offsets](docs/api.md#insets) · [Accuracy tests](tests/corner-fit.mjs)
+
+## Design references and examples
+
+The urban shade study uses one illustrative dataset across an [interactive comparison](https://acrlw.github.io/continuity-design-system/examples/interface.html), a [web and print article](https://acrlw.github.io/continuity-design-system/examples/article.html), a [poster](https://acrlw.github.io/continuity-design-system/examples/post.svg) and a [15-second storyboard](https://acrlw.github.io/continuity-design-system/examples/storyboard.html). The examples and design guidelines are in Chinese.
+
+| Area | Resources |
+| --- | --- |
+| Visual design | [Eight themes](tokens/themes) · [Typography](rules/typography.md) · [Icons](rules/iconography.md) · [Charts and notation](rules/dataviz-math.md) |
+| Interaction | [Components](rules/components.md) · [Keyboard and focus](rules/accessibility-and-focus.md) · [Motion](rules/motion-and-layers.md) · [Error recovery](rules/microcopy-and-recovery.md) |
+| Publishing | [A4 preview](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) · [Print](rules/pdf-print.md) · [Cross-media layouts](rules/cross-media.md) · [Templates](templates) |
+| Integration | [Default settings](spec.json) · [Design tokens](tokens/design-tokens.dtcg.json) · [Type declarations](src/smooth-corner.d.ts) · [Agent instructions](SKILL.md) |
+
+## Development
+
+Run `npm test` with Node.js 22.12 or later. Use `npm run test:dense` to check entry angles and superellipse exponents at smaller intervals. See [Contributing](CONTRIBUTING.md) for browser tests and handbook builds.
 
 [MIT License](LICENSE)

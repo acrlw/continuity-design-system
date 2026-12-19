@@ -69,6 +69,12 @@ python3 scripts/prepare-pdf.py
 - [手册源稿](scripts/build-handbook.mjs)生成 HTML 和 PDF。请在源稿中修改正文与布局，避免下次构建覆盖手工改动。
 - [PDF 检查](scripts/prepare-pdf.py)需要 Python 3 与 pypdf 6.x。它替换浏览器写入的文档信息，检查 20 张 A4 页面的尺寸和文本，并核对 19 个内部目标。生成环境需要中文字体。提交前逐页检查缺字、图注、分页和目录跳转。
 
+## 在线样本
+
+GitHub Pages 从 `main` 分支根目录发布静态文件。保留 `.nojekyll`，以便原样提供模板和样本。站点根入口 [index.html](index.html) 将查询参数和片段传给 [完整样本](specimen.html)。[双语几何演示](playground.html) 使用 ES 模块。
+
+在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开[全局圆角对照](http://127.0.0.1:8000/?settings=corners#sec-ui)检查第 06 节的标签与按钮，再打开[双语演示](http://127.0.0.1:8000/playground.html)检查语言切换和导出。移动文件或更改章节 ID 时，运行 `npm test` 核对中英文 README 的线上链接。
+
 ## 提交前
 
 在干净的工作目录复现问题。几何改动请附最小参数集、改动前后的测量值及对应测试。界面改动请附复现步骤，必要时提供同一尺寸下的局部截图。移除私人路径、邮箱、令牌、个人设置和未经授权的素材。

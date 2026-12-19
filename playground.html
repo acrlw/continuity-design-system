@@ -22,7 +22,7 @@
       <a href="./docs/handbook.pdf" data-en="Handbook PDF">设计手册 PDF</a>
       <a id="readme" href="./README.md">README</a>
       <a href="./specimen.html#sec-corner"><span data-en="Fit analysis">拟合与偏差</span></a>
-      <button type="button" id="language" lang="en">English</button>
+      <button type="button" id="language" lang="en" disabled>English</button>
     </nav>
   </header>
   <aside id="offline" hidden>
@@ -31,12 +31,19 @@
     <code>python3 -m http.server 8000 --bind 127.0.0.1</code>　<a href="http://127.0.0.1:8000/playground.html">http://127.0.0.1:8000/playground.html</a>
   </aside>
   <script>
+    if (location.hostname.endsWith('.github.io')) {
+      document.getElementById('readme').href = 'https://github.com/acrlw/continuity-design-system/blob/main/README.md';
+    }
     if (location.protocol === 'file:') {
       document.getElementById('offline').hidden = false;
       document.getElementById('language').hidden = true;
     }
   </script>
-  <main>
+  <div id="startup" role="status" hidden>
+    <span>正在加载几何演示… <span lang="en">Loading geometry…</span></span>
+    <a hidden href="./specimen.html#sec-corner">加载失败，打开完整样本 · <span lang="en">Could not load the demo. Open the full specimen.</span></a>
+  </div>
+  <main inert>
     <section class="drawing">
       <div class="tools">
         <div class="switch">
@@ -184,7 +191,20 @@
   </details>
   <noscript>计算轮廓需要 JavaScript。<span lang="en">Enable JavaScript to compute the path.</span></noscript>
   <script type="module">
-    if (location.protocol !== 'file:') import('./examples/playground.js');
+    if (location.protocol !== 'file:') {
+      const startup = document.getElementById('startup');
+      startup.hidden = false;
+      try {
+        await import('./examples/playground.js');
+        document.querySelector('main').inert = false;
+        document.getElementById('language').disabled = false;
+        startup.hidden = true;
+      } catch (error) {
+        startup.firstElementChild.hidden = true;
+        startup.querySelector('a').hidden = false;
+        console.error(error);
+      }
+    }
   </script>
 </body>
 </html>

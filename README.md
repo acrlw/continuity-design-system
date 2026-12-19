@@ -1,79 +1,83 @@
 # Continuity Design System
 
-[English](README.en.md) · [几何规范](rules/shape-and-corners.md) · [API](docs/api.md) · [设计手册](docs/handbook.pdf) · [交互样本](specimen.html)
+**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换 14 种圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[API](docs/api.md)　·　[English](README.en.md)
 
-Continuity 用曲率随弧长的变化定义界面圆角。几何模块 [Continuous Corners](src/smooth-corner.js) 根据曲率函数构造缓和段，用三次 Bézier 曲线拟合，再与圆弧相接。沿这条轮廓的法线向内偏移，就能从标签栏的外框推导出选中底色和焦点线。
+Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
 
-## G² 接续与曲率回落
+以标签栏为例，外框决定转角的形状。选中底色和键盘焦点环沿轮廓向内偏移。切换标签或改变控件宽度时，三层轮廓仍然相互贴合。
 
-相邻两段曲线在接点处的位置、切向和曲率都相同，曲率梳上仍可能出现一个小折角。下图取自一个 316 × 198 px 的矩形，起弯距离 54 px，接入角 20°。两种拟合都在圆弧两侧各用四段三次 Bézier 曲线。
+[![交互样本第 04 节。左侧为按贝塞尔分段着色的圆角、曲率梳和等距内框，右侧为接入角设置和曲率图。点击打开画布。](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner)
 
-![左图为指数缓和圆角的曲率梳和法向内缩 16 px 的内框。右图放大距起弯点 6.6 至 7.2 px 的区间，等弧长拟合在接点前出现局部峰值，优化拟合持续上升。](docs/continuous-corners.svg)
+## 试用交互样本
 
-等弧长分段时，第一段的曲率在弧长 6.826 px 处达到局部峰值，随后**回落 2.18%**，到接点后再次上升。G² 约束了接点两侧的曲率值，却允许曲率的变化率在这里由负转正。
+[完整样本](https://acrlw.github.io/continuity-design-system/specimen.html)包含 19 节，在浏览器中即可使用。[下载源码](https://github.com/acrlw/continuity-design-system/archive/refs/heads/main.zip)后，直接打开 `specimen.html` 也可以离线操作。
 
-优化拟合把第一处接点从 6.948 px 移到 5.975 px，并重新求解控制柄。段数不变，四段缓入曲线的曲率均单调不减。图中蓝线经过原接点所在的区间，此时已进入第二段。
+| 用途 | 操作 |
+| --- | --- |
+| [比较控件上的圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | 在「圆角曲线」中切换指数缓和、超椭圆和传统圆弧，观察标签、焦点环和按钮的变化。矩形与胶囊可分别调整接入角。 |
+| [绘制和导出 SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 04 节提供独立画布。拖动起弯距离、接入角或内缩量，在曲率图上点选读数。可直接下载 SVG，或选「应用到全站」更新其他控件。 |
+| [导出主题](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 在第 01 节选配色，在底部「外观设置」调整字体与密度，再从同一页的第 18 节导出 JSON、DTCG 或 CSS。 |
 
-```sh
-node scripts/measure-join.mjs 20 54
-```
+全局菜单的 14 项包括 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认的指数缓和从零逐渐增至圆弧曲率。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
 
-在 [specimen.html](specimen.html#sec-corner) 第 04 节选择「常用组合 → 20° 首接点」，切换「优化拟合」即可比较。
+## 在项目中使用
 
-[测量方法与原始数值](docs/join-analysis.md)给出接点两侧的导数、降幅的计算方式，以及如何在不依赖采样密度的情况下检查段内单调性。默认的 27° 保留了原始控制点，切换优化开关会得到相同路径。
+### 为现有控件应用连续圆角
 
-## 从轮廓到界面
-
-**外框的形状误差和内框的间距误差需要分开测量。** 以指数为 8 的超椭圆为例，同心缩小两个半轴各 16 px，直边间距是 16 px，对角线间距却约为 20.75 px。等距内框沿外轮廓法线偏移，再用三次曲线逼近偏移线。
-
-[间距测试](tests/corner-fit.mjs)直接读取导出的 SVG。对 4,096 × 3,072 px 的矩形，固定起弯距离 1,024 px、内缩 120 px，在六个指数和五种分段请求下，30 组路径的最大采样间距误差约为 0.00150 px。
-
-下例可在仓库根目录以 ES 模块运行。`d` 是从矩形顶点沿边量到起弯点的距离。默认接入角为 27°，中间圆弧占 36°，半径约 36.37 px。
-
-```js
-import {
-  buildSmoothRectPath, buildExactOffsetRectPath, getSmoothInsetLimit
-} from './src/smooth-corner.js'
-
-const w = 316, h = 198, d = 54, inset = 16
-if (inset >= getSmoothInsetLimit(w, h, { d })) {
-  throw new RangeError('Inset reaches the minimum radius of curvature')
-}
-const outer = buildSmoothRectPath(w, h, { d })
-const inner = buildExactOffsetRectPath(w, h, inset, d)
-```
-
-内框使用自己的局部坐标。将它平移 `(16, 16)` 后，两条上边都在 `x = 262` 处起弯。详见[内缩的适用范围与回退行为](docs/api.md#insets)。
-
-[组件适配器](docs/api.md#continuous-ui)按控件实际尺寸生成轮廓，处理裁切、内描边和键盘焦点。应用负责选择状态和键盘行为。自定义表面用 `data-continuous="12"` 标记起弯距离，系统控件和 `role="tab"` 可自动识别。
+将 [基础样式](templates/base.css)和[浏览器脚本](src/continuous-ui.global.js)放入项目。下面的示例沿用仓库目录，保存在根目录的 HTML 文件里即可运行。
 
 ```html
 <link rel="stylesheet" href="./templates/base.css">
+<button type="button" data-continuous="16"
+        style="background:var(--accent);color:var(--accent-ink);padding:12px 24px">
+  保存更改
+</button>
 <script src="./src/continuous-ui.global.js"></script>
 <script>
   const ui = ContinuityUI.bindContinuousUI(document, { alpha: 27, capsuleAlpha: 20 })
 </script>
 ```
 
-[界面状态图版](docs/ui-states.png) · [组件与工作台](rules/components.md) · [胶囊端帽与可用宽度](docs/api.md#capsules) · [键盘与焦点](rules/accessibility-and-focus.md)
+`data-continuous="16"` 指定 16 px 的起弯距离。[界面适配器](docs/api.md#continuous-ui)会识别 `role="tab"`、`.ds-btn`、`.ds-card` 等控件，随尺寸变化更新裁切、描边和焦点环。应用负责选中状态和键盘操作。卸载时调用 `ui.destroy()`。
 
-## 交互样本与设计规范
+### 生成 SVG 路径
 
-在浏览器中直接打开 [specimen.html](specimen.html)。第 04 节可独立比较曲线，选择「应用到全站」后，其他控件按各自尺寸重算轮廓。底部「外观设置 → 圆角与轮廓」可实时切换全局参数，在第 06 节用方向键检查标签切换与焦点环。
+[Continuous Corners](src/smooth-corner.js) 是独立的几何模块，无运行时依赖。以下 ES 模块从仓库根目录导入，返回值可直接用作 SVG 的 `<path d="…">`。
 
-样本提供 14 个轮廓选项，包括三种指数缓和、整角单峰、四种多项式缓和、三种单段构造、超椭圆和两种圆弧对照。默认指数缓和的解析目标达到 G∞，其三次拟合以 G² 接续为目标。普通圆弧与直边相接处仅达到 G¹。
+```js
+import { buildSmoothRectPath, buildExactOffsetRectPath } from './src/smooth-corner.js'
 
-| 范围 | 规范与源文件 |
+const outer = buildSmoothRectPath(316, 198, { d: 54, alpha: 27 })
+const inner = buildExactOffsetRectPath(316, 198, 16, 54)
+```
+
+`d` 从矩形顶点沿边量到起弯点。本例的起弯距离为 54 px，圆弧半径约为 36.37 px。内框使用局部坐标，平移 `(16, 16)` 后，两条上边都在 `x = 262` 处起弯。动态内缩前请用 [`getSmoothInsetLimit`](docs/api.md#insets) 检查可用范围。
+
+## 曲线与拟合
+
+同样的圆角半径可以对应不同的转角。Continuous Corners 用曲率随弧长的变化描述直边如何接入圆弧，再用三次 Bézier 曲线拟合。默认方案在圆弧两侧各用四段三次曲线，接点处匹配位置、切向和曲率（G²）。
+
+**为什么还要检查段内的曲率？** 在 [20° 接入角的对照试验](docs/join-analysis.md)中，两种拟合都满足 G²，但等弧长分段的曲率在 6.826 px 处达到局部峰值，到 6.948 px 的接点时回落了 **2.18%**。优化拟合将接点移至 5.975 px，重新求解控制柄，四段缓入曲线的曲率全程单调不减。
+
+[![相同段数下的两种拟合，右图放大了第一处接点附近的曲率回落。](docs/continuous-corners.svg)](docs/join-analysis.md)
+
+在[画布](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner)中选择「常用组合 → 20° 首接点」，切换「优化拟合」即可复现。也可以运行 `node scripts/measure-join.mjs 20 54`。默认的 27° 保留原始控制点，两种设置得到相同的路径。
+
+[几何规范](rules/shape-and-corners.md) · [超椭圆与分段](docs/api.md#laws-and-fitting) · [胶囊端帽](docs/api.md#capsules) · [等距内缩](docs/api.md#insets) · [误差测试](tests/corner-fit.mjs)
+
+## 设计规范与样板
+
+「城市树荫调查」用同一组示例数据展示四种版式。可以直接查看[交互页面](https://acrlw.github.io/continuity-design-system/examples/interface.html)、[网页与印刷文章](https://acrlw.github.io/continuity-design-system/examples/article.html)、[图文海报](https://acrlw.github.io/continuity-design-system/examples/post.svg)和 [15 秒视频分镜](https://acrlw.github.io/continuity-design-system/examples/storyboard.html)。
+
+| 资料 | 内容 |
 | --- | --- |
-| 曲线与拟合 | [接入角、段数与超椭圆](rules/shape-and-corners.md) · [几何参数](tokens/smooth-corners.json) · [类型声明](src/smooth-corner.d.ts) |
-| 界面与交互 | [版面层次](rules/visual-principles.md) · [动效](rules/motion-and-layers.md) · [输入校验](rules/microcopy-and-recovery.md) · [动态控件示例](examples/interface.html) |
-| 视觉与出版 | [配色](tokens/themes) · [排版](rules/typography.md) · [图表与公式](rules/dataviz-math.md) · [印刷](rules/pdf-print.md) · [跨媒介样板](rules/cross-media.md) |
-| 参数交换 | [默认规格](spec.json) · [第 18 节设置导出](specimen.html#sec-export) · [Agent 使用说明](SKILL.md) |
+| 视觉语言 | [八套主题](tokens/themes) · [排版](rules/typography.md) · [图标](rules/iconography.md) · [图表与公式](rules/dataviz-math.md) |
+| 交互规范 | [控件与工作台](rules/components.md) · [键盘与焦点](rules/accessibility-and-focus.md) · [动效](rules/motion-and-layers.md) · [错误恢复](rules/microcopy-and-recovery.md) |
+| 出版与内容 | [A4 预览](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) · [印刷规范](rules/pdf-print.md) · [跨媒介编排](rules/cross-media.md) · [模板](templates) |
+| 工程与 Agent | [默认规格](spec.json) · [设计令牌](tokens/design-tokens.dtcg.json) · [类型声明](src/smooth-corner.d.ts) · [Agent 使用说明](SKILL.md) |
 
-[中英文几何演示](playground.html)使用 ES 模块。在根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1` 后访问 [本地演示](http://127.0.0.1:8000/playground.html)。演示提供九种曲线，完整设计系统保存在 19 节交互样本中。
+## 开发与验证
 
-## 验证
-
-`npm test` 核对控制点、SVG 路径、图版和离线版本。`npm run test:dense` 加密扫描接入角与超椭圆指数。两项检查仅需 Node.js 22.12 或更高版本。浏览器测试、文档构建和贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+使用 Node.js 22.12 或更高版本运行 `npm test`。如需以更小的步长检查接入角与超椭圆指数，运行 `npm run test:dense`。浏览器测试、手册构建和贡献流程见[贡献指南](CONTRIBUTING.md)。
 
 [MIT License](LICENSE)

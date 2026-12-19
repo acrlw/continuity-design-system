@@ -36,6 +36,9 @@ button { gap: 6px; justify-content: center; --corner: 9; font-weight: 550 }
 button svg { width: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
 #language { position: relative; padding: 7px 12px; --line: #cdd8dc }
 #language:hover, #copy:hover { background: #e8eeef }
+#language:disabled { cursor: wait; opacity: .5 }
+#startup { position: absolute; inset-inline: 5%; margin-top: 112px; text-align: center; color: var(--sub); z-index: 2 }
+#startup a { text-decoration: underline }
 #offline { padding: 14px; background: #ffefd7; overflow-wrap: anywhere }
 #offline a { text-decoration: underline; text-underline-offset: 3px }
 #offline:not([hidden]) ~ :is(main,details) { display: none }

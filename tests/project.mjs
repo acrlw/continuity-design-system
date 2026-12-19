@@ -122,6 +122,13 @@ for (const link of ['./playground.html', './docs/handbook.pdf', './SKILL.md', '.
   assert.ok(specimen.links.includes(link), 'Missing specimen entry ' + link);
 }
 
+const pages = 'https://acrlw.github.io/continuity-design-system/';
+for (const file of ['README.md', 'README.en.md']) {
+  const links = docs.get(file).links;
+  for (const address of ['specimen.html', 'specimen.html?settings=corners#sec-ui', 'specimen.html#sec-corner']) {
+    assert.ok(links.includes(pages + address), 'Missing live specimen link in ' + file + ' → ' + address);
+  }
+}
 const problems = new Set();
 function check(source, link) {
   if (!link || /[{}$]/.test(link)) return;
@@ -129,6 +136,8 @@ function check(source, link) {
     problems.add(source + ' contains a machine-local link');
     return;
   }
+  // Validate links to our own Pages site against the tracked documents and their anchors.
+  if (link.startsWith(pages)) return check('index.html', link.slice(pages.length) || 'index.html');
   // External URLs, host routes and GitHub repository navigation are outside the source tree.
   if (/^(?:[a-z][\w+.-]*:|\/)/i.test(link)) return;
   if (/^(?:\.\.\/)+(?:issues|pulls|releases|actions|discussions|wiki|archive|tree|blob|raw)(?:[/?#]|$)/i.test(link)) return;
