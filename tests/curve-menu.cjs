@@ -1,0 +1,127 @@
+// Exercise the published file offline, including any locally registered profiles.
+const assert = require('node:assert/strict');
+const { join } = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+async function check(page) {
+  const { SMOOTH_LAWS, buildSmoothRectPath } = await import('../src/smooth-corner.js');
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(6000);
+  await page.route(/^https?:/, route => route.abort());
+  // The copy button must work without touching the developer's clipboard.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { async writeText(text) { window.copiedShape = JSON.parse(text); } }
+  }));
+  await page.goto(pathToFileURL(join(__dirname, '../specimen.html')).href + '#sec-corner');
+  await page.waitForSelector('html[data-page-ready]');
+  const { ids, modes } = await page.evaluate(() => ({
+    ids: Object.keys(SMOOTH_LAWS), modes: CORNER_MODES.map(({ value, label }) => ({ value, label }))
+  }));
+  assert.deepEqual(ids.sort(), Object.keys(SMOOTH_LAWS).sort(), '页面与几何模块注册表不同');
+  assert.deepEqual(modes.map(m => m.value).sort(), ids, '菜单有重复或遗漏的曲线');
+  assert.equal(await page.locator('#open-corners').textContent(), '全局圆角 · ' + ids.length + ' 种');
+  const click = selector => page.locator(selector).click();
+  async function choose(menu, law) {
+    await click('#' + menu + '-host button');
+    const rows = page.locator('#ds-select-scroll [role="option"]');
+    assert.deepEqual(await rows.allTextContents(), modes.map(m => m.label), menu);
+    const index = modes.findIndex(m => m.value === law);
+    assert.ok(index >= 0, law);
+    await rows.nth(index).click();
+    assert.equal(await page.evaluate(id => SELECT_INSTANCES.get(id).getValue(), menu), law);
+  }
+  async function settings() {
+    await click('#btn-toggle-settings');
+    await click('[data-set-goto="corners"]');
+  }
+  const current = () => page.evaluate(() => [scState.law, pageCornerCfg.law]);
+  await click('#sc-fit-toggle');
+  await choose('sc-law', 'poly-g3');
+  assert.deepEqual(await current(), ['poly-g3', 'exp-default']);
+  await settings();
+  await choose('set-corner', 'exp-soft');
+  assert.deepEqual(await current(), ['exp-soft', 'exp-soft']);
+
+  async function drag(prefix, curve) {
+    const values = { ...curve.defaults };
+    assert.equal(await page.locator('input[id^="' + prefix + '-param-"]:visible').count(),
+      Object.keys(curve.parameters).length, curve.id);
+    for (const [name, { min, max, step }] of Object.entries(curve.parameters)) {
+      const id = '#' + prefix + '-param-' + name;
+      const slider = page.locator(id);
+      assert.ok(await page.locator(id + '-row').isVisible(), id);
+      assert.deepEqual(await slider.evaluate(s => [+s.min, +s.max, +s.step, s.valueAsNumber]),
+        [min, max, step, values[name]], id);
+      await slider.evaluate(s => s.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const box = await slider.boundingBox();
+      const y = box.y + box.height / 2;
+      const toLeft = values[name] === max;
+      await page.mouse.move(box.x + box.width / 2, y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + (toLeft ? 1 : box.width - 1), y, { steps: 4 });
+      values[name] = toLeft ? min : max;
+      // 参数要在拖动中生效，不能等到松手才刷新。
+      const actual = await page.evaluate(local => (local ? scState : pageCornerCfg).params, prefix === 'sc');
+      await page.mouse.up();
+      assert.deepEqual(actual, values, id);
+    }
+    return values;
+  }
+
+  const custom = ids.filter(id => SMOOTH_LAWS[id].custom);
+  for (const law of custom) {
+    const curve = SMOOTH_LAWS[law];
+    assert.equal(modes.find(m => m.value === law).label, curve.label);
+    await choose('set-corner', law);
+    assert.equal(await page.locator('#set-calpha-row').isVisible(), curve.kind === 'ramp');
+    const values = await drag('set', curve);
+    assert.deepEqual(await page.evaluate(() => scState.params), values);
+    await click('#btn-close-settings');
+    await choose('sc-law', 'exp-default');
+    assert.deepEqual(await current(), ['exp-default', law]);
+    await settings();
+    await click('#btn-set-sync-lab');
+    assert.deepEqual(await current(), [law, law]);
+    assert.deepEqual(await page.evaluate(() => scState.params), values);
+
+    await click('#btn-set-reset-corners');
+    await click('#btn-close-settings');
+    await choose('sc-law', law);
+    assert.equal(await page.locator('#sc-a-row').isVisible(), curve.kind === 'ramp');
+    const params = await drag('sc', curve);
+    assert.deepEqual(await current(), [law, 'exp-default']);
+    await click('#btn-copy-sc-json');
+    const shape = await page.evaluate(() => window.copiedShape);
+    assert.equal(shape.law, law);
+    assert.deepEqual(shape.params, params);
+    assert.equal(await page.evaluate(() => scCurrentOutline().path),
+      buildSmoothRectPath(shape.width, shape.height, shape), law);
+    await click('#btn-apply-sc-global');
+    const exported = await page.evaluate(() => ({
+      shape: exportState().shape, svg: buildExportPayload('svg').code
+    }));
+    assert.equal(exported.shape.law, law);
+    assert.deepEqual(exported.shape.params, params);
+    assert.ok(exported.svg.includes('d="' + buildSmoothRectPath(240, 140, exported.shape) + '"'), law);
+    await settings();
+    for (const [name, value] of Object.entries(params)) {
+      assert.equal(Number(await page.locator('#set-param-' + name).inputValue()), value);
+    }
+    await click('#btn-set-reset-corners');
+    assert.equal(await page.locator('input[id^="set-param-"]:visible, input[id^="sc-param-"]:visible').count(), 0);
+    assert.equal(await page.evaluate(() => exportState().shape.params), undefined);
+  }
+  assert.deepEqual(errors, []);
+  console.log('圆角菜单通过，注册 ' + ids.length + ' 条曲线，校验 ' + custom.length + ' 条自定义曲线。');
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+  try {
+    await check(await browser.newPage({ viewport: { width: 1440, height: 1024 }, reducedMotion: 'reduce' }));
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

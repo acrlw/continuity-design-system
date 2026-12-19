@@ -80,9 +80,10 @@ async function checkPagesEntry(page) {
   const options = page.locator('#ds-select-portal [role=option]');
   const targets = ['.tab-example', '#surface-tabs [aria-selected=true]'];
   const variants = targets.map(() => ({paths:new Set(), paints:new Set()}));
-  const { menuLaws, definitions } = await page.evaluate(() => ({
+  const { menuLaws, definitions, builtin } = await page.evaluate(() => ({
     menuLaws: CORNER_MODES.map(mode => mode.value),
-    definitions: Object.keys(SMOOTH_LAWS)
+    definitions: Object.keys(SMOOTH_LAWS),
+    builtin: Object.keys(SMOOTH_LAWS).filter(id => !SMOOTH_LAWS[id].custom)
   }));
   assert.deepEqual([...menuLaws].sort(), definitions.sort(), 'Every registered curve must appear once');
   for (let i = 0; i < menuLaws.length; i++) {
@@ -102,13 +103,15 @@ async function checkPagesEntry(page) {
     shapes.forEach(([path,paint], j) => {
       assert.match(path, /^M/);
       assert.match(paint, /^(path|url)\(/);
+      // A new formula may intentionally match a built-in at its default parameter.
+      if (!builtin.includes(menuLaws[i])) return;
       variants[j].paths.add(path);
       variants[j].paints.add(paint);
     });
   }
   variants.forEach(({paths,paints}, j) => {
-    assert.equal(paths.size, menuLaws.length, targets[j] + ' geometry');
-    assert.equal(paints.size, menuLaws.length, targets[j] + ' rendered contours');
+    assert.equal(paths.size, builtin.length, targets[j] + ' geometry');
+    assert.equal(paints.size, builtin.length, targets[j] + ' rendered contours');
   });
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#settings-popover').getAttribute('data-view'), 'root');

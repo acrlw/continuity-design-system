@@ -22,6 +22,62 @@ const SMOOTH_LAWS = {
   'circle':      { label:'G¹ 传统 1/4 圆弧（对照）',    kind:'circle', F: () => 1 },
   'micro':       { label:'纸感微圆角（5px）',           kind:'micro', F: () => 1 }
 };
+// BEGIN generated profiles
+const registeredCurves = [];
+// END generated profiles
+
+// A curve definition is immutable. Two canvases can use the same id with different controls.
+const normalizedKeys = new WeakMap();
+function curveParams(id, values) {
+  const law = SMOOTH_LAWS[id];
+  if (!law?.custom) return undefined;
+  const params = {};
+  for (const [name, field] of Object.entries(law.parameters)) {
+    const { min, max, step } = field;
+    const raw = values?.[name] ?? field.default;
+    if (!Number.isFinite(raw)) throw new RangeError('Expected a finite curve parameter: ' + name);
+    const tick = Math.round((Math.max(min, Math.min(max, raw)) - min) / step);
+    params[name] = Math.min(max, Math.max(min, +(min + tick * step).toPrecision(14)));
+  }
+  return Object.freeze(params);
+}
+
+for (const { id, label, kind, parameters, F } of registeredCurves) {
+  if (id in SMOOTH_LAWS) throw new Error('Duplicate curve id: ' + id);
+  for (const field of Object.values(parameters)) Object.freeze(field);
+  const law = { id, label, kind, parameters: Object.freeze(parameters), custom: true, evaluate: F };
+  SMOOTH_LAWS[id] = law;
+  law.defaults = curveParams(id);
+  law.F = u => F(u, law.defaults);
+}
+
+// Keep variant keys out of exports. Reconstruct evicted variants from ordered values without changing the registry.
+const curveVariants = new Map();
+function curveKey({ law, params }) {
+  if (!params || !SMOOTH_LAWS[law]?.custom) return law;
+  const def = SMOOTH_LAWS[law];
+  const cached = normalizedKeys.get(params);
+  if (cached?.id === law) return cached.key;
+  const normalized = curveParams(law, params);
+  const names = Object.keys(def.parameters);
+  const key = names.every(k => normalized[k] === def.defaults[k]) ? law
+    : law + '~' + names.map(k => normalized[k]).join(',');
+  if (Object.isFrozen(params) && typeof params === 'object') normalizedKeys.set(params, { id: law, key });
+  return key;
+}
+function resolveSmoothLaw(key) {
+  if (Object.hasOwn(SMOOTH_LAWS, key)) return SMOOTH_LAWS[key];
+  if (curveVariants.has(key)) return curveVariants.get(key);
+  if (typeof key !== 'string' || !key.includes('~')) return undefined;
+  const [id, encoded] = key.split('~'), def = SMOOTH_LAWS[id];
+  if (!def?.custom) return undefined;
+  const values = encoded.split(',').map(Number);
+  const params = curveParams(id, Object.fromEntries(Object.keys(def.parameters).map((k, i) => [k, values[i]])));
+  const bound = Object.freeze({ ...def, F: u => def.evaluate(u, params) });
+  if (curveVariants.size >= 256) curveVariants.delete(curveVariants.keys().next().value);
+  curveVariants.set(key, bound);
+  return bound;
+}
 for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
 Object.freeze(SMOOTH_LAWS);
 
@@ -1586,7 +1642,7 @@ function optimizedRamp(pts, n, lawKey, alpha) {
   const fractions=n===16 ? (steep?[.34375,.5,.625]:[edge,.5,1-edge])
     : n===8 ? [steep ? .4375 : .5] : [];
   const last=pts[pts.length-1];
-  const cuts=fractions.map(u=>({...sourceAtArc(pts,u*last.s),k:SMOOTH_LAWS[lawKey].F(u)}));
+  const cuts=fractions.map(u=>({...sourceAtArc(pts,u*last.s),k:resolveSmoothLaw(lawKey).F(u)}));
   cuts.unshift(pts[0]);
   cuts.push(last);
   const curves=groups.flatMap((rows,i)=>
@@ -1646,8 +1702,7 @@ function fitWholePeak(n){
 }
 
 // 端帽每个象限各有一个峰。围绕对角线精确镜像，避免在峰两侧独立拟合。
-function wholeQuadrant(n,D) {
-  const half=fitWholePeak(n/2);
+function wholeQuadrant(n,D,half=fitWholePeak(n/2)) {
   const xy=p=>({x:p.x/D,y:p.y/D});
   const flip=p=>({x:1-p.y/D,y:1-p.x/D});
   const first=half.map(c=>({p0:xy(c.p0),p1:xy(c.p1),p2:xy(c.p2),p3:xy(c.p3)}));
@@ -2008,6 +2063,22 @@ function pureSplitCubic(c, n) {
   });
 }
 
+function appendShoulderArc(out,rad,end,steps) {
+  const beta=Math.max(0,end.th-rad);
+  const delta=beta/steps, s=Math.sin(delta), v=2*Math.sin(delta/2)**2;
+  // 单位圆上每段的两条控制边等长，解 1.5h² + h sinδ = 1−cosδ，使两端曲率为 1。
+  const h=2*v/(s+Math.sqrt(s*s+6*v));
+  let a=out.at(-1).p3;
+  for(let i=1;i<=steps;i++){
+    const th=rad+i*delta;
+    const b=i===steps ? {x:end.x,y:end.y} : {
+      x:end.x+Math.sin(th)-Math.sin(end.th), y:end.y+Math.cos(end.th)-Math.cos(th)};
+    out.push({p0:a, p1:{x:a.x+h*Math.cos(th-delta),y:a.y+h*Math.sin(th-delta)},
+      p2:{x:b.x-h*Math.cos(th),y:b.y-h*Math.sin(th)},p3:b});
+    a=b;
+  }
+}
+
 function fitPureShoulder(pts, n, lawKey, alpha, entry) {
   const end=pts[pts.length-1], rad=alpha*Math.PI/180;
   const beta=Math.max(0,end.th-rad), table=PURE_DOUBLE[lawKey];
@@ -2020,24 +2091,13 @@ function fitPureShoulder(pts, n, lawKey, alpha, entry) {
   }else{
     const count=table ? (n===4 ? 3 : n/2) : 1;
     out=entry(count).slice();
-    const steps=n-count, delta=beta/steps, s=Math.sin(delta), v=2*Math.sin(delta/2)**2;
-    // 单位圆上每段的两条控制边等长，解 1.5h² + h sinδ = 1−cosδ，使两端曲率为 1。
-    const h=2*v/(s+Math.sqrt(s*s+6*v));
-    let a=out[count-1].p3;
-    for(let i=1;i<=steps;i++){
-      const th=rad+i*delta;
-      const b=i===steps ? {x:end.x,y:end.y} : {
-        x:end.x+Math.sin(th)-Math.sin(end.th), y:end.y+Math.cos(end.th)-Math.cos(th)};
-      out.push({p0:a, p1:{x:a.x+h*Math.cos(th-delta),y:a.y+h*Math.sin(th-delta)},
-        p2:{x:b.x-h*Math.cos(th),y:b.y-h*Math.sin(th)},p3:b});
-      a=b;
-    }
+    appendShoulderArc(out,rad,end,n-count);
   }
   return out.map(withEndpointData);
 }
 
 function fitCompleteShoulder(pts,n,lawKey,alpha,optimize,ramp,single) {
-  if(!optimize || ![2,4,8,16].includes(n) || !SMOOTH_LAWS[lawKey] || (n===2 && pts.at(-1).th>Math.PI/4+1e-9)){
+  if(!optimize || ![2,4,8,16].includes(n) || !resolveSmoothLaw(lawKey) || (n===2 && pts.at(-1).th>Math.PI/4+1e-9)){
     return fitRampSegsUnitR(pts,n);
   }
   const entry=count=>single ? [{
@@ -2045,6 +2105,120 @@ function fitCompleteShoulder(pts,n,lawKey,alpha,optimize,ramp,single) {
     p2:{x:single.D1-single.P2.x,y:0}, p3:{x:single.X1,y:single.Y1}
   }] : fitRampSegsUnitR(ramp,count,lawKey,alpha);
   return fitPureShoulder(pts,n,lawKey,alpha,entry);
+}
+
+// 在端点切向基底下，三条控制边的系数是 (l,0)、(a,b)、(0,r)。
+// 令 v=B′/3、C=det(v,v′)/sin(转角)、V=v·v。检验 (2C′V−3CV′)/4
+// 的 Bernstein 系数全正，无需逐点采样即可判定整段曲率递增。
+function risingHandles(l, r, a, b, cos) {
+  const c0=2*l*b, c1=l*r, c2=2*a*r, d=c1-c0, e=c2-c1;
+  const v0=l*l, v1=l*(a+b*cos), v2=(l*r*cos+2*(a*a+b*b+2*a*b*cos))/3;
+  const v3=r*(b+a*cos), v4=r*r;
+  const u0=v1-v0, u1=v2-v1, u2=v3-v2, u3=v4-v3;
+  const eps=1e-10*c1*(v0+v4);
+  return d*v0-3*c0*u0>eps && e*v4-3*c2*u3>eps &&
+    4*d*v1+e*v0-3*(3*c0*u1+2*c1*u0)>eps &&
+    d*v4+4*e*v3-3*(2*c1*u3+3*c2*u2)>eps &&
+    6*d*v2+4*e*v1-3*(3*c0*u2+6*c1*u1+c2*u0)>eps &&
+    4*d*v3+6*e*v2-3*(c0*u3+6*c1*u2+3*c2*u1)>eps;
+}
+
+// 同时按弧长和转角分段。长直段少分配控制点，转角集中的部分保留足够分辨率。
+function fitProfile(points, n, end=points.at(-1)) {
+  const cuts=[points[0]];
+  const weight=p=>.43*p.s/end.s+.57*p.th/end.th;
+  let j=0;
+  for(let i=1;i<n;i++){
+    const goal=i/n;
+    while(j<points.length-2 && weight(points[j+1])<goal)j++;
+    const a=points[j], b=points[j+1], t=(goal-weight(a))/(weight(b)-weight(a));
+    cuts.push(sourceAtArc(points,a.s+Math.min(1,t)*(b.s-a.s)));
+  }
+  cuts.push(end);
+  for(let i=n-1;i>=1;i--){
+    const next=cuts[i+1], p=cuts[i];
+    // 零曲率平台用极微弱的线性曲率和对应的二次转角避免奇异。
+    // 三次曲线无法精确表示圆弧，在非零平台上按转角四次方预留曲率增量。
+    const u=p.s/end.s, flat=1e-9;
+    const th=Math.min(next.th-1e-14,Math.max(p.th,end.th*flat*u*u));
+    const k=Math.max(p.k,2*end.th*flat*u/end.s);
+    const floor=Math.max(1e-8,.12*(next.th-th)**4);
+    cuts[i]={...p,th,k:Math.min(k,next.k*(1-floor))};
+  }
+  const curves=[];
+  let p0={x:0,y:0};
+  for(let i=0;i<n;i++){
+    const A=cuts[i], B=cuts[i+1], turn=B.th-A.th;
+    const s=Math.sin(turn), cos=Math.cos(turn), f=1.5*B.k/s, g=1.5*A.k/s;
+    const ax=Math.cos(A.th), ay=Math.sin(A.th), bx=Math.cos(B.th), by=Math.sin(B.th);
+    const chord=((B.x-A.x)*(ax+bx)+(B.y-A.y)*(ay+by))/(1+cos);
+    const [l,r]=solveG2HandlesXY(A,B);
+    let L=l,R=r;
+    if(Math.abs(l+r+f*r*r+g*l*l-chord)>1e-9 || !risingHandles(l,r,f*r*r,g*l*l,cos)){
+      // 首先固定弦长在角平分线上的投影，令两条控制边的长度比逐渐趋向 1。
+      // 无可行解时，从平均曲率对应的等长控制边向原解插值。
+      const v=2*Math.sin(turn/2)**2;
+      const h=4*v/(s+Math.sqrt(s*s+6*v))/(A.k+B.k);
+      L=R=h;
+      for(let pass=0;pass<2;pass++){
+        let lo=0,hi=1;
+        for(let k=0;k<12;k++){
+          const t=(lo+hi)/2, z=t*(l-r)/(l+r);
+          const H=chord/(1+Math.sqrt(1+(g*(1+z)**2+f*(1-z)**2)*chord));
+          const x=pass ? h+t*(l-h) : H*(1+z);
+          const y=pass ? h+t*(r-h) : H*(1-z);
+          if(risingHandles(x,y,f*y*y,g*x*x,cos)){L=x;R=y;lo=t;}else hi=t;
+        }
+        if(lo>0)break;
+      }
+    }
+    // 首尾切向和控制边长度给定后，用两端曲率直接解出中间控制边。
+    const a=f*R*R, b=g*L*L;
+    const p1={x:p0.x+L*ax,y:p0.y+L*ay};
+    const p2={x:p1.x+a*ax+b*bx,y:p1.y+a*ay+b*by};
+    const p3={x:p2.x+R*bx,y:p2.y+R*by};
+    curves.push({p0,p1,p2,p3});
+    p0=p3;
+  }
+  return curves;
+}
+
+// 注册曲线不复用其他曲线的拟合表。施加单调约束后，接点位置可能稍有移动，
+// 按实际控制点反求半径与镜像轴，保证圆弧接入和首尾闭合。
+function fitRegisteredCorner(law, angle, segs, mode, capsule) {
+  const pure=mode==='pure', whole=law.kind==='whole';
+  const halfCount=capsule ? whole : pure;
+  const n=Math.max(1,Math.round(halfCount ? segs/2 : segs));
+  if(whole){
+    const curves=fitProfile(sampleWholeCorner(law).half,n);
+    const tip=curves.at(-1).p3, D=tip.x+tip.y;
+    return capsule
+      ? {kind:'whole',aRad:Math.PI/2,betaFull:0,X1:1,Y1:1,denom:1,spanPerR:1,cubics:wholeQuadrant(2*n,D,curves)}
+      : {kind:'whole',cubics:toRectCubics(curves,D),R:0,betaRad:0};
+  }
+  const {ramp,aRad}=sampleRamp(law,angle,256,capsule?88:45);
+  const target=capsule?Math.PI/2:Math.PI/4, beta=target-aRad;
+  const arcEnd=p=>({x:p.x+Math.sin(target)-Math.sin(aRad),y:p.y+Math.cos(aRad)-Math.cos(target),th:target});
+  let curves;
+  if(!pure){
+    curves=fitProfile(ramp,n);
+  }else if(n<=2 || beta<n*1e-4){
+    // 半角只有两段，或圆弧过短以致二阶差分损失精度时，把圆弧纳入单调拟合。
+    const last=ramp.at(-1);
+    curves=fitProfile(ramp,n,{...arcEnd(last),s:last.s+beta,k:1});
+  }else{
+    const count=n===4 ? 3 : Math.floor(n/2);
+    curves=fitProfile(ramp,count);
+    appendShoulderArc(curves,aRad,arcEnd(curves.at(-1).p3),n-count);
+  }
+  const {x:X1,y:Y1}=curves.at(-1).p3;
+  if(capsule){
+    const denom=pure?Y1:Y1+Math.cos(aRad), spanPerR=pure?X1:X1+1-Math.sin(aRad);
+    return {kind:pure?'pure':'smooth',aRad:pure?target:aRad,betaFull:pure?0:2*beta,
+      X1,Y1,denom,spanPerR,cubics:curves.map(withEndpointData)};
+  }
+  const D=X1+Y1+(pure?0:Math.cos(aRad)-Math.sin(aRad));
+  return {kind:pure?'pure':'4c1a4c',cubics:toRectCubics(curves,D),R:pure?0:1/D,betaRad:pure?0:2*beta};
 }
 
 function fitRampSegsUnitR(pts, nSegs, lawKey, alpha, optimize = true) {
@@ -2757,16 +2931,21 @@ function cacheSmoothCorner(key, res, alpha, monotone = false) {
   return res;
 }
 
-function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n) {
+function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(4, Math.min(45, alphaDeg));
   const key = `4c:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2)) {
     // 等轴 Lamé 曲线 n=2 的半径就是 d，不能套用与指数缓和等对角的换算半径。
     const Rc = law.kind === 'circle' ? getCircleEquivR(aClamped) : 1;
     const res = { kind: law.kind === 'squircle' ? 'circle' : law.kind, cubics: [], R: Rc, betaRad: Math.PI / 2, maxKPerD: 1 / Rc };
+    return cacheSmoothCorner(key, res, aClamped);
+  }
+  if (law.custom && optimize) {
+    const res = fitRegisteredCorner(law, aClamped, segsPerRamp, fitMode, false);
     return cacheSmoothCorner(key, res, aClamped);
   }
   if (law.kind === 'squircle') {
@@ -2849,14 +3028,19 @@ function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, f
 }
 
 // 胶囊端帽。先构造一个象限，另一个象限轴对称。
-function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n) {
+function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(0, Math.min(88, alphaDeg));
   const key = `cap:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2) || aClamped < .5) {
     const res = { kind: 'circle', aRad: 0, betaFull: Math.PI, X1: 0, Y1: 0, denom: 1, spanPerR: 1, cubics: [] };
+    cacheUnit(key, res); return res;
+  }
+  if (law.custom && optimize) {
+    const res = fitRegisteredCorner(law, aClamped, segsPerRamp, fitMode, true);
     cacheUnit(key, res); return res;
   }
   if (law.kind === 'squircle') {
@@ -2929,7 +3113,8 @@ function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp =
 }
 
 // 从实际写入路径的三次曲线和圆弧取样，用相同弧长读位置、切线与曲率。
-function getFittedCornerSamples(lawKey = 'exp-default', alpha = 27, samples = 80, segs = 4, fitMode = 'arc', optimize = true, n) {
+function getFittedCornerSamples(lawKey = 'exp-default', alpha = 27, samples = 80, segs = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const key = `fitted:${lawKey}:${alpha}:${samples}:${segs}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
@@ -3024,10 +3209,11 @@ function smoothRectExtent(w,h,d,strict=false) {
 
 // 短边固定后，先按指定的曲线计算两个端帽至少需要的长边。
 // minimumLength 始终对应原来请求的角形，Dcap、R、aEff 则对应实际采用的端帽。
-function resolveSmoothCapsule(w, h, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+function resolveSmoothCapsule(w, h, { law = 'exp-default', alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+  if (params) law = curveKey({law, params});
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H>0&&Number.isFinite(W)))throw new RangeError('宽和高应为正的有限数。');
-  const kind = SMOOTH_LAWS[law]?.kind;
+  const kind = resolveSmoothLaw(law)?.kind;
   const limit = kind==='cubic_g3'?60:88;
   const make = angle => {
     const u = getUnitCapsuleData(law,angle,segs,fitMode,optimize,n), R=H/(2*u.denom);
@@ -3090,10 +3276,11 @@ function buildSmoothCapsulePath(w, h, opts = {}) {
   return emitSmoothCapsule(w, h, cap.Dcap, cap.u.betaFull > 1e-10 ? cap.R : 0, smoothCapCubics(cap), precise);
 }
 
-function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 5 : 32, alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 5 : 32, alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+  if (params) law = curveKey({law, params});
   if(strict&&!(w>0&&h>0&&Number.isFinite(w+h)))throw new RangeError('宽和高应为正的有限数。');
   if (!(w > 0 && h > 0)) return '';
-  if(strict&& !['whole','squircle','micro'].includes(SMOOTH_LAWS[law]?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');
+  if(strict&& !['whole','squircle','micro'].includes(resolveSmoothLaw(law)?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');
   const D = smoothRectExtent(w,h,d,strict);
   const u = getUnit4C1A4C(law, alpha, segs, fitMode, optimize, n);
   if (!u.cubics.length || !D) return smoothRoundRect(w, h, D * u.R);
@@ -3104,7 +3291,7 @@ function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 
 
 // 保留原圆心的单段近似，单独供闭式构造演示使用。
 function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alpha = 27, fitMode = 'arc' } = {}) {
-  const model = SMOOTH_LAWS[law], wi = w - 2*T, hi = h - 2*T;
+  const model = resolveSmoothLaw(law), wi = w - 2*T, hi = h - 2*T;
   if (model?.kind !== 'cubic_g3' || fitMode !== 'arc' || !(wi > 0 && hi > 0)) return null;
   const cf = buildClosedFormOffsetCornerG3(smoothRectExtent(w,h,outerD), T, alpha, model.shiftK);
   if (!cf.valid || 2*cf.LIn > Math.min(wi,hi)) return null;
@@ -3125,7 +3312,7 @@ function getSmoothInsetLimit(w,h,options={}) {
     const peak=Math.max(0,...smoothCapCubics(cap).map(smoothPeakK));
     return Math.min(w/2,h/2,cap.u.betaFull>1e-10?cap.R:Infinity,1/peak);
   }
-  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n);
+  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n,options.params);
   return smoothRectExtent(w,h,d)/unit.maxKPerD;
 }
 
@@ -3204,7 +3391,8 @@ const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
 const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
 
 // w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
-function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true } = {}) {
+function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true } = {}) {
+  if (params) law = curveKey({law, params});
   if (!(w > 0 && h > 0)) return '';
   const opts = { law, alpha, segs, fitMode, optimize, n };
   if (!T || !(w + 2*T > 0 && h + 2*T > 0)) return buildSmoothCapsulePath(w, h, opts);
@@ -3217,7 +3405,8 @@ function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alp
 }
 
 // w、h 是外框尺寸。结果使用内框坐标，绘制时整体平移 (T,T)。
-function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha = 27, segs = 4, fitMode = 'arc', optimize = true, n) {
+function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha = 27, segs = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   const wi = w - 2*T, hi = h - 2*T;
   if (!(wi > 0 && hi > 0)) return '';
   const opts = { law: lawKey, alpha, segs, fitMode, optimize, n };
@@ -3233,13 +3422,14 @@ function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha
   return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
 }
 
-function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4) {
+function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4') n = squircleExponent(n);
   if (lawKey === 'micro' || (lawKey === 'squircle-4' && n === 2)) return 1;
   if (lawKey === 'circle') return 1 / getCircleEquivR(alphaDeg);
   const key = `kf:${lawKey}:${alphaDeg}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   let rho;
   if (law.kind === 'squircle') {
     rho = Math.SQRT2 * (1 - Math.pow(0.5, 1 / n));
@@ -3537,10 +3727,11 @@ function applySmoothVector(el,path,ring,className){
  * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。
  */
 function applyAnalyticSmoothMask(el, {
-  law='exp-default',d=law==='micro'?5:12,alpha=27,n,segs=4,fitMode='arc',optimize=true,capsule=false,
+  law='exp-default',d=law==='micro'?5:12,alpha=27,n,params,segs=4,fitMode='arc',optimize=true,capsule=false,
   strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true
 }={}) {
   if(!el || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
+  if(params)law=curveKey({law,params});
   el.classList.add('sc-active');
   // 移除原生圆角和边框，避免与同一处的内描边重复。
   el.style.borderRadius='0';
@@ -3640,6 +3831,7 @@ function bindSmoothGroup(group, init = {}) {
     if(!frame.visible||!w||!h)return;
     const capsule=group.classList.contains('ds-toolbar');
     let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,stroke='var(--border-hairline,currentColor)'}=options;
+    if(options.params)law=curveKey(options);
     let d=options.d??(law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n));
     if(capsule){
       // 单个圆形图标不能迫使整条工具栏退化成半圆。

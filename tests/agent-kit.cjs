@@ -43,7 +43,16 @@ async function capture() {
     ]);
     assert.equal(download.suggestedFilename(),'tokens.json');
     assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(),'utf8')),JSON.parse(snapshots.dtcg));
-    return snapshots;
+    const curves = await page.evaluate(() => Object.entries(SMOOTH_LAWS)
+      .filter(([, curve]) => curve.custom)
+      .map(([law, { label, kind, parameters }]) => {
+        const params = curveParams(law, Object.fromEntries(Object.entries(parameters).map(([k, p]) =>
+          [k, p.max === p.default ? p.min : p.max])));
+        setPageCorner({ law, params, smoothCapsule: true });
+        return { law, params, definition: { label, kind, parameters },
+          dtcg: buildExportPayload('dtcg').code, dtcg2025: buildExportPayload('dtcg2025').code };
+      }));
+    return { snapshots, curves };
   } finally {
     await browser.close();
   }
@@ -101,7 +110,25 @@ async function check(dir) {
     assert.ok(result.stderr.trim() && !result.stdout.trim(), args.join(' '));
   }
 
-  const snapshots = await capture();
+  const { snapshots, curves } = await capture();
+  assert.deepEqual(spec.customCurves, curves.length ?
+    Object.fromEntries(curves.map(c => [c.law, c.definition])) : undefined);
+  for (const { law, params, dtcg, dtcg2025 } of curves) {
+    for (const code of [dtcg, dtcg2025]) {
+      fs.writeFileSync(path.join(dir, 'curve.json'), code);
+      const { settings, geometry } = brief('ui', '--settings', 'curve.json');
+      assert.equal(settings.shape.cornerLaw, law);
+      assert.deepEqual(settings.shape.params, params);
+      for (const shape of [geometry.rect, geometry.capsule]) {
+        assert.equal(shape.law, law);
+        assert.deepEqual(shape.params, params);
+      }
+    }
+    const invalid = JSON.parse(dtcg);
+    delete invalid.shape.params;
+    fs.writeFileSync(path.join(dir, 'curve.json'), JSON.stringify(invalid));
+    assert.equal(run('ui', '--settings', 'curve.json').status, 1);
+  }
   // 先从页面的普通设置独立取值，再检查两种输入。不能只比较脚本两次输出是否一致。
   const dtcg = JSON.parse(snapshots.dtcg2025);
   assert.equal(dtcg.$extensions['design.continuity'].meta.theme, 'studio-dark');

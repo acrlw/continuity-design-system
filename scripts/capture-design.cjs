@@ -23,7 +23,12 @@ const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
         setTheme(id);
         themes[id]={name,mood,color:current().color};
       }
-      return {defaults,themes,fonts:FONT_OPTS,math:MATH_OPTS};
+      const customCurves={};
+      for (const [id,{custom,label,kind,parameters}] of Object.entries(SMOOTH_LAWS)) {
+        if (custom) customCurves[id]={label,kind,parameters};
+      }
+      return {defaults,themes,fonts:FONT_OPTS,math:MATH_OPTS,
+        ...(Object.keys(customCurves).length?{customCurves}:{})};
     });
     const {typography,print,spacing}=json('tokens/primitives.json');
     const {accessibility:a}=json('tokens/motion-and-layers.json');

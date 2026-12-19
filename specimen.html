@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Continuity Design System</title>
-<meta name="description" content="在标签页、按钮和面板上比较 14 种圆角轮廓，查看曲率、切换主题并导出 SVG 与设计变量。">
+<meta name="description" content="在标签页、按钮和面板上比较不同圆角轮廓，查看曲率、切换主题并导出 SVG 与设计变量。">
 <link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
 <style>
 /* ==========================================================================
@@ -4032,6 +4032,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-inspect {display:grid;grid-template-rows:minmax(154px,1fr) auto;align-items:stretch;}
 .sc-adjust {min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 0 14px;}
 .sc-adjust .slider-row { display:grid; grid-template-columns:58px minmax(40px,1fr) 60px; align-items:center;gap:10px;min-height:33px; }
+.sc-adjust .slider-row[data-curve-param] {grid-template-columns:minmax(58px,max-content) minmax(44px,1fr) minmax(60px,max-content);}
+.slider-row[data-curve-param] label {overflow-wrap:anywhere;max-width:10em;}
 .sc-adjust .slider-row label {font-size:13px;color:var(--ink-primary);cursor:pointer;}
 .sc-adjust .slider-row output {font-size:12.5px;color:var(--accent-fg,var(--accent));text-align:right;white-space:nowrap;}
 .sc-adjust .ds-range, #sc-float-pop .ds-range { height:30px; min-width:0; cursor:ew-resize; background-size:100% 3px;background-position:center;background-repeat:no-repeat; }
@@ -4448,7 +4450,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </button>
         </div>
         <nav class="hero-desc" aria-label="常用工具">
-          <a id="open-corners" href="?settings=corners#sec-ui" aria-haspopup="dialog" aria-controls="settings-popover">全局圆角 · 14 种</a>
+          <a id="open-corners" href="?settings=corners#sec-ui" aria-haspopup="dialog" aria-controls="settings-popover">全局圆角</a>
           <a href="#sec-corner">曲率与拟合</a>
           <a href="./playground.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
           <a href="#sec-pdf">设计手册</a>
@@ -7507,19 +7509,17 @@ function syncRangeVisual(input) {
       input.setAttribute('aria-valuetext',(val/100).toFixed(2)+' 倍'); break;
   }
 }
-function initAllRanges() {
-  $$('.ds-range').forEach(input=>{
-    if(useSmoothPath){
-      const slot=document.createElement('span');
-      slot.className='range-slot';
-      if(input.style.width){slot.style.width=input.style.width;input.style.removeProperty('width');}
-      input.before(slot);
-      slot.innerHTML='<span class="range-rail sc-surface" aria-hidden="true" data-sc-capsule="1"></span>';
-      slot.append(input);
-    }
-    syncRangeVisual(input);
-    input.addEventListener('input',()=>syncRangeVisual(input));
-  });
+function initRange(input) {
+  if(useSmoothPath){
+    const slot=document.createElement('span');
+    slot.className='range-slot';
+    if(input.style.width){slot.style.width=input.style.width;input.style.removeProperty('width');}
+    input.before(slot);
+    slot.innerHTML='<span class="range-rail sc-surface" aria-hidden="true" data-sc-capsule="1"></span>';
+    slot.append(input);
+  }
+  syncRangeVisual(input);
+  input.addEventListener('input',()=>syncRangeVisual(input));
 }
 
 /* ==========================================================================
@@ -7547,6 +7547,62 @@ const SMOOTH_LAWS = {
   'circle':      { label:'G¹ 传统 1/4 圆弧（对照）',    kind:'circle', F: () => 1 },
   'micro':       { label:'纸感微圆角（5px）',           kind:'micro', F: () => 1 }
 };
+// BEGIN generated profiles
+const registeredCurves = [];
+// END generated profiles
+
+// A curve definition is immutable. Two canvases can use the same id with different controls.
+const normalizedKeys = new WeakMap();
+function curveParams(id, values) {
+  const law = SMOOTH_LAWS[id];
+  if (!law?.custom) return undefined;
+  const params = {};
+  for (const [name, field] of Object.entries(law.parameters)) {
+    const { min, max, step } = field;
+    const raw = values?.[name] ?? field.default;
+    if (!Number.isFinite(raw)) throw new RangeError('Expected a finite curve parameter: ' + name);
+    const tick = Math.round((Math.max(min, Math.min(max, raw)) - min) / step);
+    params[name] = Math.min(max, Math.max(min, +(min + tick * step).toPrecision(14)));
+  }
+  return Object.freeze(params);
+}
+
+for (const { id, label, kind, parameters, F } of registeredCurves) {
+  if (id in SMOOTH_LAWS) throw new Error('Duplicate curve id: ' + id);
+  for (const field of Object.values(parameters)) Object.freeze(field);
+  const law = { id, label, kind, parameters: Object.freeze(parameters), custom: true, evaluate: F };
+  SMOOTH_LAWS[id] = law;
+  law.defaults = curveParams(id);
+  law.F = u => F(u, law.defaults);
+}
+
+// Keep variant keys out of exports. Reconstruct evicted variants from ordered values without changing the registry.
+const curveVariants = new Map();
+function curveKey({ law, params }) {
+  if (!params || !SMOOTH_LAWS[law]?.custom) return law;
+  const def = SMOOTH_LAWS[law];
+  const cached = normalizedKeys.get(params);
+  if (cached?.id === law) return cached.key;
+  const normalized = curveParams(law, params);
+  const names = Object.keys(def.parameters);
+  const key = names.every(k => normalized[k] === def.defaults[k]) ? law
+    : law + '~' + names.map(k => normalized[k]).join(',');
+  if (Object.isFrozen(params) && typeof params === 'object') normalizedKeys.set(params, { id: law, key });
+  return key;
+}
+function resolveSmoothLaw(key) {
+  if (Object.hasOwn(SMOOTH_LAWS, key)) return SMOOTH_LAWS[key];
+  if (curveVariants.has(key)) return curveVariants.get(key);
+  if (typeof key !== 'string' || !key.includes('~')) return undefined;
+  const [id, encoded] = key.split('~'), def = SMOOTH_LAWS[id];
+  if (!def?.custom) return undefined;
+  const values = encoded.split(',').map(Number);
+  const params = curveParams(id, Object.fromEntries(Object.keys(def.parameters).map((k, i) => [k, values[i]])));
+  const bound = Object.freeze({ ...def, F: u => def.evaluate(u, params) });
+  if (curveVariants.size >= 256) curveVariants.delete(curveVariants.keys().next().value);
+  curveVariants.set(key, bound);
+  return bound;
+}
 for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
 Object.freeze(SMOOTH_LAWS);
 
@@ -9111,7 +9167,7 @@ function optimizedRamp(pts, n, lawKey, alpha) {
   const fractions=n===16 ? (steep?[.34375,.5,.625]:[edge,.5,1-edge])
     : n===8 ? [steep ? .4375 : .5] : [];
   const last=pts[pts.length-1];
-  const cuts=fractions.map(u=>({...sourceAtArc(pts,u*last.s),k:SMOOTH_LAWS[lawKey].F(u)}));
+  const cuts=fractions.map(u=>({...sourceAtArc(pts,u*last.s),k:resolveSmoothLaw(lawKey).F(u)}));
   cuts.unshift(pts[0]);
   cuts.push(last);
   const curves=groups.flatMap((rows,i)=>
@@ -9171,8 +9227,7 @@ function fitWholePeak(n){
 }
 
 // 端帽每个象限各有一个峰。围绕对角线精确镜像，避免在峰两侧独立拟合。
-function wholeQuadrant(n,D) {
-  const half=fitWholePeak(n/2);
+function wholeQuadrant(n,D,half=fitWholePeak(n/2)) {
   const xy=p=>({x:p.x/D,y:p.y/D});
   const flip=p=>({x:1-p.y/D,y:1-p.x/D});
   const first=half.map(c=>({p0:xy(c.p0),p1:xy(c.p1),p2:xy(c.p2),p3:xy(c.p3)}));
@@ -9533,6 +9588,22 @@ function pureSplitCubic(c, n) {
   });
 }
 
+function appendShoulderArc(out,rad,end,steps) {
+  const beta=Math.max(0,end.th-rad);
+  const delta=beta/steps, s=Math.sin(delta), v=2*Math.sin(delta/2)**2;
+  // 单位圆上每段的两条控制边等长，解 1.5h² + h sinδ = 1−cosδ，使两端曲率为 1。
+  const h=2*v/(s+Math.sqrt(s*s+6*v));
+  let a=out.at(-1).p3;
+  for(let i=1;i<=steps;i++){
+    const th=rad+i*delta;
+    const b=i===steps ? {x:end.x,y:end.y} : {
+      x:end.x+Math.sin(th)-Math.sin(end.th), y:end.y+Math.cos(end.th)-Math.cos(th)};
+    out.push({p0:a, p1:{x:a.x+h*Math.cos(th-delta),y:a.y+h*Math.sin(th-delta)},
+      p2:{x:b.x-h*Math.cos(th),y:b.y-h*Math.sin(th)},p3:b});
+    a=b;
+  }
+}
+
 function fitPureShoulder(pts, n, lawKey, alpha, entry) {
   const end=pts[pts.length-1], rad=alpha*Math.PI/180;
   const beta=Math.max(0,end.th-rad), table=PURE_DOUBLE[lawKey];
@@ -9545,24 +9616,13 @@ function fitPureShoulder(pts, n, lawKey, alpha, entry) {
   }else{
     const count=table ? (n===4 ? 3 : n/2) : 1;
     out=entry(count).slice();
-    const steps=n-count, delta=beta/steps, s=Math.sin(delta), v=2*Math.sin(delta/2)**2;
-    // 单位圆上每段的两条控制边等长，解 1.5h² + h sinδ = 1−cosδ，使两端曲率为 1。
-    const h=2*v/(s+Math.sqrt(s*s+6*v));
-    let a=out[count-1].p3;
-    for(let i=1;i<=steps;i++){
-      const th=rad+i*delta;
-      const b=i===steps ? {x:end.x,y:end.y} : {
-        x:end.x+Math.sin(th)-Math.sin(end.th), y:end.y+Math.cos(end.th)-Math.cos(th)};
-      out.push({p0:a, p1:{x:a.x+h*Math.cos(th-delta),y:a.y+h*Math.sin(th-delta)},
-        p2:{x:b.x-h*Math.cos(th),y:b.y-h*Math.sin(th)},p3:b});
-      a=b;
-    }
+    appendShoulderArc(out,rad,end,n-count);
   }
   return out.map(withEndpointData);
 }
 
 function fitCompleteShoulder(pts,n,lawKey,alpha,optimize,ramp,single) {
-  if(!optimize || ![2,4,8,16].includes(n) || !SMOOTH_LAWS[lawKey] || (n===2 && pts.at(-1).th>Math.PI/4+1e-9)){
+  if(!optimize || ![2,4,8,16].includes(n) || !resolveSmoothLaw(lawKey) || (n===2 && pts.at(-1).th>Math.PI/4+1e-9)){
     return fitRampSegsUnitR(pts,n);
   }
   const entry=count=>single ? [{
@@ -9570,6 +9630,120 @@ function fitCompleteShoulder(pts,n,lawKey,alpha,optimize,ramp,single) {
     p2:{x:single.D1-single.P2.x,y:0}, p3:{x:single.X1,y:single.Y1}
   }] : fitRampSegsUnitR(ramp,count,lawKey,alpha);
   return fitPureShoulder(pts,n,lawKey,alpha,entry);
+}
+
+// 在端点切向基底下，三条控制边的系数是 (l,0)、(a,b)、(0,r)。
+// 令 v=B′/3、C=det(v,v′)/sin(转角)、V=v·v。检验 (2C′V−3CV′)/4
+// 的 Bernstein 系数全正，无需逐点采样即可判定整段曲率递增。
+function risingHandles(l, r, a, b, cos) {
+  const c0=2*l*b, c1=l*r, c2=2*a*r, d=c1-c0, e=c2-c1;
+  const v0=l*l, v1=l*(a+b*cos), v2=(l*r*cos+2*(a*a+b*b+2*a*b*cos))/3;
+  const v3=r*(b+a*cos), v4=r*r;
+  const u0=v1-v0, u1=v2-v1, u2=v3-v2, u3=v4-v3;
+  const eps=1e-10*c1*(v0+v4);
+  return d*v0-3*c0*u0>eps && e*v4-3*c2*u3>eps &&
+    4*d*v1+e*v0-3*(3*c0*u1+2*c1*u0)>eps &&
+    d*v4+4*e*v3-3*(2*c1*u3+3*c2*u2)>eps &&
+    6*d*v2+4*e*v1-3*(3*c0*u2+6*c1*u1+c2*u0)>eps &&
+    4*d*v3+6*e*v2-3*(c0*u3+6*c1*u2+3*c2*u1)>eps;
+}
+
+// 同时按弧长和转角分段。长直段少分配控制点，转角集中的部分保留足够分辨率。
+function fitProfile(points, n, end=points.at(-1)) {
+  const cuts=[points[0]];
+  const weight=p=>.43*p.s/end.s+.57*p.th/end.th;
+  let j=0;
+  for(let i=1;i<n;i++){
+    const goal=i/n;
+    while(j<points.length-2 && weight(points[j+1])<goal)j++;
+    const a=points[j], b=points[j+1], t=(goal-weight(a))/(weight(b)-weight(a));
+    cuts.push(sourceAtArc(points,a.s+Math.min(1,t)*(b.s-a.s)));
+  }
+  cuts.push(end);
+  for(let i=n-1;i>=1;i--){
+    const next=cuts[i+1], p=cuts[i];
+    // 零曲率平台用极微弱的线性曲率和对应的二次转角避免奇异。
+    // 三次曲线无法精确表示圆弧，在非零平台上按转角四次方预留曲率增量。
+    const u=p.s/end.s, flat=1e-9;
+    const th=Math.min(next.th-1e-14,Math.max(p.th,end.th*flat*u*u));
+    const k=Math.max(p.k,2*end.th*flat*u/end.s);
+    const floor=Math.max(1e-8,.12*(next.th-th)**4);
+    cuts[i]={...p,th,k:Math.min(k,next.k*(1-floor))};
+  }
+  const curves=[];
+  let p0={x:0,y:0};
+  for(let i=0;i<n;i++){
+    const A=cuts[i], B=cuts[i+1], turn=B.th-A.th;
+    const s=Math.sin(turn), cos=Math.cos(turn), f=1.5*B.k/s, g=1.5*A.k/s;
+    const ax=Math.cos(A.th), ay=Math.sin(A.th), bx=Math.cos(B.th), by=Math.sin(B.th);
+    const chord=((B.x-A.x)*(ax+bx)+(B.y-A.y)*(ay+by))/(1+cos);
+    const [l,r]=solveG2HandlesXY(A,B);
+    let L=l,R=r;
+    if(Math.abs(l+r+f*r*r+g*l*l-chord)>1e-9 || !risingHandles(l,r,f*r*r,g*l*l,cos)){
+      // 首先固定弦长在角平分线上的投影，令两条控制边的长度比逐渐趋向 1。
+      // 无可行解时，从平均曲率对应的等长控制边向原解插值。
+      const v=2*Math.sin(turn/2)**2;
+      const h=4*v/(s+Math.sqrt(s*s+6*v))/(A.k+B.k);
+      L=R=h;
+      for(let pass=0;pass<2;pass++){
+        let lo=0,hi=1;
+        for(let k=0;k<12;k++){
+          const t=(lo+hi)/2, z=t*(l-r)/(l+r);
+          const H=chord/(1+Math.sqrt(1+(g*(1+z)**2+f*(1-z)**2)*chord));
+          const x=pass ? h+t*(l-h) : H*(1+z);
+          const y=pass ? h+t*(r-h) : H*(1-z);
+          if(risingHandles(x,y,f*y*y,g*x*x,cos)){L=x;R=y;lo=t;}else hi=t;
+        }
+        if(lo>0)break;
+      }
+    }
+    // 首尾切向和控制边长度给定后，用两端曲率直接解出中间控制边。
+    const a=f*R*R, b=g*L*L;
+    const p1={x:p0.x+L*ax,y:p0.y+L*ay};
+    const p2={x:p1.x+a*ax+b*bx,y:p1.y+a*ay+b*by};
+    const p3={x:p2.x+R*bx,y:p2.y+R*by};
+    curves.push({p0,p1,p2,p3});
+    p0=p3;
+  }
+  return curves;
+}
+
+// 注册曲线不复用其他曲线的拟合表。施加单调约束后，接点位置可能稍有移动，
+// 按实际控制点反求半径与镜像轴，保证圆弧接入和首尾闭合。
+function fitRegisteredCorner(law, angle, segs, mode, capsule) {
+  const pure=mode==='pure', whole=law.kind==='whole';
+  const halfCount=capsule ? whole : pure;
+  const n=Math.max(1,Math.round(halfCount ? segs/2 : segs));
+  if(whole){
+    const curves=fitProfile(sampleWholeCorner(law).half,n);
+    const tip=curves.at(-1).p3, D=tip.x+tip.y;
+    return capsule
+      ? {kind:'whole',aRad:Math.PI/2,betaFull:0,X1:1,Y1:1,denom:1,spanPerR:1,cubics:wholeQuadrant(2*n,D,curves)}
+      : {kind:'whole',cubics:toRectCubics(curves,D),R:0,betaRad:0};
+  }
+  const {ramp,aRad}=sampleRamp(law,angle,256,capsule?88:45);
+  const target=capsule?Math.PI/2:Math.PI/4, beta=target-aRad;
+  const arcEnd=p=>({x:p.x+Math.sin(target)-Math.sin(aRad),y:p.y+Math.cos(aRad)-Math.cos(target),th:target});
+  let curves;
+  if(!pure){
+    curves=fitProfile(ramp,n);
+  }else if(n<=2 || beta<n*1e-4){
+    // 半角只有两段，或圆弧过短以致二阶差分损失精度时，把圆弧纳入单调拟合。
+    const last=ramp.at(-1);
+    curves=fitProfile(ramp,n,{...arcEnd(last),s:last.s+beta,k:1});
+  }else{
+    const count=n===4 ? 3 : Math.floor(n/2);
+    curves=fitProfile(ramp,count);
+    appendShoulderArc(curves,aRad,arcEnd(curves.at(-1).p3),n-count);
+  }
+  const {x:X1,y:Y1}=curves.at(-1).p3;
+  if(capsule){
+    const denom=pure?Y1:Y1+Math.cos(aRad), spanPerR=pure?X1:X1+1-Math.sin(aRad);
+    return {kind:pure?'pure':'smooth',aRad:pure?target:aRad,betaFull:pure?0:2*beta,
+      X1,Y1,denom,spanPerR,cubics:curves.map(withEndpointData)};
+  }
+  const D=X1+Y1+(pure?0:Math.cos(aRad)-Math.sin(aRad));
+  return {kind:pure?'pure':'4c1a4c',cubics:toRectCubics(curves,D),R:pure?0:1/D,betaRad:pure?0:2*beta};
 }
 
 function fitRampSegsUnitR(pts, nSegs, lawKey, alpha, optimize = true) {
@@ -10282,16 +10456,21 @@ function cacheSmoothCorner(key, res, alpha, monotone = false) {
   return res;
 }
 
-function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n) {
+function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(4, Math.min(45, alphaDeg));
   const key = `4c:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2)) {
     // 等轴 Lamé 曲线 n=2 的半径就是 d，不能套用与指数缓和等对角的换算半径。
     const Rc = law.kind === 'circle' ? getCircleEquivR(aClamped) : 1;
     const res = { kind: law.kind === 'squircle' ? 'circle' : law.kind, cubics: [], R: Rc, betaRad: Math.PI / 2, maxKPerD: 1 / Rc };
+    return cacheSmoothCorner(key, res, aClamped);
+  }
+  if (law.custom && optimize) {
+    const res = fitRegisteredCorner(law, aClamped, segsPerRamp, fitMode, false);
     return cacheSmoothCorner(key, res, aClamped);
   }
   if (law.kind === 'squircle') {
@@ -10374,14 +10553,19 @@ function getUnit4C1A4C(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, f
 }
 
 // 胶囊端帽。先构造一个象限，另一个象限轴对称。
-function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n) {
+function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(0, Math.min(88, alphaDeg));
   const key = `cap:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2) || aClamped < .5) {
     const res = { kind: 'circle', aRad: 0, betaFull: Math.PI, X1: 0, Y1: 0, denom: 1, spanPerR: 1, cubics: [] };
+    cacheUnit(key, res); return res;
+  }
+  if (law.custom && optimize) {
+    const res = fitRegisteredCorner(law, aClamped, segsPerRamp, fitMode, true);
     cacheUnit(key, res); return res;
   }
   if (law.kind === 'squircle') {
@@ -10454,7 +10638,8 @@ function getUnitCapsuleData(lawKey = 'exp-default', alphaDeg = 27, segsPerRamp =
 }
 
 // 从实际写入路径的三次曲线和圆弧取样，用相同弧长读位置、切线与曲率。
-function getFittedCornerSamples(lawKey = 'exp-default', alpha = 27, samples = 80, segs = 4, fitMode = 'arc', optimize = true, n) {
+function getFittedCornerSamples(lawKey = 'exp-default', alpha = 27, samples = 80, segs = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const key = `fitted:${lawKey}:${alpha}:${samples}:${segs}:${fitMode}:${optimize}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
@@ -10549,10 +10734,11 @@ function smoothRectExtent(w,h,d,strict=false) {
 
 // 短边固定后，先按指定的曲线计算两个端帽至少需要的长边。
 // minimumLength 始终对应原来请求的角形，Dcap、R、aEff 则对应实际采用的端帽。
-function resolveSmoothCapsule(w, h, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+function resolveSmoothCapsule(w, h, { law = 'exp-default', alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+  if (params) law = curveKey({law, params});
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H>0&&Number.isFinite(W)))throw new RangeError('宽和高应为正的有限数。');
-  const kind = SMOOTH_LAWS[law]?.kind;
+  const kind = resolveSmoothLaw(law)?.kind;
   const limit = kind==='cubic_g3'?60:88;
   const make = angle => {
     const u = getUnitCapsuleData(law,angle,segs,fitMode,optimize,n), R=H/(2*u.denom);
@@ -10615,10 +10801,11 @@ function buildSmoothCapsulePath(w, h, opts = {}) {
   return emitSmoothCapsule(w, h, cap.Dcap, cap.u.betaFull > 1e-10 ? cap.R : 0, smoothCapCubics(cap), precise);
 }
 
-function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 5 : 32, alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 5 : 32, alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true, strict = false } = {}) {
+  if (params) law = curveKey({law, params});
   if(strict&&!(w>0&&h>0&&Number.isFinite(w+h)))throw new RangeError('宽和高应为正的有限数。');
   if (!(w > 0 && h > 0)) return '';
-  if(strict&& !['whole','squircle','micro'].includes(SMOOTH_LAWS[law]?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');
+  if(strict&& !['whole','squircle','micro'].includes(resolveSmoothLaw(law)?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');
   const D = smoothRectExtent(w,h,d,strict);
   const u = getUnit4C1A4C(law, alpha, segs, fitMode, optimize, n);
   if (!u.cubics.length || !D) return smoothRoundRect(w, h, D * u.R);
@@ -10629,7 +10816,7 @@ function buildSmoothRectPath(w, h, { law = 'exp-default', d = law === 'micro' ? 
 
 // 保留原圆心的单段近似，单独供闭式构造演示使用。
 function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alpha = 27, fitMode = 'arc' } = {}) {
-  const model = SMOOTH_LAWS[law], wi = w - 2*T, hi = h - 2*T;
+  const model = resolveSmoothLaw(law), wi = w - 2*T, hi = h - 2*T;
   if (model?.kind !== 'cubic_g3' || fitMode !== 'arc' || !(wi > 0 && hi > 0)) return null;
   const cf = buildClosedFormOffsetCornerG3(smoothRectExtent(w,h,outerD), T, alpha, model.shiftK);
   if (!cf.valid || 2*cf.LIn > Math.min(wi,hi)) return null;
@@ -10650,7 +10837,7 @@ function getSmoothInsetLimit(w,h,options={}) {
     const peak=Math.max(0,...smoothCapCubics(cap).map(smoothPeakK));
     return Math.min(w/2,h/2,cap.u.betaFull>1e-10?cap.R:Infinity,1/peak);
   }
-  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n);
+  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n,options.params);
   return smoothRectExtent(w,h,d)/unit.maxKPerD;
 }
 
@@ -10729,7 +10916,8 @@ const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
 const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
 
 // w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
-function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true } = {}) {
+function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, params, segs = 4, fitMode = 'arc', optimize = true } = {}) {
+  if (params) law = curveKey({law, params});
   if (!(w > 0 && h > 0)) return '';
   const opts = { law, alpha, segs, fitMode, optimize, n };
   if (!T || !(w + 2*T > 0 && h + 2*T > 0)) return buildSmoothCapsulePath(w, h, opts);
@@ -10742,7 +10930,8 @@ function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alp
 }
 
 // w、h 是外框尺寸。结果使用内框坐标，绘制时整体平移 (T,T)。
-function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha = 27, segs = 4, fitMode = 'arc', optimize = true, n) {
+function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha = 27, segs = 4, fitMode = 'arc', optimize = true, n, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   const wi = w - 2*T, hi = h - 2*T;
   if (!(wi > 0 && hi > 0)) return '';
   const opts = { law: lawKey, alpha, segs, fitMode, optimize, n };
@@ -10758,13 +10947,14 @@ function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha
   return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
 }
 
-function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4) {
+function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4, params) {
+  if (params) lawKey = curveKey({ law: lawKey, params });
   if (lawKey === 'squircle-4') n = squircleExponent(n);
   if (lawKey === 'micro' || (lawKey === 'squircle-4' && n === 2)) return 1;
   if (lawKey === 'circle') return 1 / getCircleEquivR(alphaDeg);
   const key = `kf:${lawKey}:${alphaDeg}:${n}`;
   if (UNIT_CACHE.has(key)) return UNIT_CACHE.get(key);
-  const law = SMOOTH_LAWS[lawKey] || SMOOTH_LAWS['exp-default'];
+  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS['exp-default'];
   let rho;
   if (law.kind === 'squircle') {
     rho = Math.SQRT2 * (1 - Math.pow(0.5, 1 / n));
@@ -10833,7 +11023,7 @@ function isSmoothCapsuleEl(el, w = 0, h = 0) {
 
 function getEffectiveCornerOpts(alphaOverride = null) {
   return {
-    law: pageCornerCfg.law,
+    law: curveKey(pageCornerCfg),
     n: pageCornerCfg.law==='squircle-4'?pageCornerCfg.n:undefined,
     alpha: alphaOverride !== null ? alphaOverride : pageCornerCfg.alpha,
     segs: pageCornerCfg.segs,
@@ -10843,7 +11033,7 @@ function getEffectiveCornerOpts(alphaOverride = null) {
 }
 function inferSmoothD(el, w, h, alphaEff = pageCornerCfg.alpha) {
   if (pageCornerCfg.law !== 'micro' && isSmoothCapsuleEl(el,w,h))return Math.min(w,h)/2;
-  return rectExtentRule(el,w,h)(getLawKFactor(pageCornerCfg.law,alphaEff,pageCornerCfg.n));
+  return rectExtentRule(el,w,h)(getLawKFactor(curveKey(pageCornerCfg),alphaEff,pageCornerCfg.n));
 }
 // 控件种类、内边距和短边在一次角度拖动中不变。用当前曲线的比例和外框尺寸更新起弯距离。
 function rectExtentRule(el,w,h) {
@@ -11351,6 +11541,7 @@ function surfaceTask(el,layout){
   const outer=outerEl?._scGeometry;
   const mode=pageCornerCfg.nest;
   const opts=getEffectiveCornerOpts(cap?pageCornerCfg.capsuleAlpha:null);
+  el._scRequestedLaw=opts.law;
   el._scRequestedAlpha=opts.alpha;
   if(cap){
     if(!pageCornerCfg.smoothCapsule)opts.law='circle';
@@ -11664,7 +11855,7 @@ function stopCornerBatches(){
 }
 function cornerParameterChanged(el){
   const g=el._scGeometry;
-  return !g||(g.law==='squircle-4'&&g.n!==pageCornerCfg.n)||el._scRequestedAlpha!==(g.cap?pageCornerCfg.capsuleAlpha:pageCornerCfg.alpha);
+  return !g||el._scRequestedLaw!==curveKey(pageCornerCfg)||(g.law==='squircle-4'&&g.n!==pageCornerCfg.n)||el._scRequestedAlpha!==(g.cap?pageCornerCfg.capsuleAlpha:pageCornerCfg.alpha);
 }
 function liveSurfaceTask(el){
   const layout=surfaceLayouts.get(el);
@@ -11754,22 +11945,30 @@ const THEMES = [
   { id:'studio-dark',     name:'深空暗色', mood:'深底亮蓝', chips:['#161a22','#1e232e','#eff1f5','#3b9eff'] },
   { id:'vivid-bauhaus',   name:'克莱因锐白', mood:'亮白纯蓝', chips:['#f4f5f8','#ffffff','#11131a','#1d4ed8'] }
 ];
-const CORNER_MODES = [
-  { value:'exp-default', label:'G∞ 指数缓和（a = √3/2）' },
-  { value:'exp-soft',    label:'G∞ 指数缓和（a = 0.45，增长率双峰）' },
-  { value:'exp-steep',   label:'G∞ 指数缓和（a = 2）' },
-  { value:'bump',        label:'G∞ 整角单峰（无圆弧平台）' },
-  { value:'poly-g5',     label:'G⁵ 七次多项式平滑（order = 5）' },
-  { value:'poly-g4',     label:'G⁴ 五次多项式平滑（order = 4）' },
-  { value:'poly-g3',     label:'G³ 三次多项式平滑（order = 3）' },
-  { value:'poly-g2',     label:'G² 欧拉回旋曲线（Clothoid）' },
-  { value:'cubic-g3',    label:'直边 G²、圆弧端 G³（单段贝塞尔）' },
-  { value:'cubic-g3-k5', label:'两端 G²（圆心内移系数 1/5）' },
-  { value:'cubic-g2',    label:'两端 G²（固定圆心）' },
-  { value:'squircle-4',  label:'超椭圆 Squircle（Lamé）' },
-  { value:'circle',      label:'G¹ 传统 1/4 圆弧（标准 CSS 对照）' },
-  { value:'micro',       label:'纸感微圆角（5px，出版/报告）' }
-];
+// Display overrides for the original specimen. Membership and order come from geometry.
+const cornerMenuLabels = {
+  'exp-default':'G∞ 指数缓和（a = √3/2）',
+  'exp-soft':'G∞ 指数缓和（a = 0.45，增长率双峰）',
+  'exp-steep':'G∞ 指数缓和（a = 2）',
+  'bump':'G∞ 整角单峰（无圆弧平台）',
+  'poly-g5':'G⁵ 七次多项式平滑（order = 5）',
+  'poly-g4':'G⁴ 五次多项式平滑（order = 4）',
+  'poly-g3':'G³ 三次多项式平滑（order = 3）',
+  'poly-g2':'G² 欧拉回旋曲线（Clothoid）',
+  'cubic-g3':'直边 G²、圆弧端 G³（单段贝塞尔）',
+  'cubic-g3-k5':'两端 G²（圆心内移系数 1/5）',
+  'cubic-g2':'两端 G²（固定圆心）',
+  'squircle-4':'超椭圆 Squircle（Lamé）',
+  'circle':'G¹ 传统 1/4 圆弧（标准 CSS 对照）',
+  'micro':'纸感微圆角（5px，出版/报告）'
+};
+const CORNER_MODES = Object.entries(SMOOTH_LAWS).map(([value,def]) =>
+  ({value, label:cornerMenuLabels[value] ?? def.label}));
+$('#open-corners').textContent='全局圆角 · '+CORNER_MODES.length+' 种';
+function selectCornerLaw(law){
+  const single=['cubic_g2','cubic_g3'].includes(SMOOTH_LAWS[law].kind);
+  return single?{law,fitMode:'arc'}:{law};
+}
 const FONT_OPTS = [
   { value:'misans-fira',    label:'MiSans + Fira Sans（现代几何）' },
   { value:'ibm-plex',       label:'IBM Plex + 冬青黑体（工程）' },
@@ -11884,6 +12083,7 @@ function cssVar(name) { return getComputedStyle(document.documentElement).getPro
 // 实验室和全局设置可以在对比不同曲线，各自保留切入超椭圆之前的拟合方式。
 const previousCornerFit = new WeakMap();
 function applySurfaceSettings(cfg, patch) {
+  const lawChanged = 'law' in patch && patch.law !== cfg.law;
   const wasSquircle = cfg.law === 'squircle-4';
   const squircle = (patch.law ?? cfg.law) === 'squircle-4';
   if (squircle && !wasSquircle) {
@@ -11896,6 +12096,10 @@ function applySurfaceSettings(cfg, patch) {
   // 全局单独改段数时，实验室可能仍在看别的曲线。
   if (!squircle && patch.segs < 4) patch = {...patch, segs:cfg.segs};
   Object.assign(cfg, patch);
+  if (lawChanged || 'params' in patch) {
+    if (SMOOTH_LAWS[cfg.law].custom) cfg.params=curveParams(cfg.law,patch.params);
+    else delete cfg.params;
+  }
   if ('n' in patch) cfg.n=squircleExponent(cfg.n);
   if (squircle && cfg.segs < 4) {
     if (patch.fitMode === 'arc' && patch.segs == null) cfg.segs = 4;
@@ -11906,12 +12110,66 @@ function cornerCubicCount(unit) {
   return unit.quadrant?.length ?? unit.cubics.length * 2;
 }
 function surfaceTopology(cfg, capsule=false) {
-  const {law,alpha,segs,fitMode,optimize}=cfg;
+  const {alpha,segs,fitMode,optimize}=cfg, law=curveKey(cfg);
   if(law==='circle'||law==='micro'||(law==='squircle-4'&&cfg.n===2))return '1A';
   const unit=capsule?getUnitCapsuleData(law,alpha,segs,fitMode,optimize,cfg.n):getUnit4C1A4C(law,alpha,segs,fitMode,optimize,cfg.n);
   const n=unit.cubics.length;
   if((capsule?unit.betaFull:unit.betaRad)>1e-10)return `${n}C+1A+${n}C`;
   return `${capsule ? 2*n : cornerCubicCount(unit)}C`;
+}
+// Capture the two unwrapped layouts before ranges receive their display rails.
+const curveControls = ['set-cn-row','sc-n-row'].map(id=>{
+  const anchor=document.getElementById(id);
+  return {anchor,template:anchor.cloneNode(true),rows:[]};
+});
+function syncCurveParams(cfg,local){
+  const panel=curveControls[+local];
+  const {anchor,template,rows}=panel;
+  if(panel.law!==cfg.law){
+    for(const {row} of rows)row.remove();
+    rows.length=0;
+    panel.law=cfg.law;
+    const fields=SMOOTH_LAWS[cfg.law].parameters;
+    if(!fields)return;
+    let previous=anchor;
+    for(const [name,field] of Object.entries(fields)){
+      const row=template.cloneNode(true), label=row.querySelector('label');
+      const input=row.querySelector('input'), output=row.querySelector('output');
+      const id=(local?'sc-param-':'set-param-')+name;
+      row.id=id+'-row';
+      row.hidden=false;
+      row.dataset.curveParam=name;
+      label.htmlFor=id;
+      label.textContent=field.label;
+      output.id=id+'-val';
+      output.setAttribute('for',id);
+      Object.assign(input,{id,min:field.min,max:field.max,step:field.step,value:cfg.params[name],disabled:false});
+      previous.after(row);
+      previous=row;
+      initRange(input);
+      bindCornerRange(input);
+      input.addEventListener('input',()=>{
+        const params={...cfg.params,[name]:input.valueAsNumber};
+        if(!local)return setPageCorner({params},{scrub:true});
+        applySurfaceSettings(cfg,{params});
+        scPinnedId=null;
+        syncCurveParams(cfg,true);
+        queueScRender();
+      });
+      rows.push({row,name,input,output});
+    }
+    if(useSmoothPath)requestAnimationFrame(()=>{
+      for(const {row} of rows)updateSingleSmoothSurface(row.querySelector('.range-rail'));
+    });
+  }
+  for(const {name,input,output} of rows){
+    const value=cfg.params[name];
+    if(input.valueAsNumber!==value){
+      input.value=String(value);
+      syncRangeVisual(input);
+    }
+    if(output.textContent!==String(value))output.textContent=String(value);
+  }
 }
 function syncSquircleRange(cfg,local){
   const id=local?'sc-n':'set-cn', input=document.getElementById(id);
@@ -11993,7 +12251,7 @@ function syncSurfaceOptions(cfg,local){
 }
 function updateCornerSummary(scrub=false){
   const lawObj = SMOOTH_LAWS[pageCornerCfg.law] || SMOOTH_LAWS['exp-default'];
-  if(!scrub)syncSquircleRange(pageCornerCfg,false);
+  if(!scrub){syncSquircleRange(pageCornerCfg,false);syncCurveParams(pageCornerCfg,false);}
   const shortLaw = lawObj.kind==='squircle'?'超椭圆 n = '+pageCornerCfg.n:({'cubic-g3-k5':'两端 G² · k = 1/5','cubic-g2':'两端 G² · 固定圆心','exp-soft':'指数 · a = 0.45','exp-steep':'指数 · a = 2','exp-default':'指数 · a = √3/2'})[pageCornerCfg.law] || CORNER_MODES.find(x=>x.value===pageCornerCfg.law).label.split('（')[0];
   const hasA = ['ramp','cubic_g2','cubic_g3'].includes(lawObj.kind);
   const topo = surfaceTopology(pageCornerCfg);
@@ -12100,14 +12358,14 @@ function renderSettingsCornerPreview(shortLaw, topo, hasA, scrub=false) {
   // 调整哪种接入角，就按对应形状预览，不改变按钮的全站形状选择。
   // WebKit 拖动滑杆时可能保留旧焦点，缩略图跟随实际发出 input 的控件。
   const focus=document.activeElement?.id;
-  const isCap=scrub&&lastScrubKey!=='n' ? lastScrubKey==='capsuleAlpha'
+  const isCap=scrub&&['alpha','capsuleAlpha'].includes(lastScrubKey) ? lastScrubKey==='capsuleAlpha'
     : focus==='set-capsule-alpha'||(focus!=='set-calpha'&&pageCornerCfg.buttonShape==='capsule');
   const metrics=scrub?(previewMetrics??=settingsCornerMetrics(true)):settingsCornerMetrics();
   const kf=getLawKFactor(optsCard.law,optsCard.alpha,optsCard.n);
   const btnD=metrics.button(kf),cardD=smoothRectExtent(240,140,metrics.card(kf));
   const w=76,h=isCap?w*32/78:40,t=6,wi=w-2*t,hi=h-2*t;
   const outerD=optsCard.law==='micro'?cardD:Math.min(cardD*.31,14.5);
-  const capOpts={...optsBtn,alpha:pageCornerCfg.capsuleAlpha,law:pageCornerCfg.smoothCapsule?pageCornerCfg.law:'circle'};
+  const capOpts={...optsBtn,alpha:pageCornerCfg.capsuleAlpha,law:pageCornerCfg.smoothCapsule?optsBtn.law:'circle'};
   const pOut=isCap?buildSmoothCapsulePath(w,h,capOpts):buildSmoothRectPath(w,h,{d:outerD,...optsCard});
   const inset=pageCornerCfg.nest==='offset';
   const innerD=innerExtent(outerD,t,pageCornerCfg.nest,optsCard.law,optsCard.alpha,optsCard.n);
@@ -12156,6 +12414,18 @@ function scheduleGlobalSmoothRefresh(scrub=false,finishDrag=false){
   });
 }
 function setPageCorner(modeOrPatch,{scrub=false,fromLab=false,reset=false}={}) {
+  if(scrub && modeOrPatch?.params){
+    lastScrubKey='params';
+    applySurfaceSettings(pageCornerCfg,modeOrPatch);
+    syncCurveParams(pageCornerCfg,false);
+    scheduleGlobalSmoothRefresh(true);
+    if(scState.law===pageCornerCfg.law){
+      scState.params=pageCornerCfg.params;
+      if(scStudioVisible)queueScRender();
+      else scDeferred=true;
+    }
+    return;
+  }
   if(scrub && modeOrPatch?.n!=null){
     lastScrubKey='n';
     const wasCircle=pageCornerCfg.n===2;
@@ -12212,9 +12482,11 @@ function setPageCorner(modeOrPatch,{scrub=false,fromLab=false,reset=false}={}) {
   // 单项调节只同步该项，避免改全局角度时覆盖实验室里的拟合对比。
   if (!fromLab && typeof scState !== 'undefined' && Object.keys(patch).some(k=>k!=='pixelCoverage')) {
     const changes={};
-    for(const key of ['law','n','optimize','fitMode','segs','nest','alpha','capsuleAlpha']){
+    for(const key of ['law','params','n','optimize','fitMode','segs','nest','alpha','capsuleAlpha']){
       if(key in patch)changes[key]=pageCornerCfg[key];
     }
+    if('law' in changes)changes.params=pageCornerCfg.params;
+    else if(scState.law!==pageCornerCfg.law)delete changes.params;
     applySurfaceSettings(scState,changes);
     if('capsuleAlpha' in patch){
       if(reset){scState.compactAlpha=null;scState.straight=4;}
@@ -12449,8 +12721,8 @@ $$('#set-cbtn-seg button').forEach(b => b.addEventListener('click', () => {
 ['#set-sw-cap', '#set-sw-cap-root'].forEach(sel => $(sel).addEventListener('click', () => setPageCorner({ smoothCapsule: !pageCornerCfg.smoothCapsule })));
 $('#set-sw-coverage').addEventListener('click',()=>setPageCorner({pixelCoverage:!pageCornerCfg.pixelCoverage}));
 $('#btn-set-sync-lab').addEventListener('click', () => {
-  const {law,fitMode,segs,optimize,n}=pageCornerCfg;
-  applySurfaceSettings(scState,{law,fitMode,segs,optimize,n});
+  const {law,params,fitMode,segs,optimize,n}=pageCornerCfg;
+  applySurfaceSettings(scState,{law,params,fitMode,segs,optimize,n});
   scState.alpha = pageCornerCfg.alpha;
   scState.capsuleAlpha = pageCornerCfg.capsuleAlpha;
   if(scState.view==='capsule'&&scState.capSize==='compact')scState.compactAlpha=scState.capsuleAlpha;
@@ -13011,7 +13283,7 @@ const scShortAngles = new Map();
 function shortCapsuleAngle(lawKey, straight) {
   const key=lawKey+':'+straight;
   if(scShortAngles.has(key))return scShortAngles.get(key);
-  const law=SMOOTH_LAWS[lawKey], available=(80-straight)/64;
+  const law=resolveSmoothLaw(lawKey), available=(80-straight)/64;
   function fits(deg) {
     const a=deg*Math.PI/180;
     if(law.kind==='cubic_g2')return 1+deg/45<=available;
@@ -13028,11 +13300,13 @@ function shortCapsuleAngle(lawKey, straight) {
     const mid=(lo+hi)/2;
     if(fits(mid))lo=mid;else hi=mid;
   }
+  if(scShortAngles.size>=256)scShortAngles.delete(scShortAngles.keys().next().value);
   scShortAngles.set(key,lo);
   return lo;
 }
 
 const scShortNames = {
+  ...Object.fromEntries(CORNER_MODES.map(({value,label})=>[value,label])),
   'exp-default':'指数缓和', 'exp-soft':'指数缓和（缓）','exp-steep':'指数缓和（陡）',
   'poly-g2':'欧拉回旋曲线','poly-g3':'三次多项式','poly-g4':'五次多项式','poly-g5':'七次多项式',
   'cubic-g3':'单段贝塞尔 · 圆弧端 G³','cubic-g3-k5':'单段贝塞尔 · 圆心内移','cubic-g2':'单段贝塞尔 · 固定圆心',
@@ -13043,15 +13317,16 @@ function scDegrees(n){return +n.toFixed(3)+'°';}
 const SC_WIDE_SIZE=[344,144], scWideLimits=new Map();
 function scWideLimit(law){
   if(!scWideLimits.has(law)){
+    if(scWideLimits.size>=128)scWideLimits.delete(scWideLimits.keys().next().value);
     scWideLimits.set(law,resolveSmoothCapsule(...SC_WIDE_SIZE,{law,alpha:88,optimize:false}).aEff);
   }
   return scWideLimits.get(law);
 }
 function scOutline() {
-  const {law,view,fitMode,segs,d,capSize,straight}=scState;
+  const {view,fitMode,segs,d,capSize,straight}=scState, law=curveKey(scState);
   const cap=view==='capsule', compact=cap&&capSize==='compact';
   const [w,h]=!cap?[316,198]:compact?[80,64]:SC_WIDE_SIZE;
-  const kind=SMOOTH_LAWS[law].kind;
+  const kind=resolveSmoothLaw(law).kind;
   const variable=['ramp','cubic_g2','cubic_g3'].includes(kind);
   const inverse=compact&&variable;
   // 小胶囊的两条滑杆共用一条轮廓。刚调直边时反解角度，调角度时正算直边。
@@ -13068,14 +13343,14 @@ function scOutline() {
 let scShown=null;
 function syncScAlphaRange() {
   const sl=$('#sc-a'),cap=scState.view==='capsule';
-  const kind=SMOOTH_LAWS[scState.law].kind;
+  const kind=SMOOTH_LAWS[scState.law].kind, law=curveKey(scState);
   const adjustable=cap&&['ramp','cubic_g2','cubic_g3'].includes(kind);
   const compact=adjustable&&scState.capSize==='compact';
-  const min=compact?shortCapsuleAngle(scState.law,15):cap?0.5:4;
-  const max=compact?shortCapsuleAngle(scState.law,0):adjustable?scWideLimit(scState.law):cap?88:45;
+  const min=compact?shortCapsuleAngle(law,15):cap?0.5:4;
+  const max=compact?shortCapsuleAngle(law,0):adjustable?scWideLimit(law):cap?88:45;
   const key=compact?'compactAlpha':cap?'capsuleAlpha':'alpha';
   // 全局角度可能适合更宽的控件。保留请求值，实验室滑杆显示当前尺寸的实际角度。
-  const angle=Math.max(min,Math.min(max,scState[key]??shortCapsuleAngle(scState.law,scState.straight)));
+  const angle=Math.max(min,Math.min(max,scState[key]??shortCapsuleAngle(law,scState.straight)));
   if(scState[key]!=null&&key!=='capsuleAlpha')scState[key]=angle;
   sl.min=String(min);
   sl.max=String(max);
@@ -13158,6 +13433,7 @@ function syncScControls(current,dragging) {
     scState.ruler,scState.colorMode,scState.bg,scState.combDensity,scState.alpha===45,
     options.alpha===20,options.alpha===27,options.alpha===45,options.segs,options.segs<minimum?minimum:0].join(':');
   syncSquircleRange(scState,true);
+  syncCurveParams(scState,true);
   if(options.n!=null&&!$('#sc-fit-panel').hidden)syncSquircleErrors(current);
   if(dragging&&key===scControlsKey)return;
   scControlsKey=key;
@@ -13466,13 +13742,18 @@ for(const r of $$('#set-capsule-alpha,#sc-a,#sc-run')){
 // 只有本次拖动的滑杆能提交结果。点击第二个滑杆时，前一个的 blur 可能晚于新滑杆的 input。
 function finishCornerRange(range){
   if(activeCornerRange && activeCornerRange.range!==range)return;
-  if(!activeCornerRange && _finishCorners && range.id!==({alpha:'set-calpha',capsuleAlpha:'set-capsule-alpha',n:'set-cn'})[lastScrubKey])return;
+  if(!activeCornerRange && _finishCorners){
+    const owner=lastScrubKey==='params'?range.id.startsWith('set-param-')
+      : range.id===({alpha:'set-calpha',capsuleAlpha:'set-capsule-alpha',n:'set-cn'})[lastScrubKey];
+    if(!owner)return;
+  }
   activeCornerRange=null;
   finishScRender();
   if(_finishCorners)scheduleGlobalSmoothRefresh(false,true);
   else if(range.id.startsWith('set-'))resetCornerPreview();
 }
-for(const r of $$('#set-calpha,#set-capsule-alpha,#set-cn,#sc-n,#sc-a,#sc-d,#sc-t,#sc-run,#sc-comb-gain')){
+for(const r of $$('#set-calpha,#set-capsule-alpha,#set-cn,#sc-n,#sc-a,#sc-d,#sc-t,#sc-run,#sc-comb-gain'))bindCornerRange(r);
+function bindCornerRange(r){
   r.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     activeCornerRange={range:r,pointer:e.pointerId};
@@ -13552,8 +13833,8 @@ function renderSmoothCorner(dragging=false) {
   const {view,law,fitMode,segs,nest,d,knots,comb,overlay,combGain,combDensity,ctrlAlways}=scState;
   const {t,options:{alpha,optimize,n}}=scShown;
   const stroke=scState.colorMode==='mono'?'var(--accent)':SC_ROLE_COLORS.straight;
-  const effLaw = law;
-  const lawObj = SMOOTH_LAWS[effLaw] || SMOOTH_LAWS['exp-default'];
+  const effLaw = scShown.options.law;
+  const lawObj = resolveSmoothLaw(effLaw);
   const shortSquircle = lawObj.kind==='squircle' && segs<=3;
   const isArcOnly = effLaw === 'circle' || effLaw === 'micro' || n===2;
   const f = n => n.toFixed(2);
@@ -13925,7 +14206,7 @@ function renderSmoothCorner(dragging=false) {
   const tipOf = q => ({ x: q.x + combGainPx * q.k * q.ty, y: q.y - combGainPx * q.k * q.tx });
   let paths;
   if(dragging&&segs>=8&&(view==='corner'||view==='rect')){
-    const key=[view,law,fitMode,segs,d,alpha,n,optimize,combGainPx,totalToothCount,logicalScale].join(':');
+    const key=[view,effLaw,fitMode,segs,d,alpha,n,optimize,combGainPx,totalToothCount,logicalScale].join(':');
     paths=scPreviewPaths.get(key);
     if(!paths){
       if(scPreviewPaths.size>=42)scPreviewPaths.delete(scPreviewPaths.keys().next().value);
@@ -14413,9 +14694,9 @@ function scCurrentOutline(){
   return scShown;
 }
 $('#btn-apply-sc-global').addEventListener('click', () => {
-  const {view,nest}=scState;
-  const {cap,variable,options:{alpha,law,fitMode,segs,optimize,n}}=scCurrentOutline();
-  const patch={law,fitMode,segs,optimize,nest};
+  const {view,nest,law,params}=scState;
+  const {cap,variable,options:{alpha,fitMode,segs,optimize,n}}=scCurrentOutline();
+  const patch={law,params,fitMode,segs,optimize,nest};
   if(n!=null)patch.n=n;
   if(variable)patch[cap?'capsuleAlpha':'alpha']=alpha;
   if(cap){patch.buttonShape='capsule';patch.smoothCapsule=true;}
@@ -14441,7 +14722,7 @@ $('#btn-copy-sc-svg').addEventListener('click',()=>{
 });
 $('#btn-copy-sc-json').addEventListener('click',()=>{
   const {w,h,options,topology,t,cap,end}=scCurrentOutline();
-  const data={...scState,...options,width:w,height:h,topology,t};
+  const data={...scState,...options,law:scState.law,width:w,height:h,topology,t};
   // 只导出当前形状的有效接入角 alpha，其他视图的草稿留在实验室。
   delete data.capsuleAlpha;delete data.compactAlpha;
   if(options.n==null)delete data.n;
@@ -15375,7 +15656,7 @@ createCustomSelect('#sc-law-host', {
   id:'sc-law', full:true, value:'exp-default',
   options: CORNER_MODES,
   onChange: v => {
-    applySurfaceSettings(scState,v.startsWith('cubic-')?{law:v,fitMode:'arc'}:{law:v});
+    applySurfaceSettings(scState,selectCornerLaw(v));
     scPinnedId = null;
     renderSmoothCorner();
   }
@@ -15398,7 +15679,7 @@ createCustomSelect('#pdf-zoom-host', {
 
 // 外观设置的字体与曲线选择器
 createCustomSelect('#set-font-host', { id:'set-font', full:true, value:'misans-fira', options:FONT_OPTS, onChange: setFont });
-createCustomSelect('#set-corner-host', { id:'set-corner', full:true, value:'exp-default', options:CORNER_MODES, onChange: v => setPageCorner(v.startsWith('cubic-')?{law:v,fitMode:'arc'}:{ law:v }) });
+createCustomSelect('#set-corner-host', { id:'set-corner', full:true, value:'exp-default', options:CORNER_MODES, onChange: v => setPageCorner(selectCornerLaw(v)) });
 
 /* ==========================================================================
    J. 07 ImGui 风格真实拖拽停靠工作台（Docking Compass + 标签合并 + 浮动窗 + 1px Sash）
@@ -17995,7 +18276,7 @@ function exportDTCG(settings) {
     const out = {}, custom = {};
     for (const [key,item] of Object.entries(src)) {
       if (key === '$description') {out[key]=item; continue;}
-      if (key === 'meta') {custom.meta=item; continue;}
+      if (src === settings && key === 'meta') {custom.meta=item; continue;}
       if (!('$type' in item)) {out[key]=group(item); continue;}
       const {$type:type,$value:value}=item;
       if (type === 'string' || type === 'boolean') {custom[key]=value; continue;}
@@ -18024,24 +18305,27 @@ function exportState() {
   const z=exportFields(['base','sticky','dock','popover','drawer','modal','toast'],k=>+cssVar('--z-'+k));
   const {law,fitMode,segs,optimize,alpha,scale,nest,buttonShape,smoothCapsule,capsuleAlpha}=pageCornerCfg;
   const n=law==='squircle-4'?pageCornerCfg.n:undefined;
+  const params=SMOOTH_LAWS[law].custom?{...pageCornerCfg.params}:undefined;
+  const key=curveKey(pageCornerCfg);
   const card=$('#sec-export > .card'), button=$('.ds-btn.ds-btn-primary:not(.ds-btn-sm)');
   const style=getComputedStyle(card), padding=style.padding, pad=parseFloat(style.paddingLeft);
-  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n);
+  const unit=getUnit4C1A4C(key,alpha,segs,fitMode,optimize,n);
   const hasAngle=['ramp','cubic_g2','cubic_g3'].includes(SMOOTH_LAWS[law].kind);
   const d=+smoothRectExtent(240,140,inferSmoothD(card,240,140)).toFixed(8);
   const topo=surfaceTopology(pageCornerCfg);
   const cap=buttonShape==='capsule' ? resolveSmoothCapsule(78,32,{
-    law:smoothCapsule?law:'circle',alpha:capsuleAlpha,fitMode,segs,optimize,n
+    law:smoothCapsule?key:'circle',alpha:capsuleAlpha,fitMode,segs,optimize,n
   }) : null;
   const ctrlD=+(cap?cap.Dcap:inferSmoothD(button,78,32)).toFixed(8);
   const capAngle=cap && hasAngle && cap.u.kind!=='circle' ? cap.aEff : null;
   const angle=hasAngle?(alpha===45?'两侧各转 45°，无圆弧':(fitMode==='pure'?'原曲线接入 ':'接入 ')+scDegrees(alpha)):'无缓和接入角';
-  const label=scShortNames[law]+(n!=null?' n = '+n:'')+' · '+topo+' · '+angle;
+  const values=params?Object.entries(params).map(([name,value])=>' '+name+' = '+value).join(','):'';
+  const label=scShortNames[law]+values+(n!=null?' n = '+n:'')+' · '+topo+' · '+angle;
   const capLabel=capAngle!=null?(fitMode==='pure'?'端帽原曲线接入 ':'端帽接入 ')+scDegrees(capAngle):cap?.u.kind==='circle'?'半圆端帽':'无圆弧端帽';
   const meta={theme:theme.id,themeName:theme.name,architecture:pageUiCfg.arch,font:root.dataset.font,
     mathFont:root.dataset.math,density:pageUiCfg.density,mono:pageUiCfg.mono,surface:pageUiCfg.surface,
     motion:pageUiCfg.motion,contrast:pageUiCfg.contrast,vision:pageUiCfg.vision};
-  return {meta,color,fonts,duration,easing,z,shape:{law,fitMode,segs,alpha,d,optimize,n},pixelCoverage:pageCornerCfg.pixelCoverage,ctrlD,capAngle,
+  return {meta,color,fonts,duration,easing,z,shape:{law,fitMode,segs,alpha,d,optimize,n,...(params?{params}:{})},pixelCoverage:pageCornerCfg.pixelCoverage,ctrlD,capAngle,
     capLabel,hasAngle,label,padding,pad,topo,unit,scale,nest,buttonShape,smoothCapsule,capsuleAlpha};
 }
 
@@ -18064,6 +18348,7 @@ function exportSettings(s) {
     scaleFactor:num(scale),nestingMode:text(nest),buttonShape:text(buttonShape),smoothCapsule:token('boolean',smoothCapsule)
   };
   if(q.n!=null)shape.exponent=num(q.n,'超椭圆指数 n。');
+  if(q.params)shape.params=exportFields(Object.keys(q.params),name=>num(q.params[name]));
   if(capAngle!=null)shape.controlAngleDeg=num(capAngle,'78 × 32 px 胶囊端帽原曲线实际采用的接入角。');
   return {
     $description:'界面设置与参考组件。尺寸均以 CSS 像素计。', meta,
@@ -18091,19 +18376,20 @@ function exportSettings(s) {
 function exportStyle(s,tailwind) {
   const {meta:m,color,fonts,duration,easing,z,shape:q,ctrlD,capAngle,hasAngle,label,padding,pad,scale,nest,buttonShape}=s;
   const rows=(obj,prefix='')=>Object.entries(obj).map(([k,v])=>'  --'+prefix+k+': '+v+';').join('\n');
-  const ui={law:q.law,alpha:q.alpha,segs:q.segs,fitMode:q.fitMode,optimize:q.optimize,n:q.n,capsuleAlpha:s.capsuleAlpha,smoothCapsule:s.smoothCapsule,pixelCoverage:s.pixelCoverage};
+  const ui={law:q.law,alpha:q.alpha,segs:q.segs,fitMode:q.fitMode,optimize:q.optimize,n:q.n,params:q.params,capsuleAlpha:s.capsuleAlpha,smoothCapsule:s.smoothCapsule,pixelCoverage:s.pixelCoverage};
   const title=`/* ${m.themeName} · ${m.architecture} · ${m.density}
    加载 base.css 和 continuous-ui.global.js 后，在页面脚本中执行
    ContinuityUI.bindContinuousUI(document, ${JSON.stringify(ui)})
    标签页用 role="tab"，卡片等容器标记 data-continuous="${q.d}"。 */`;
   const fontVars={...fonts,...(tailwind?{sans:fonts.ui}:{})};
   const variables=[
-    `  /* ${label}。以 240 × 140 px 卡片和 78 × 32 px 按钮为例。 */`,
+    `  /* ${label.replaceAll('*/','* /')}。以 240 × 140 px 卡片和 78 × 32 px 按钮为例。 */`,
     rows({law:q.law,...(q.n!=null?{exponent:q.n}:{}),scale,'fit-mode':q.fitMode,'fit-segments':q.segs,'optimize':q.optimize,'pixel-coverage':s.pixelCoverage,
       'cubic-count':cornerCubicCount(s.unit),'arc-angle':+(s.unit.betaRad*180/Math.PI).toFixed(6)+'deg',
       'button-shape':buttonShape,'smooth-capsule':s.smoothCapsule,'capsule-angle-request':s.capsuleAlpha+'deg',nest,
       ...(hasAngle?{'entry-angle':q.alpha+'deg'}:{}),...(capAngle!=null?{'control-angle':capAngle+'deg'}:{}),
       'card-d':q.d+'px','ctrl-d':ctrlD+'px'},'corner-'),
+    ...(q.params && Object.keys(q.params).length ? [rows(q.params,'corner-param-')] : []),
     rows({'card-padding':padding,'motion-mode':m.motion}),
     rows(duration,'dur-'),rows(z,'z-')
   ];
@@ -18120,13 +18406,13 @@ function exportStyle(s,tailwind) {
 
 function exportQt(s) {
   const {color:c,meta:m,shape:q,label,ctrlD,buttonShape,padding}=s;
-  const ratio=getLawKFactor(q.law,q.alpha,q.n), cardR=q.d/ratio;
+  const ratio=getLawKFactor(curveKey(q),q.alpha,q.n), cardR=q.d/ratio;
   const buttonR=buttonShape==='capsule'?16:ctrlD/ratio;
   const ink=exportSRGB(c['border-hairline']);
   const visible=m.architecture!=='editorial';
   const border=m.architecture==='hairline'?`1px solid rgba(${parseRgb(ink.hex).join(', ')}, ${Math.round(ink.alpha*255)})`:'none';
   const vec=name=>`ImVec4(${[...exportSRGB(c[name]).components,exportSRGB(c[name]).alpha].map(x=>x.toFixed(6)+'f').join(', ')})`;
-  return `/* Qt QSS · ${m.themeName} · ${label}
+  return `/* Qt QSS · ${m.themeName} · ${label.replaceAll('*/','* /')}
    原生圆弧近似。矩形按对角线位置换算半径，胶囊取半高。
    参考尺寸为 240 × 140 px 卡片和 78 × 32 px 按钮。 */
 QWidget {
@@ -18182,7 +18468,7 @@ function exportCard(s,react) {
   <clipPath id="cardClip"><use href="#cardShape"/></clipPath>
   <use href="#cardShape" stroke="${hex}" stroke-opacity="${alpha}" stroke-width="2" clip-path="url(#cardClip)"/>`:'';
     return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">
-  <title>${title}</title>
+  <title>${title.replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>
   <path id="cardShape" d="${path}" fill="${c.surface}"/>${outline}
 </svg>`;
   }
@@ -18325,7 +18611,7 @@ function setupSegmentKeys(){
     });
   }
 }
-initAllRanges();
+$$('.ds-range').forEach(initRange);
 renderAllLatex();
 renderPaletteGalleries();
 renderSwatches();

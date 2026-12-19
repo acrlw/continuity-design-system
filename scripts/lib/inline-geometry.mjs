@@ -16,6 +16,13 @@ function marker(source, line) {
   return at;
 }
 
+export function embedProfiles(text, lines) {
+  const start = '// BEGIN generated profiles';
+  const first = marker(text, start), last = marker(text, '// END generated profiles');
+  if (first >= last) throw new Error('Invalid profile boundaries');
+  return text.slice(0, first) + [start, ...lines, text.slice(last)].join('\n');
+}
+
 // The standalone page owns its DOM adapter. Only inject the math used by both renderers.
 export function embedGeometry(html, source) {
   const begin = '// BEGIN generated geometry';

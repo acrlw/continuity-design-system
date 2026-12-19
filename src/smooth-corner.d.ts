@@ -5,6 +5,15 @@ interface LawDefinition<K extends string> {
   readonly F: K extends 'circle' | 'micro' ? (u?: number) => number : (u: number) => number;
 }
 
+interface CustomCurve<K extends 'ramp' | 'whole'> extends LawDefinition<K> {
+  readonly custom: true;
+  readonly id: string;
+  readonly parameters: Readonly<Record<string, Readonly<{
+    label: string; min: number; max: number; step: number; default: number;
+  }>>>;
+  readonly defaults: Readonly<Record<string, number>>;
+}
+
 export const SMOOTH_LAWS: {
   readonly 'exp-default': LawDefinition<'ramp'>;
   readonly 'exp-soft': LawDefinition<'ramp'>;
@@ -20,6 +29,8 @@ export const SMOOTH_LAWS: {
   readonly 'squircle-4': LawDefinition<'squircle'> & { readonly n: 4 };
   readonly circle: LawDefinition<'circle'>;
   readonly micro: LawDefinition<'micro'>;
+// BEGIN generated profiles
+// END generated profiles
 };
 
 export type SmoothLaw = keyof typeof SMOOTH_LAWS;
@@ -28,6 +39,8 @@ export type FitMode = 'arc' | 'pure';
 export interface CurveOptions {
   /** Default 'exp-default'. */
   law?: SmoothLaw;
+  /** Parameters declared by the selected custom curve. Unspecified values use its defaults. */
+  params?: Readonly<Record<string, number>>;
   /** Entry angle in degrees. Default 27. */
   alpha?: number;
   /** Lamé exponent for 'squircle-4'. Pass 4 explicitly to use the current fit at n = 4. */
@@ -83,7 +96,7 @@ export function getSmoothInsetLimit(w: number, h: number, options?: InsetOptions
 /** Outer dimensions in, inner-local path out. Translate by (T,T) inside the outer box. */
 export function buildExactOffsetRectPath(
   w: number, h: number, T: number, outerD: number, lawKey?: SmoothLaw,
-  alpha?: number, segs?: number, fitMode?: FitMode, optimize?: boolean, n?: number
+  alpha?: number, segs?: number, fitMode?: FitMode, optimize?: boolean, n?: number, params?: CurveOptions['params']
 ): string;
 
 /** Inner dimensions in, inner-local path out. The legacy outerH slot is ignored. */
@@ -98,7 +111,7 @@ export function buildClosedFormOffsetRectPath(
 ): string | null;
 
 /** Diagonal extent correction for a similar inner corner. */
-export function getLawKFactor(lawKey?: SmoothLaw, alphaDeg?: number, n?: number): number;
+export function getLawKFactor(lawKey?: SmoothLaw, alphaDeg?: number, n?: number, params?: CurveOptions['params']): number;
 
 /** Unit offsets measured leftward and downward from the top-right vertex. */
 export interface CornerPoint {
@@ -132,7 +145,7 @@ export interface UnitCorner {
 
 export function getUnit4C1A4C(
   lawKey?: SmoothLaw, alphaDeg?: number, segsPerRamp?: number,
-  fitMode?: FitMode, optimize?: boolean, n?: number
+  fitMode?: FitMode, optimize?: boolean, n?: number, params?: CurveOptions['params']
 ): UnitCorner;
 export const getUnitCorner4C1A4C: typeof getUnit4C1A4C;
 
@@ -156,7 +169,7 @@ export interface UnitCapsule {
 
 export function getUnitCapsuleData(
   lawKey?: SmoothLaw, alphaDeg?: number, segsPerRamp?: number,
-  fitMode?: FitMode, optimize?: boolean, n?: number
+  fitMode?: FitMode, optimize?: boolean, n?: number, params?: CurveOptions['params']
 ): UnitCapsule;
 
 export interface CornerSample extends CornerPoint {
@@ -176,7 +189,7 @@ export interface FittedCornerSamples {
 /** Sample one normalized 90-degree corner at samples + 1 positions, including both ends. */
 export function getFittedCornerSamples(
   lawKey?: SmoothLaw, alpha?: number, samples?: number, segs?: number,
-  fitMode?: FitMode, optimize?: boolean, n?: number
+  fitMode?: FitMode, optimize?: boolean, n?: number, params?: CurveOptions['params']
 ): FittedCornerSamples;
 
 export interface SingleCubicSample extends Point {

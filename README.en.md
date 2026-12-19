@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare 14 corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
+**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
 
 Continuity is an open-source design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
 
@@ -18,7 +18,9 @@ The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.ht
 | [Draw an SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 04 has its own canvas. Adjust the setback, angle and inset, then select a point on the curvature plot. Use **下载 SVG** to save the outline or **应用到全站** to apply the settings across the specimen. |
 | [Export a theme](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Pick a palette in section 01. Set typography and density in **外观设置** in the bottom toolbar. Navigate to section 18 in the same page to export JSON, DTCG tokens or CSS. |
 
-The global selector offers 12 curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default exponential transition raises curvature gradually from zero to the curvature of the arc. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
+The global selector includes 12 built-in curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default exponential transition raises curvature gradually from zero to the curvature of the arc. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
+
+To compare your own curvature profile, add one [definition file](examples/blend.mjs) under `src/algorithms/`. [Building the specimen](docs/api.md#custom-profiles) adds the profile and its sliders to both selectors. Section 18 exports its identifier and parameter values.
 
 ## Use Continuity with an AI agent
 

@@ -1,6 +1,6 @@
 # Continuous Corners API
 
-[Rectangles](#rectangles) · [Capsules](#capsules) · [Laws and fitting](#laws-and-fitting) · [Insets](#insets) · [Curvature sampling](#curvature-sampling) · [Unit geometry](#unit-geometry-and-single-cubics) · [Continuous UI](#continuous-ui) · [DOM adapters](#dom-adapters)
+[Rectangles](#rectangles) · [Capsules](#capsules) · [Laws and fitting](#laws-and-fitting) · [Custom profiles](#custom-profiles) · [Insets](#insets) · [Curvature sampling](#curvature-sampling) · [Unit geometry](#unit-geometry-and-single-cubics) · [Continuous UI](#continuous-ui) · [DOM adapters](#dom-adapters)
 
 The [geometry module](../src/smooth-corner.js) constructs a corner in normalized coordinates and scales it to the requested box. The path builders return closed SVG path data. Use the same string for the `d` attribute of an SVG `<path>` or the argument to `new Path2D(path)`. The geometry functions run in Node.js and in a browser.
 
@@ -111,6 +111,29 @@ The symmetric 2C construction fixes zero curvature at the straight edge, the exa
 
 Nonfinite numeric exponents fall back to 4. The implementation preserves intermediate finite exponents within the stated limits. For the emitted rectangle count, inspect `unit.quadrant?.length ?? 2 * unit.cubics.length` on the [unit geometry](#unit-geometry-and-single-cubics).
 
+## Custom profiles
+
+Copy [the polynomial blend](../examples/blend.mjs) to `src/algorithms/blend.mjs`. Install dependencies once with `npm ci`. Run `npm run build:ui`, then `npm run capture` for the agent specification. Reload `specimen.html`, select **多项式混合缓和** and drag **混合比例**. At 0 the source curvature is cubic. At 1 it is quintic.
+
+```js
+const path = buildSmoothRectPath(316, 198, {
+  law: 'blend', params: { mix: 0.75 }, d: 54, alpha: 27
+});
+```
+
+A profile file exports one default object with a stable lowercase `id`, a display `label`, a `kind`, optional `parameters` and the normalized curvature function `F`. The builder scans nested `.js` and `.mjs` files, sorts new entries by ID and leaves named-only helper modules out of the menus. Duplicate IDs stop the build.
+
+| Kind | Function on normalized arc length `u` from 0 to 1 | Entry angle |
+| --- | --- | --- |
+| `ramp` | Nondecreasing from 0 to 1, e.g. `F: u => u ** 2` | Independent rectangle and capsule controls |
+| `whole` | Symmetric about 0.5, increasing from 0 to 1 on the first half, e.g. `F: u => 4 * u * (1 - u)` | No circular plateau or entry angle |
+
+Each of up to four numeric controls declares `label`, `min`, `max`, `step` and `default`. The default and maximum must fall on ticks measured from the minimum. Pass values by name in `params`. Omitted values use the defaults. The geometry functions clamp and round finite values to the slider grid. The public `SMOOTH_LAWS[id].F(u)` uses default parameters.
+
+Use `F(u)` without controls or `F(u, { mix })` with named controls. The compiler accepts arithmetic, comparisons, conditional expressions, local `const` declarations and [selected Math functions](../scripts/lib/curve-definitions.mjs). It rejects imports, side effects and arbitrary JavaScript in a definition. It samples curvature and symmetry before emitting code. Sampling cannot prove continuity for every input. Run `npm run test:dense` and `npm run test:ui` to check the fitted paths and controls. Direct path constructors require a separate geometry implementation.
+
+The builder writes the profile sections of the geometry module and declarations, the browser adapter bundle and the offline specimen. Keep the module and `spec.json` from the same build when using a section 18 snapshot. The snapshot contains the ID and values under `shape.cornerLaw` and `shape.params`. It does not contain executable code.
+
 ## Insets
 
 `getSmoothInsetLimit(w, h, options?) → number`
@@ -119,7 +142,7 @@ Pass the **outer dimensions** and the same curve options used for the outer path
 
 | Function | Width and height | Remaining arguments |
 | --- | --- | --- |
-| `buildExactOffsetRectPath` | **Outer** box | `T, outerD, lawKey?, alpha?, segs?, fitMode?, optimize?, n?` |
+| `buildExactOffsetRectPath` | **Outer** box | `T, outerD, lawKey?, alpha?, segs?, fitMode?, optimize?, n?, params?` |
 | `buildExactOffsetCapsulePath` | **Inner** box | `T, outerH?, options?`. The legacy `outerH` slot is ignored. |
 | `buildClosedFormOffsetRectPath` | **Outer** box | `T, outerD, options?`. Available for the two shifted-center single-cubic laws in arc mode. |
 
@@ -147,13 +170,13 @@ The top-right corner of `inner` begins at `(246, 0)` in its local box. After tra
 
 **Numerical accuracy.** Both `buildExactOffset…` functions trace the normals of the fitted outer cubics. The resulting parallel curve generally requires another fit. Each candidate cubic is checked at seven interior locations against a distance tolerance of 0.0015 drawing units. Subdivision stops at depth ten, where the fallback preserves endpoint tangents. The tolerance is a local acceptance test. It does not bound the error everywhere.
 
-**Fallbacks.** An empty inner box returns `''`. An unsafe offset may produce a similar rectangle corner with reduced setback or a fresh capsule at the inner size. A nonempty result therefore does not certify a uniform gap. `getLawKFactor(lawKey?, alphaDeg?, n?)` gives the factor in `max(0, outerD − T × factor)` for a similar corner matched along the diagonal.
+**Fallbacks.** An empty inner box returns `''`. An unsafe offset may produce a similar rectangle corner with reduced setback or a fresh capsule at the inner size. A nonempty result therefore does not certify a uniform gap. `getLawKFactor(lawKey?, alphaDeg?, n?, params?)` gives the factor in `max(0, outerD − T × factor)` for a similar corner matched along the diagonal.
 
 `buildClosedFormOffsetRectPath` defaults to `{ law: 'cubic-g3', alpha: 27, fitMode: 'arc' }`. It preserves the circle center and solves one cubic per shoulder. Thickness may vary within a shoulder. Unsupported laws, pure mode, an empty inner box and infeasible constructions return `null`.
 
 ## Curvature sampling
 
-`getFittedCornerSamples(lawKey?, alpha?, samples?, segs?, fitMode?, optimize?, n?) → FittedCornerSamples`
+`getFittedCornerSamples(lawKey?, alpha?, samples?, segs?, fitMode?, optimize?, n?, params?) → FittedCornerSamples`
 
 The function samples one fitted 90° rectangle corner at equal intervals of arc length, including both endpoints. The default `samples = 80` yields 81 points. Use a positive integer. Increasing `samples` changes the plot density and leaves the control points unchanged.
 
@@ -183,7 +206,7 @@ The sampler interpolates a numerical arc-length table for cubic segments and eva
 
 Treat the law table, unit geometry and samples as read-only. Calls can return shared cached objects.
 
-- `getUnit4C1A4C(lawKey?, alphaDeg?, segsPerRamp?, fitMode?, optimize?, n?)` returns the entry-side `cubics` in `{dx, dy}` coordinates at unit setback, the normalized radius `R`, clamped angle `aRad`, arc sweep `betaRad` and `maxKPerD`. `getUnitCorner4C1A4C` is an alias. For a three-cubic superellipse, `quadrant` keeps the middle cubic intact. The half-corner view splits it at the diagonal.
+- `getUnit4C1A4C(lawKey?, alphaDeg?, segsPerRamp?, fitMode?, optimize?, n?, params?)` returns the entry-side `cubics` in `{dx, dy}` coordinates at unit setback, the normalized radius `R`, clamped angle `aRad`, arc sweep `betaRad` and `maxKPerD`. `getUnitCorner4C1A4C` is an alias. For a three-cubic superellipse, `quadrant` keeps the middle cubic intact. The half-corner view splits it at the diagonal.
 - `getUnitCapsuleData` takes the same arguments. Each point uses `{x, y}` from the start of the upper shoulder. Multiply by `R = min(w, h) / (2 × denom)` to recover distances. One cap occupies `spanPerR × R`. The full arc sweep `betaFull` is in radians. Angles below 0.5° select circular caps at this level. Use `resolveSmoothCapsule` to account for available space.
 - `solveCriticalG3K(s, fOverR = 1 + s)` solves for the center shift coefficient. Pass the angle divided by 45° as `s`. The solver clamps this parameter to 0.001–1.5.
 - `buildSingleCubicG3(alphaRad, shiftK = null)` takes radians and clamps to the equivalent of 0.5°–60°. A null shift selects the critical value. The construction bounds explicit shifts. `P0` through `P3` measure x leftward from the vertex. The 161 samples in `raw` measure x along the incoming edge. The returned `k` is a shift coefficient. Each sample's `k` is curvature and `slope` gives the sign of the curvature derivative.

@@ -19,6 +19,8 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 2. 未提供快照时，读 [spec.json](spec.json) 的 `defaults`、`media[用途]` 和相关 `themes[id]`。例如 `node scripts/brief.mjs print --theme swiss-editorial`。默认用瓷白清透、纯平明度、Fira Sans 与本机中文回退。单换主题不改字体和架构。用户指定其他介质时可从下表选最接近的一项。
 3. 无 Node 时直接读 JSON。普通设置逐项读取 `$value`。DTCG 的 `$extensions["design.continuity"]` 保存该组内的自定义字段，根组含 meta。颜色保留 alpha，尺寸保留单位。`tokens/design-settings.json` 与 `tokens/design-tokens.dtcg.json` 是基础库，字段与快照不同。需要按当前版本核实时看 [样本第 18 节](specimen.html#sec-export)。
 
+自定义曲线的快照含 `shape.cornerLaw` 和 `shape.params`。对照同一版本 `spec.json` 的 `customCurves`，将标识与参数一起传入几何模块，或直接用 `brief.mjs` 输出的 `geometry.rect` 和 `geometry.capsule`。缺少对应曲线时先取得匹配的版本。开发新曲率函数时，在项目的 `src/algorithms/` 中按[单文件示例](examples/blend.mjs)和[接口说明](docs/api.md#custom-profiles)定义曲线。
+
 ## 媒介与模板
 
 | 用途键 | 先看 | 可直接改的起点 |

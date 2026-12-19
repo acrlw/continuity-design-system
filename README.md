@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换 14 种圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
+**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
 
 Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
 
@@ -18,7 +18,9 @@ Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。�
 | [绘制和导出 SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 04 节提供独立画布。拖动起弯距离、接入角或内缩量，在曲率图上点选读数。可直接下载 SVG，或选「应用到全站」更新其他控件。 |
 | [导出主题](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 在第 01 节选配色，在底部「外观设置」调整字体与密度，再从同一页的第 18 节导出 JSON、DTCG 或 CSS。 |
 
-全局菜单的 14 项包括 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认的指数缓和从零逐渐增至圆弧曲率。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
+全局菜单内置 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认的指数缓和从零逐渐增至圆弧曲率。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
+
+要比较自己的曲线，在 `src/algorithms/` 下添加一个[曲率定义文件](examples/blend.mjs)。[构建样本](docs/api.md#custom-profiles)时，全局菜单和第 04 节会用同一份定义生成选项和滑杆，第 18 节会导出曲线标识及参数。
 
 ## 让 AI Agent 使用设计规范
 

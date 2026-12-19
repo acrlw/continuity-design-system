@@ -407,32 +407,62 @@ console.log('通过大尺寸超椭圆的径向偏差及法向间距检查。');
 // 保留旧版路径摘要的顺序。几何与曲率检查覆盖当前注册的全部曲线。
 const laws = Object.keys(template.SMOOTH_LAWS);
 const rampLaws = laws.filter(law => template.SMOOTH_LAWS[law].kind === 'ramp');
+function* profileCases() {
+  for (const law of laws) {
+    yield { law };
+    const def = template.SMOOTH_LAWS[law];
+    if (!def.custom) continue;
+    for (const [name, control] of Object.entries(def.parameters)) {
+      for (const value of [control.min, control.max]) {
+        if (value !== control.default) yield { law, params: { [name]: value } };
+      }
+    }
+  }
+}
 let checks = 0;
-for (const law of laws) {
+for (const { law, params } of profileCases()) {
   if (['circle','micro'].includes(law)) continue;
-  const kind = template.SMOOTH_LAWS[law].kind;
+  const { kind, custom } = template.SMOOTH_LAWS[law];
   const whole = ['whole','squircle'].includes(kind);
+  const name = params ? law + ' ' + JSON.stringify(params) : law;
   for (const mode of ['arc','pure']) for (const n of [4,8,16]) for (const cap of [true,false]) {
     const limit = cap ? (kind === 'cubic_g3' ? 60 : 88) : 45;
     const angles = whole ? [27] : cap ? [.5, 4, 10.905, 14.632, 27, 45, 55, limit] : [4,20,27,40,44.5,45];
+    if (custom && !whole && !cap && mode === 'pure') angles.push(44.9999);
     for (const angle of angles) {
-      const label = [law, cap ? '胶囊' : '矩形', mode, n, angle].join(' ');
-      const unit = (cap ? template.getUnitCapsuleData : template.getUnit4C1A4C)(law,angle,n,mode);
+      const label = [name, cap ? '胶囊' : '矩形', mode, n, angle].join(' ');
+      const getUnit = cap ? template.getUnitCapsuleData : template.getUnit4C1A4C;
+      const unit = getUnit(law,angle,n,mode,true,undefined,params);
       const cs = cap ? unit.cubics : rectSpans(unit);
       const last = checkPieces(cs, label);
       const target = whole || mode === 'pure' ? (cap ? 90 : 45) : angle;
       assert.ok(Math.abs(last.th - target*Math.PI/180) < 1e-8, label);
       if (mode === 'pure') assert.equal(cs.length, cap ? n : n/2, label);
+      if (custom) {
+        assert.equal(unit, getUnit(law,angle,n,mode,true,undefined,params), label + ' 缓存未命中');
+        if (cap) {
+          assert.ok(Math.hypot(last.x-unit.X1,last.y-unit.Y1) < 1e-8, label + ' 端帽未闭合');
+        } else {
+          const gap = unit.R * (Math.cos(last.th) - Math.sin(last.th));
+          assert.ok(Math.abs(last.x+last.y+gap-1) < 1e-8, label + ' 对角未闭合');
+        }
+        if (angle === 27) {
+          const render = cap ? template.buildSmoothCapsulePath : template.buildSmoothRectPath;
+          const svg = render(316,128,{law,params,alpha:angle,segs:n,fitMode:mode});
+          assert.doesNotMatch(svg, /NaN|Infinity/, label);
+        }
+      }
       if (whole) {
         const half = cap ? cs.length/2 : cs.length;
         assert.ok(cs.slice(0,half).every(rises), label);
         if (cap) assert.ok(Math.abs(last.k) < 1e-6, label);
       } else if (kind === 'ramp') {
         // 全贝塞尔中的真圆弧近似允许小幅波动，单独限制它偏离 1/R 的程度。
-        const count = mode === 'arc' || (!cap && angle === 45) || cs.length === 2
+        const count = mode === 'arc' || (!cap && angle >= 44.9999) || cs.length === 2
           ? cs.length : cs.length === 4 ? 3 : cs.length/2;
         assert.ok(cs.slice(0,count).every(rises), label);
-        const ref = cap ? 1 : 1/template.getUnit4C1A4C(law,angle,n,'arc').R;
+        const ref = cap ? 1 : 1/template.getUnit4C1A4C(law,angle,n,'arc',true,undefined,params).R;
+        if (custom && mode === 'arc') assert.ok(Math.abs(last.k-ref) < 1e-6, label + ' 圆弧曲率跳变');
         for (const c of cs.slice(count)) for (let j=0; j<=32; j++) {
           const {k} = measure([c.p0,c.p1,c.p2,c.p3], j/32);
           assert.ok(Math.abs(k/ref-1) < .018, label);

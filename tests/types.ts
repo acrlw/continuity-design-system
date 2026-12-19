@@ -79,7 +79,7 @@ buildSmoothCapsulePath(90, 40, { d: 8 });
 // @ts-expect-error The rectangle offset takes positional law parameters.
 buildExactOffsetRectPath(200, 80, 2, 32, curve);
 // @ts-expect-error Unknown law.
-getUnit4C1A4C('superellipse');
+getUnit4C1A4C('invalid/id');
 // @ts-expect-error Unknown fit mode.
 buildSmoothRectPath(100, 60, { fitMode: 'cubic' });
 // @ts-expect-error The group adapter needs a mounted element.

@@ -32,12 +32,30 @@ function validate(value,model=spec.defaults,path=''){
     for(const [key,child] of Object.entries(model))validate(value[key],child,path?path+'.'+key:key);
   }else if(typeof value!==typeof model||typeof value==='string'&&!value.trim()||typeof value==='number'&&!Number.isFinite(value))fail();
 }
+function validateCurve({cornerLaw:law,params}){
+  if(!own(spec.customCurves,law)){
+    if(params!==undefined)throw Error('当前规范没有与快照匹配的自定义曲线，请使用同一版本的设计系统。');
+    return;
+  }
+  const {parameters}=spec.customCurves[law];
+  if(!params||typeof params!=='object'||Array.isArray(params)||Object.keys(params).length!==Object.keys(parameters).length)
+    throw Error('快照的 shape.params 与当前曲线定义不匹配。请重新导出完整设置。');
+  for(const [name,{min,max,step}] of Object.entries(parameters)){
+    const value=params[name];
+    const nearest=min+Math.round((value-min)/step)*step;
+    // The geometry engine rounds slider values to 14 significant digits.
+    const tolerance=Math.max(step*1e-8,Math.abs(value)*5e-14);
+    if(!Number.isFinite(value)||value<min||value>max||Math.abs(value-nearest)>tolerance)
+      throw Error('快照的 shape.params.'+name+' 与曲线的范围或步长不匹配。请重新导出完整设置。');
+  }
+}
 function run([key,flag,file,...rest]){
   if(key==='--help'){console.log(usage+'\n'+Object.entries(spec.themes).map(([id,t])=>id+'  '+t.name).join('\n'));return}
   if(!own(spec.media,key)||rest.length||flag&&(!file||!['--theme','--settings'].includes(flag)))throw Error(usage);
   const current=flag==='--settings'?decode(JSON.parse(readFileSync(file,'utf8'))):null;
   if(flag==='--settings'){
     validate(current);
+    validateCurve(current.shape);
     const {cornerLaw,exponent:n}=current.shape;
     if(cornerLaw==='squircle-4'&&(!Number.isFinite(n)||n<2||n>8))
       throw Error('超椭圆快照的 shape.exponent 需要 2 至 8 之间的数字。请重新导出完整设置。');
@@ -46,8 +64,8 @@ function run([key,flag,file,...rest]){
   if(!own(spec.themes,theme)&&!current)throw Error('未知主题。可选 '+Object.keys(spec.themes).join(', '));
   const {defaults:d,scale,spacing,accessibility}=spec, route=spec.media[key];
   const chosen=current??{...d,color:spec.themes[theme].color,meta:{...d.meta,theme,themeName:spec.themes[theme].name}};
-  const {cornerLaw:law,entryAngleDeg:alpha,capsuleAngleDeg,fitMode,fitSegments:segs,optimize,exponent}=chosen.shape;
-  const rect={law,alpha,fitMode,segs,optimize,n:exponent};
+  const {cornerLaw:law,entryAngleDeg:alpha,capsuleAngleDeg,fitMode,fitSegments:segs,optimize,exponent,params}=chosen.shape;
+  const rect={law,alpha,fitMode,segs,optimize,n:exponent,params};
   const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
   console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
     rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,
