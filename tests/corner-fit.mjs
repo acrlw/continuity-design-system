@@ -5,10 +5,10 @@ import { readFileSync } from 'node:fs';
 import { measure, rectSpans, curvatureSlope, rises } from '../scripts/lib/curvature.mjs';
 import * as template from '../src/smooth-corner.js';
 
-// 离线样本自带一份几何代码，只加载其中与 DOM 无关的部分。
+// 构建检查按字节核对内联几何。此处只验证样本特有的拖动、预览缓存和内框约束。
 const html = readFileSync(new URL('../specimen.html', import.meta.url), 'utf8');
-const start = html.indexOf('const EXP_QUOT');
-const end = html.indexOf('let pageCornerMode', start);
+const start = html.indexOf('// BEGIN generated geometry');
+const end = html.indexOf('// END generated geometry', start);
 const insetStart = html.indexOf('function innerExtent(', end);
 const insetEnd = html.indexOf('function insetFrame(', insetStart);
 const surfaceStart = html.indexOf('function controlSurfacePath(');
@@ -23,10 +23,8 @@ const specimen = Function(`"use strict";\n${html.slice(start, end)}
   ${html.slice(insetStart, insetEnd)}
   ${html.slice(surfaceStart, surfaceEnd)}
   ${html.slice(previewStart, previewEnd)}
-  return { getUnit4C1A4C, getUnitCapsuleData, getFittedCornerSamples,
-    liveSurfacePath, previewCornerPaths, get previewPathChars(){return previewPathChars},
-    buildExactOffsetRectPath, buildExactOffsetCapsulePath, getSmoothInsetLimit, scInsetGeometry,
-    buildSmoothRectPath, buildSmoothCapsulePath, UNIT_CACHE };`)();
+  return { liveSurfacePath, previewCornerPaths, get previewPathChars(){return previewPathChars},
+    scInsetGeometry, getUnitCapsuleData, UNIT_CACHE };`)();
 
 // 原版 27° 各段的 p1、p2、p3 坐标按单位半径取九位小数后计算摘要。
 const original27 = {
@@ -70,10 +68,8 @@ for (const n of [4, 8, 16]) for (const angle of angles) {
   for (const rect of angle >= 4 && angle <= 45 ? [true, false] : [false]) {
     const label = `${rect ? '矩形' : '胶囊'} ${angle}° ${n}C`;
     const method = rect ? 'getUnit4C1A4C' : 'getUnitCapsuleData';
-    const a = template[method](...args), b = specimen[method](...args);
-    assert.equal(a, template[method](...args), label + ' 模板未复用缓存');
-    assert.equal(b, specimen[method](...args), label + ' 样本未复用缓存');
-    assert.deepEqual(a, b, label + ' 模板与样本不一致');
+    const a = template[method](...args);
+    assert.equal(a, template[method](...args), label + ' 未复用缓存');
     assert.equal(a.cubics.length, n, label);
     const curves = a.cubics.map(c => [c.p0, c.p1, c.p2, c.p3].map(p =>
       rect ? { x: (1-p.dx)/a.R, y: p.dy/a.R } : p));
@@ -87,13 +83,18 @@ for (const n of [4, 8, 16]) for (const angle of angles) {
   }
 }
 
+// 不同消费者复用同一组缓存对象，写入不得影响下一次渲染。
+assert.throws(() => { template.getUnit4C1A4C().cubics[0].p1.dx = 0; }, TypeError);
+assert.throws(() => { template.getUnitCapsuleData().cubics.pop(); }, TypeError);
+assert.throws(() => { template.getFittedCornerSamples().pts[0].k = 1; }, TypeError);
+
 // 交替读取开关两种状态，排除控制点和弧长采样互相覆盖。
-for (const engine of [template, specimen]) for (const alpha of [20, 27, 45]) {
+for (const alpha of [20, 27, 45]) {
   for (const n of [4, 8, 16]) {
     for (const key of ['getUnit4C1A4C', 'getUnitCapsuleData', 'getFittedCornerSamples']) {
       const samples = key === 'getFittedCornerSamples';
       const args = ['exp-default', alpha, ...(samples ? [80] : []), n, 'arc'];
-      const read = (...flag) => engine[key](...args, ...flag);
+      const read = (...flag) => template[key](...args, ...flag);
       const before = read(false), after = read(true);
       const label = `${key} ${alpha}° ${n}C`;
       assert.equal(read(false), before, label + ' 关闭优化的缓存被覆盖');
@@ -114,11 +115,9 @@ for (const law of laws) for (const fitMode of ['arc', 'pure']) {
     const opts = { law, fitMode, alpha, segs };
     for (const key of ['buildSmoothRectPath', 'buildSmoothCapsulePath']) {
       const label = `${key} ${law} ${fitMode} ${alpha}° ${segs}C`;
-      const path = (engine, optimize) => engine[key](316, 128, { ...opts, optimize });
-      const before = path(template, false), after = path(template, true);
+      const path = optimize => template[key](316, 128, { ...opts, optimize });
+      const before = path(false), after = path(true);
       legacy.update(before.replace(/[-+]?(?:\d*\.)?\d+(?:e[+-]?\d+)?/gi, s => String(Math.round(Number(s)*1e6))));
-      assert.equal(path(specimen, false), before, label);
-      assert.equal(path(specimen, true), after, label);
       // 比较原始路径字符串，防止小数截断或折线替代高段数曲线。
       for (const [optimize,expected] of [[false,before],[true,after]]) {
         const task = {key:label+' '+optimize, w:316, h:128, cap:key==='buildSmoothCapsulePath',
@@ -138,12 +137,11 @@ assert.ok(specimen.previewCornerPaths.size <= 1024 && specimen.previewPathChars 
 assert.equal(specimen.previewPathChars, [...specimen.previewCornerPaths.values()].reduce((n,p)=>n+p.length,0));
 assert.equal(legacy.digest('hex'), '545ff6bc3d8c33193558bfb9e1ce600487f4280664417fcd02f9b8288bd8ff0c',
   '关闭优化后，输出与原版路径不一致');
-// 四角复用坐标后，仍须与模板逐字符一致，包括近零、分数尺寸、跨数量级和短边限幅。
+// 复用四角坐标时，分数尺寸与极小值仍应按照原先的十位小数规则输出。
 for (const [w,h,d] of [[109.5,27.25,12.125],[27.25,109.5,16],[.04,.05,.01],[100001,53.75,26.875]]) {
   for (const alpha of [4,20,27,44,45]) for (const fitMode of ['arc','pure']) {
-    const opts={d,alpha,fitMode,segs:16};
-    assert.equal(specimen.buildSmoothRectPath(w,h,opts), template.buildSmoothRectPath(w,h,opts),
-      `16C 四角坐标 ${w}×${h} ${alpha}° ${fitMode}`);
+    const path=template.buildSmoothRectPath(w,h,{d,alpha,fitMode,segs:16});
+    assert.equal(path, path.replace(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi, n=>String(+Number(n).toFixed(10))));
   }
 }
 console.log(`通过 ${count} 组指数缓和圆角测试，以及优化开关、缓存和 14 种曲率选项的 SVG 回归测试。`);
@@ -170,7 +168,6 @@ for(const segs of [2,3]){
   }
   const args=[law,27,192,segs,'pure'];
   const samples=template.getFittedCornerSamples(...args);
-  assert.deepEqual(specimen.getFittedCornerSamples(...args),samples);
   assert.ok(Math.abs(samples.pts[96].dx-(1-2**(-.25)))<1e-12,label);
   assert.ok(Math.abs(samples.pts[96].k-unit.maxKPerD)<1e-10,label);
   let error=0,prev=0;
@@ -189,7 +186,6 @@ for(const segs of [2,3]){
   assert.ok(error < (segs === 2 ? 0.0028 : 0.00016),label+' 径向误差过大');
   for(const build of ['buildSmoothRectPath','buildSmoothCapsulePath']){
     const d=template[build](316,198,opts);
-    assert.equal(d,specimen[build](316,198,opts));
     assert.equal(d,template[build](316,198,{...opts,alpha:45,optimize:false}));
     assert.equal(d.match(/C /g)?.length,4*segs,label);
     assert.doesNotMatch(d,/A |NaN|Infinity/);
@@ -205,7 +201,6 @@ for(const segs of [2,3]){
   ]){
     const inner=template[name](...params);
     assert.ok(inner.includes('C ') && !/NaN|Infinity/.test(inner));
-    assert.equal(inner,specimen[name](...params));
   }
   console.log(label+' 通过，d = 54 px 时最大采样径向偏差 '+(54*error).toFixed(5)+' px。');
 }
@@ -232,7 +227,6 @@ for(const segs of [2,3]){
       ['buildExactOffsetCapsulePath',[48,32,16,64,opts],16,2]
     ]){
       const path=template[method](...params);
-      assert.equal(path,specimen[method](...params));
       assert.doesNotMatch(path,/C |NaN|Infinity/);
       assert.equal(path.split('A '+r+','+r+' ').length-1,count);
     }
@@ -295,14 +289,11 @@ function halfRadialError(n,half,steps) {
         if(k%50===0)peakHigh[segs]=Math.max(peakHigh[segs],1024*error);
       }
       if(k%50 && k>=2050)continue;
-      assert.deepEqual(unit,specimen.getUnit4C1A4C(...args),label);
       const opts={law,n,segs:count,fitMode:mode,d:54};
       const cap=template.getUnitCapsuleData(...args);
-      assert.deepEqual(cap,specimen.getUnitCapsuleData(...args),label);
       checkJoin(checkPieces(cap.cubics,label),{x:1,y:1,th:Math.PI/2,k:0},label);
       for(const [method,size] of [['buildSmoothRectPath',segs],['buildSmoothCapsulePath',count]]){
         const d=template[method](316,198,opts);
-        assert.equal(d,specimen[method](316,198,opts),label);
         assert.equal(d.match(/C /g)?.length,4*(n<2.05?Math.max(4,size):size===2&&n<2.206?3:size),label);
         assert.doesNotMatch(d,/NaN|Infinity|A /);
         assert.notEqual(d,template[method](316,198,{...opts,n:n===4?5:4}),label);
@@ -334,7 +325,6 @@ function halfRadialError(n,half,steps) {
       assert.ok(Math.abs(samples.pts[96].k-mid.k)<1e-10,label);
       const offset=[316,198,5,54,law,27,count,mode,true,n];
       const inner=template.buildExactOffsetRectPath(...offset);
-      assert.equal(inner,specimen.buildExactOffsetRectPath(...offset));
       assert.doesNotMatch(inner,/Infinity|NaN/);
     }
   }
@@ -390,7 +380,6 @@ for (const n of [2.05,2.1,2.25,4,6,8]) for (const segs of [2,3,4,8,16]) {
   const options={d:1024,law:'squircle-4',segs,n,fitMode:'pure'};
   const limit=template.getSmoothInsetLimit(4096,3072,options);
   assert.ok(limit>120);
-  assert.equal(limit,specimen.getSmoothInsetLimit(4096,3072,options));
   assert.ok(Math.abs(limit-template.getSmoothInsetLimit(4096,2048,{...options,capsule:true}))<1e-8);
   const {gapError,radialError}=checkGap(1024,120,n,segs);
   maxGapError = Math.max(maxGapError, gapError);
@@ -404,7 +393,6 @@ assert.ok(checkGap(83,18,6,2).gapError<.002);
 for(const segs of [8,16])for(const method of ['buildSmoothRectPath','buildSmoothCapsulePath']){
   const opts={law:'squircle-4',n:2.05,segs,fitMode:'pure',d:54};
   const path=template[method](216,108,opts);
-  assert.equal(path,specimen[method](216,108,opts));
   const [a,b]=path.split(' C ').slice(1,3).map(piece=>piece.split(' ').slice(0,3).map(pair=>{
     const [x,y]=pair.split(',').map(Number);
     return {x,y};
@@ -465,13 +453,12 @@ for (const law of ['cubic-g3','cubic-g3-k5']) for (const segs of [4,8,16]) {
   for (const d of [54,55]) {
     const args = [law,45,segs,'pure'];
     const options = { law, alpha:45, segs, fitMode:'pure', d };
-    const minR = d/specimen.getUnit4C1A4C(...args).maxKPerD;
+    const minR = d/template.getUnit4C1A4C(...args).maxKPerD;
     const {max,t,safe,innerD} = specimen.scInsetGeometry({...box,options},'offset',minR,30);
     assert.equal(max, d===54 ? 26 : 27, `${law} ${segs}C 等距内缩上限`);
     assert.ok(safe && t===max && innerD===d-t);
-    const path = specimen.buildExactOffsetRectPath(box.w,box.h,t,d,...args);
+    const path = template.buildExactOffsetRectPath(box.w,box.h,t,d,...args);
     assert.ok(path.startsWith(`M ${box.w-2*t-innerD},0 C `), '等距内框退回了同形缩角');
-    assert.equal(path, template.buildExactOffsetRectPath(box.w,box.h,t,d,...args));
   }
 }
 const full = {...box, options:{d:90,law:'exp-default',alpha:27}};

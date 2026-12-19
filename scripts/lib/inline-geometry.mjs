@@ -1,0 +1,29 @@
+// Classic scripts are built from a small ESM subset. Reject new module syntax at build time.
+import { Script } from 'node:vm';
+
+export function classicBody(source) {
+  const body = source.replace(/^export (?=(?:function|const) )/gm, '').trimEnd();
+  new Script('"use strict";\n' + body);
+  return body;
+}
+
+function marker(source, line) {
+  const at = source.indexOf(line);
+  if (at < 0 || at !== source.lastIndexOf(line) || (at && source[at-1] !== '\n') ||
+      !/^(?:\r?\n|$)/.test(source.slice(at + line.length))) {
+    throw new Error('Expected one standalone marker: ' + line);
+  }
+  return at;
+}
+
+// The standalone page owns its DOM adapter. Only inject the math used by both renderers.
+export function embedGeometry(html, source) {
+  const begin = '// BEGIN generated geometry';
+  const start = marker(html, begin) + begin.length;
+  const end = marker(html, '// END generated geometry');
+  const body = classicBody(source.slice(0, marker(source, '// END shared geometry')));
+  if (start >= end || !body || /<\/?script\b/i.test(body) || /<\/?script\b/i.test(html.slice(start, end))) {
+    throw new Error('Invalid inline geometry boundaries');
+  }
+  return html.slice(0, start) + '\n' + body + '\n' + html.slice(end);
+}

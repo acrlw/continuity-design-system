@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare 14 corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [API](docs/api.md) · [中文](README.md)
+**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare 14 corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
 
 Continuity is an open-source design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
 
@@ -19,6 +19,16 @@ The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.ht
 | [Export a theme](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Pick a palette in section 01. Set typography and density in **外观设置** in the bottom toolbar. Navigate to section 18 in the same page to export JSON, DTCG tokens or CSS. |
 
 The global selector offers 12 curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default exponential transition raises curvature gradually from zero to the curvature of the arc. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
+
+## Use Continuity with an AI agent
+
+Clone this repository or [download and extract the ZIP](https://github.com/acrlw/continuity-design-system/archive/refs/heads/main.zip). Give the agent access to the entire directory. Ask it to start with [SKILL.md](SKILL.md) and follow the references for your task. If your tool supports skills, load the entire folder containing `SKILL.md` as `continuity-design-system`. In Codex, invoke it with `$continuity-design-system`.
+
+> Read `SKILL.md` at the root of the Continuity repository. Use the `ui` guidelines to build a settings panel with Account and Notifications tabs. Draw the frame, selection and focus ring with Continuous Corners. Deliver a working page and verify arrow key navigation and the layout at 320 px wide.
+
+Run `node scripts/brief.mjs ui` from the repository root to print a JSON brief with design settings, relevant guidelines, example files and acceptance checks. Replace `ui` with `ux`, `print`, `blog`, `graphic` or `video` for other tasks. The script has no external dependencies. Without Node.js, the agent can read `defaults` and `media` in [spec.json](spec.json) directly.
+
+[Section 14](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) has sample prompts for each medium. To reuse your colors and corner settings, export JSON or DTCG from [section 18](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) and attach the file to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
 
 ## Use Continuity in a project
 

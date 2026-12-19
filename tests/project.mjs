@@ -3,16 +3,22 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as corners from '../src/smooth-corner.js';
+import { embedGeometry } from '../scripts/lib/inline-geometry.mjs';
 import { inspectJoin } from '../scripts/lib/join-study.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const read = file => readFileSync(path.join(root, file), 'utf8');
+// A publishing tool can validate an in-memory draft without overwriting a checkout.
+const input = process.argv.includes('--stdin') ? readFileSync(0, 'utf8') : undefined;
+const read = file => file === 'specimen.html' && input !== undefined
+  ? input : readFileSync(path.join(root, file), 'utf8');
+if (input !== undefined) {
+  assert.ok(embedGeometry(input, read('src/smooth-corner.js')) === input, 'Rebuild the embedded geometry');
+}
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
 assert.equal(pkg.main, pkg.exports['.'].import);
 assert.equal(pkg.types, pkg.exports['.'].types);
 const declared = [...read(pkg.types).matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]);
-assert.equal(declared.length, 17, 'Check the public API before changing the export count');
 assert.deepEqual(declared.sort(), Object.keys(corners).sort(), 'Runtime and declaration exports differ');
 const api = read('docs/api.md');
 for (const name of declared) assert.ok(api.includes(name), 'Missing API entry ' + name);
@@ -161,4 +167,4 @@ for (const medium of Object.values(spec.media)) {
   for (const rule of medium.rules) check('spec.json', 'rules/' + rule + '.md');
 }
 assert.equal(problems.size, 0, [...problems].join('\n'));
-console.log('Project checks passed · 17 exports · 19 sections · ' + docs.size + ' documents');
+console.log('Project checks passed · ' + declared.length + ' exports · ' + sections.length + ' sections · ' + docs.size + ' documents');

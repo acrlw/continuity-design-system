@@ -7524,6 +7524,11 @@ function initAllRanges() {
 /* ==========================================================================
    C. 圆角路径与控件绘制。默认用 4C + 1A + 4C 近似指数缓和曲线与圆弧。
    ========================================================================== */
+// BEGIN generated geometry
+/**
+ * 连续圆角几何。默认以指数商定义曲率，每侧用四段三次 Bézier 近似，中央保留圆弧。
+ * 矩形内缩传外框尺寸，胶囊内缩传内框尺寸。两种路径都使用内框局部坐标。
+ */
 const EXP_QUOT = (u, a) => u <= 0 ? 0 : (u >= 1 ? 1 : 1 / (1 + Math.exp(-a * (1 / (1 - u) - 1 / u))));
 const SMOOTH_LAWS = {
   'exp-default': { label:'G∞ 指数商 · a = √3/2（默认）', kind:'ramp', F: u => EXP_QUOT(u, Math.sqrt(3)/2) },
@@ -7534,16 +7539,35 @@ const SMOOTH_LAWS = {
   'poly-g4':     { label:'G⁴ 五次多项式（order = 4）',  kind:'ramp', F: u => u<=0?0:u>=1?1:u*u*u*(10+u*(-15+6*u)) },
   'poly-g3':     { label:'G³ 三次多项式（order = 3）',  kind:'ramp', F: u => u<=0?0:u>=1?1:u*u*(3-2*u) },
   'poly-g2':     { label:'G² 欧拉回旋曲线（Clothoid）', kind:'ramp', F: u => Math.max(0,Math.min(1,u)) },
-  'cubic-g3':    { label:'直边 G²、圆弧端 G³（单段贝塞尔）', kind:'cubic_g3', shiftK:null, F: u => u },
-  'cubic-g3-k5': { label:'两端 G²（圆心内移系数 1/5）', kind:'cubic_g3', shiftK:0.2,  F: u => u },
-  'cubic-g2':    { label:'两端 G²（固定圆心）', kind:'cubic_g2', F: u => u },
+  'cubic-g3':    { label:'G²/G³ 单段贝塞尔 1C+1A+1C（圆心内移 k*）', kind:'cubic_g3', shiftK:null, F: u => u },
+  'cubic-g3-k5': { label:'G² 单段贝塞尔 1C+1A+1C（工程推荐 k = 1/5）', kind:'cubic_g3', shiftK:0.2,  F: u => u },
+  'cubic-g2':    { label:'G² 单段贝塞尔 1C+1A+1C (Blog 1)', kind:'cubic_g2', F: u => u },
   'squircle-4':  { label:'超椭圆 Squircle（Lamé）', kind:'squircle', n: 4, F: u => u },
   'circle':      { label:'G¹ 传统 1/4 圆弧（对照）',    kind:'circle', F: () => 1 },
   'micro':       { label:'纸感微圆角（5px）',           kind:'micro', F: () => 1 }
 };
+for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
+Object.freeze(SMOOTH_LAWS);
+
 // 同一组控制点可按半径缩放。限制缓存大小，避免连续输入任意小数角度时无限积累。
 const UNIT_CACHE = new Map();
+// 对外返回缓存引用。只在写入时冻结控制点和弧长样本，调用方之间无需深拷贝。
+function freezeCubics(cubics) {
+  for (const c of cubics) {
+    Object.freeze(c.p0); Object.freeze(c.p1);
+    Object.freeze(c.p2); Object.freeze(c.p3);
+    Object.freeze(c);
+  }
+  Object.freeze(cubics);
+}
 function cacheUnit(key, value) {
+  if (value.cubics) freezeCubics(value.cubics);
+  if (value.quadrant) freezeCubics(value.quadrant);
+  if (value.pts) {
+    for (const point of value.pts) Object.freeze(point);
+    Object.freeze(value.pts);
+  }
+  Object.freeze(value);
   if (UNIT_CACHE.size >= 512) UNIT_CACHE.delete(UNIT_CACHE.keys().next().value);
   UNIT_CACHE.set(key, value);
 }
@@ -10613,7 +10637,6 @@ function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alph
   return emitSmoothRect(wi, hi, cf.LIn, Math.PI/2 - 2*cf.aRad > 1e-10 ? cf.RIn : 0, cs);
 }
 
-// 内缩到最小曲率半径时，偏移曲线会失去正则性。滑杆上限与拟合共用同一容差。
 const SMOOTH_OFFSET_LIMIT = 1 - 1e-8;
 // 返回外框的最小曲率半径（px），等距内缩必须严格小于该值。
 // 半径取自实际拟合控制点，包括接近圆时自动增加的段。
@@ -10683,21 +10706,26 @@ function offsetSmoothCubics(cubics, T) {
   return out;
 }
 
-// 同一单位曲线、起弯距离（胶囊用半径）和累计内缩量只拟合一次。
-// 直边长短只影响最后的平移。每种形状只保留当前单位曲线，失效的偏移也能复用。
-const rectOffsets={entries:new Map()}, capOffsets={entries:new Map()};
-function fittedOffset(u,size,T,cap=false){
-  const cache=cap?capOffsets:rectOffsets;
-  const entries=cache.entries;
-  if(cache.unit!==u){entries.clear();cache.unit=u;}
-  const key=size+':'+T;
-  if(entries.has(key))return entries.get(key);
-  const cs=cap?smoothCapCubics({u,R:size}):smoothCornerCubics(u.cubics,size);
-  const result=offsetSmoothCubics(cs,T);
-  if(entries.size>=32)entries.clear();
-  entries.set(key,result);
-  return result;
+// 内缩曲线只取决于单位轮廓、尺寸和内缩量，不依赖直边长度。
+// 矩形和胶囊各自只保留当前单位轮廓，切换参数时释放旧表。
+function offsetCache(toCubics) {
+  let unit;
+  const entries = new Map();
+  return (shape, size, inset) => {
+    if (shape !== unit) {
+      entries.clear();
+      unit = shape;
+    }
+    const key = size + ':' + inset;
+    if (entries.has(key)) return entries.get(key);
+    const result = offsetSmoothCubics(toCubics(shape, size), inset);
+    if (entries.size >= 32) entries.clear();
+    entries.set(key, result);
+    return result;
+  };
 }
+const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
+const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
 
 // w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
 function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true } = {}) {
@@ -10707,7 +10735,7 @@ function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alp
   const cap = resolveSmoothCapsule(w + 2*T, h + 2*T, opts);
   if (cap.u.kind === 'circle') return law==='squircle-4'?smoothCircleCapsule(w,h):smoothRoundRect(w, h, Math.min(w,h)/2);
   const hasArc = cap.u.betaFull > 1e-10;
-  const cs = hasArc && T >= cap.R ? null : fittedOffset(cap.u,cap.R,T,true);
+  const cs = hasArc && T >= cap.R ? null : offsetCap(cap.u, cap.R, T);
   if (!cs) return buildSmoothCapsulePath(w, h, opts);
   return emitSmoothCapsule(w, h, cap.Dcap - T, hasArc ? cap.R - T : 0, cs);
 }
@@ -10721,7 +10749,7 @@ function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha
   if (!T) return buildSmoothRectPath(w, h, { ...opts, d: D });
   const u = getUnit4C1A4C(lawKey, alpha, segs, fitMode, optimize, n);
   if (!u.cubics.length || !D) return smoothRoundRect(wi, hi, D*u.R-T);
-  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : fittedOffset(u,D,T);
+  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : offsetRect(u, D, T);
   if (!cs) {
     // 正则偏移已失效。按对角线处的间距重新取同形圆角，最小为直角。
     return buildSmoothRectPath(wi, hi, { ...opts, d: Math.max(0, D - T*getLawKFactor(lawKey, alpha, n)) });
@@ -10729,7 +10757,7 @@ function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default', alpha
   return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
 }
 
-function getLawKFactor(lawKey, alphaDeg = 27, n = 4) {
+function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4) {
   if (lawKey === 'squircle-4') n = squircleExponent(n);
   if (lawKey === 'micro' || (lawKey === 'squircle-4' && n === 2)) return 1;
   if (lawKey === 'circle') return 1 / getCircleEquivR(alphaDeg);
@@ -10760,6 +10788,7 @@ function getLawKFactor(lawKey, alphaDeg = 27, n = 4) {
   cacheUnit(key, kf);
   return kf;
 }
+// END generated geometry
 
 let pageCornerMode = 'exp-default';
 const pageCornerCfg = {

@@ -1,6 +1,6 @@
 # 参与开发
 
-[几何模块](src/smooth-corner.js)与[离线样本](specimen.html)各有一份曲线实现。前者供项目导入，后者允许直接打开本地 HTML。两者对同一组参数应给出相同的控制点和 SVG 路径。[界面适配器](src/continuous-ui.js)负责测量、裁切、描边与焦点状态。
+[几何模块](src/smooth-corner.js)是曲线算法的唯一源文件。直边过渡、圆弧、胶囊、法向偏移与采样只依赖数值参数。[界面适配器](src/continuous-ui.js)负责测量、裁切、描边与焦点。页面负责交互状态和键盘行为。
 
 ## 本地检查
 
@@ -8,12 +8,12 @@
 
 | 改动范围 | 同步与验证 |
 | --- | --- |
-| 曲线构造、拟合、内缩、路径输出 | 同步 `src/smooth-corner.js` 与 `specimen.html`，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
+| 曲线构造、拟合、内缩、路径输出 | 修改几何模块，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
 | 公共 API | 同步 [类型声明](src/smooth-corner.d.ts)、[界面类型](src/continuous-ui.d.ts)和 [API 参考](docs/api.md)，运行 `npm run test:types` 与 `npm test` |
 | 组件、裁切、描边或交互 | 改动适配器源码后运行 `npm run build:ui`，再执行浏览器测试 |
 | 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 18 节导出的设置，按需重新生成图版与手册 |
 
-`npm run build:ui` 将两个模块打包成 [离线脚本](src/continuous-ui.global.js)。请随源码一并提交。`npm test` 会核对离线脚本、图稿及测量数据，检查导出名称和文档链接，并运行[几何回归测试](tests/corner-fit.mjs)。
+`npm run build:ui` 生成[离线脚本](src/continuous-ui.global.js)，并更新[交互样本](specimen.html)中 `BEGIN generated geometry` 和 `END generated geometry` 之间的代码。这个区域由构建器维护。请连同源码一起提交生成物。`npm test` 会核对离线脚本、图稿及测量数据，检查导出名称和文档链接，并运行[几何回归测试](tests/corner-fit.mjs)。
 
 ### 几何验证
 
@@ -74,6 +74,8 @@ python3 scripts/prepare-pdf.py
 GitHub Pages 从 `main` 分支根目录发布静态文件。保留 `.nojekyll`，以便原样提供模板和样本。站点根入口 [index.html](index.html) 将查询参数和片段传给 [完整样本](specimen.html)。[双语几何演示](playground.html) 使用 ES 模块。
 
 在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开[全局圆角对照](http://127.0.0.1:8000/?settings=corners#sec-ui)检查第 06 节的标签与按钮，再打开[双语演示](http://127.0.0.1:8000/playground.html)检查语言切换和导出。移动文件或更改章节 ID 时，运行 `npm test` 核对中英文 README 的线上链接。
+
+发布工具可用 `node tests/project.mjs --stdin < draft.html` 在写入仓库前检查候选页面。检查覆盖内联几何、目录顺序、相对链接与定位锚点。它不会执行页面脚本。实际渲染和交互由浏览器测试验证。
 
 ## 提交前
 

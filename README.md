@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换 14 种圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[API](docs/api.md)　·　[English](README.en.md)
+**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换 14 种圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
 
 Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
 
@@ -19,6 +19,16 @@ Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。�
 | [导出主题](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 在第 01 节选配色，在底部「外观设置」调整字体与密度，再从同一页的第 18 节导出 JSON、DTCG 或 CSS。 |
 
 全局菜单的 14 项包括 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认的指数缓和从零逐渐增至圆弧曲率。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
+
+## 让 AI Agent 使用设计规范
+
+克隆仓库或[下载并解压 ZIP](https://github.com/acrlw/continuity-design-system/archive/refs/heads/main.zip)，把完整目录放在 Agent 可读取的工作区。让 Agent 从 [SKILL.md](SKILL.md) 开始，按任务读取所需的规范、模板和代码。如果所用工具支持 Skill，把含有 `SKILL.md` 的整个目录作为 `continuity-design-system` 加载。在 Codex 中可以用 `$continuity-design-system` 调用。
+
+> 请阅读 Continuity 仓库根目录的 `SKILL.md`，按 `ui` 规范实现一个包含「账户」和「通知」两个标签页的设置面板。用 Continuous Corners 绘制外框、选中底色和焦点环。交付可运行的页面，验证方向键切换和 320 px 宽度下的布局。
+
+在仓库根目录运行 `node scripts/brief.mjs ui` 可生成一份 JSON，列出设计参数、相关规范、示例文件和验收项。其他用途可将 `ui` 换成 `ux`、`print`、`blog`、`graphic` 或 `video`。脚本无需安装依赖。没有 Node.js 时，Agent 可直接读取 [spec.json](spec.json) 的 `defaults` 和 `media`。
+
+[第 14 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf)可按媒介复制任务示例。要沿用自己的配色和圆角参数，从[样本第 18 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export)导出 JSON 或 DTCG，随任务附上文件。用 `node scripts/brief.mjs ui --settings ./tokens.json` 读取快照，将路径替换为实际文件路径。
 
 ## 在项目中使用
 

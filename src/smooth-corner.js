@@ -19,28 +19,48 @@ export const SMOOTH_LAWS = {
   'circle':      { label:'G¹ 传统 1/4 圆弧（对照）',    kind:'circle', F: () => 1 },
   'micro':       { label:'纸感微圆角（5px）',           kind:'micro', F: () => 1 }
 };
+for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
+Object.freeze(SMOOTH_LAWS);
+
 // 同一组控制点可按半径缩放。限制缓存大小，避免连续输入任意小数角度时无限积累。
 const UNIT_CACHE = new Map();
+// 对外返回缓存引用。只在写入时冻结控制点和弧长样本，调用方之间无需深拷贝。
+function freezeCubics(cubics) {
+  for (const c of cubics) {
+    Object.freeze(c.p0); Object.freeze(c.p1);
+    Object.freeze(c.p2); Object.freeze(c.p3);
+    Object.freeze(c);
+  }
+  Object.freeze(cubics);
+}
 function cacheUnit(key, value) {
+  if (value.cubics) freezeCubics(value.cubics);
+  if (value.quadrant) freezeCubics(value.quadrant);
+  if (value.pts) {
+    for (const point of value.pts) Object.freeze(point);
+    Object.freeze(value.pts);
+  }
+  Object.freeze(value);
   if (UNIT_CACHE.size >= 512) UNIT_CACHE.delete(UNIT_CACHE.keys().next().value);
   UNIT_CACHE.set(key, value);
 }
 
 // 三次曲线在参数 t 处的位置、切向、曲率和曲率导数的符号。
 // 局部坐标沿上边向右、向下为正，内法向为 (-sin θ, cos θ)。
-function smoothCubicPoint({ p0, p1, p2, p3 }, t) {
+function smoothCubicPoint({ p0, p1, p2, p3 }, t, out = {}) {
   const u = 1 - t;
   const x0 = p1.x - p0.x, x1 = p2.x - p1.x, x2 = p3.x - p2.x;
   const y0 = p1.y - p0.y, y1 = p2.y - p1.y, y2 = p3.y - p2.y;
   const vx = 3*(x0*u*u + 2*x1*t*u + x2*t*t), vy = 3*(y0*u*u + 2*y1*t*u + y2*t*t);
   const ax = 6*((x1-x0)*u + (x2-x1)*t), ay = 6*((y1-y0)*u + (y2-y1)*t);
   const v2 = vx*vx + vy*vy, speed = Math.sqrt(v2), cross = vx*ay - vy*ax;
-  return {
-    x: p0.x*u**3 + 3*p1.x*t*u*u + 3*p2.x*t*t*u + p3.x*t**3,
-    y: p0.y*u**3 + 3*p1.y*t*u*u + 3*p2.y*t*t*u + p3.y*t**3,
-    th: Math.atan2(vy, vx), k: cross / (v2*speed), speed,
-    slope: 6*(vx*(y2-2*y1+y0) - vy*(x2-2*x1+x0))*v2 - 3*cross*(vx*ax + vy*ay)
-  };
+  out.x = p0.x*u**3 + 3*p1.x*t*u*u + 3*p2.x*t*t*u + p3.x*t**3;
+  out.y = p0.y*u**3 + 3*p1.y*t*u*u + 3*p2.y*t*t*u + p3.y*t**3;
+  out.th = Math.atan2(vy, vx);
+  out.k = cross / (v2*speed);
+  out.speed = speed;
+  out.slope = 6*(vx*(y2-2*y1+y0) - vy*(x2-2*x1+x0))*v2 - 3*cross*(vx*ax + vy*ay);
+  return out;
 }
 
 function smoothPeakK(c) {
@@ -67,19 +87,26 @@ function smoothCornerCubics(cubics, D = 1) {
 }
 
 // 为等弧长查询建表。每个参数小区间对速度积分，不能直接把 t 当作弧长。
-function smoothCubicTable(cubics, steps) {
-  const table = [];
-  let s = 0;
+function smoothCubicTable(cubics, steps, table = []) {
+  let s = 0, index = 0;
   for (const c of cubics) {
-    let prev = smoothCubicPoint(c, 0);
-    if (!table.length) table.push({ ...prev, s });
+    // 辛普森积分在半步处只用到速度。保留原步数和运算顺序，省掉半步的曲率和切线计算。
+    const {p0,p1,p2,p3} = c;
+    const x0 = p1.x-p0.x, x1 = p2.x-p1.x, x2 = p3.x-p2.x;
+    const y0 = p1.y-p0.y, y1 = p2.y-p1.y, y2 = p3.y-p2.y;
+    let prev = smoothCubicPoint(c, 0, index ? undefined : table[0]);
+    if (!index) { prev.s = s; table[index++] = prev; }
     for (let j = 1; j <= steps; j++) {
-      const p = smoothCubicPoint(c, j / steps);
-      s += (prev.speed + 4 * smoothCubicPoint(c, (j - 0.5) / steps).speed + p.speed) / (6 * steps);
-      table.push({ ...p, s });
+      const p = smoothCubicPoint(c, j / steps, table[index]);
+      const t = (j - 0.5) / steps, u = 1 - t;
+      const vx = 3*(x0*u*u + 2*x1*t*u + x2*t*t), vy = 3*(y0*u*u + 2*y1*t*u + y2*t*t);
+      s += (prev.speed + 4 * Math.sqrt(vx*vx + vy*vy) + p.speed) / (6 * steps);
+      p.s = s;
+      table[index++] = p;
       prev = p;
     }
   }
+  table.length = index;
   return table;
 }
 
@@ -2953,20 +2980,36 @@ function smoothCubicCommands(cs, xy, reverse = false) {
 // 高段数超椭圆在 n 接近 2 时首段很短。保留浮点坐标，避免在 SVG 接缝处放大舍入误差。
 const preciseXY = (x,y) => x+','+y;
 
-function emitSmoothRect(w, h, D, r, cs, fullCorner = false, precise = false) {
+function emitSmoothRect(w,h,D,r,cs,fullCorner=false,precise=false) {
   const pair=precise?preciseXY:smoothXY;
-  const end = cs[cs.length-1].p3;
-  const corner = xy => [
-    smoothCubicCommands(cs, (x,y) => xy(D-x,y)),
-    r > 0 ? smoothArc(r, xy(end.y,D-end.x)) : '',
-    fullCorner ? '' : smoothCubicCommands(cs, (x,y) => xy(y,D-x), true)
-  ].filter(Boolean).join(' ');
-  return [
-    `M ${pair(w-D,0)}`, corner((x,y) => pair(w-x,y)),
-    `L ${pair(w,h-D)}`, corner((x,y) => pair(w-y,h-x)),
-    `L ${pair(D,h)}`, corner((x,y) => pair(x,h-y)),
-    `L ${pair(0,D)}`, corner((x,y) => pair(y,x)), 'Z'
-  ].join(' ');
+  // 正数保留 10 位小数后，整数部分至多 5 位，且无需去尾零或指数表示时，
+  // 该字符串已经是 String(+s) 的形式。其他数值仍按原先规则序列化。
+  const fmt = precise ? String : n => {
+    const s=n.toFixed(10);
+    return n>=1e-6 && n<1e5 && !s.endsWith('0') ? s : String(+s);
+  };
+  // 前四项是各角缓入的坐标，后四项是同一点交换 x/y 后用于缓出的坐标。
+  const point = p => {
+    const x=D-p.x, y=p.y, X=fmt(x), Y=fmt(y);
+    const wx=fmt(w-x), wy=fmt(w-y), hx=fmt(h-x), hy=fmt(h-y);
+    return [wx+','+Y, wy+','+hx, X+','+hy, Y+','+X,
+            wy+','+X, wx+','+hy, Y+','+hx, X+','+Y];
+  };
+  const head=['M '+pair(w-D,0),'L '+pair(w,h-D),'L '+pair(D,h),'L '+pair(0,D)];
+  const tail=['','','',''];
+  let end, last;
+  for(const c of cs) {
+    const start=last && c.p0.x===last.x && c.p0.y===last.y ? end : point(c.p0);
+    const a=point(c.p1), b=point(c.p2);
+    end=point(c.p3); last=c.p3;
+    for(let i=0;i<4;i++) {
+      head[i]+=' C '+a[i]+' '+b[i]+' '+end[i];
+      if(!fullCorner)tail[i]=' C '+b[i+4]+' '+a[i+4]+' '+start[i+4]+tail[i];
+    }
+  }
+  const arc=r>0?' A '+pair(r,r)+' 0 0 1 ':'';
+  for(let i=0;i<4;i++) head[i]+=(arc?arc+end[i+4]:'')+tail[i];
+  return head.join(' ')+' Z';
 }
 
 // d 从矩形的直角顶点量到起弯点。d 取上限时，短边上的直线恰好消失。
@@ -3136,6 +3179,27 @@ function offsetSmoothCubics(cubics, T) {
   return out;
 }
 
+// 内缩曲线只取决于单位轮廓、尺寸和内缩量，不依赖直边长度。
+// 矩形和胶囊各自只保留当前单位轮廓，切换参数时释放旧表。
+function offsetCache(toCubics) {
+  let unit;
+  const entries = new Map();
+  return (shape, size, inset) => {
+    if (shape !== unit) {
+      entries.clear();
+      unit = shape;
+    }
+    const key = size + ':' + inset;
+    if (entries.has(key)) return entries.get(key);
+    const result = offsetSmoothCubics(toCubics(shape, size), inset);
+    if (entries.size >= 32) entries.clear();
+    entries.set(key, result);
+    return result;
+  };
+}
+const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
+const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
+
 // w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
 export function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-default', alpha = 27, n, segs = 4, fitMode = 'arc', optimize = true } = {}) {
   if (!(w > 0 && h > 0)) return '';
@@ -3144,7 +3208,7 @@ export function buildExactOffsetCapsulePath(w, h, T, outerH, { law = 'exp-defaul
   const cap = resolveSmoothCapsule(w + 2*T, h + 2*T, opts);
   if (cap.u.kind === 'circle') return law==='squircle-4'?smoothCircleCapsule(w,h):smoothRoundRect(w, h, Math.min(w,h)/2);
   const hasArc = cap.u.betaFull > 1e-10;
-  const cs = hasArc && T >= cap.R ? null : offsetSmoothCubics(smoothCapCubics(cap), T);
+  const cs = hasArc && T >= cap.R ? null : offsetCap(cap.u, cap.R, T);
   if (!cs) return buildSmoothCapsulePath(w, h, opts);
   return emitSmoothCapsule(w, h, cap.Dcap - T, hasArc ? cap.R - T : 0, cs);
 }
@@ -3158,7 +3222,7 @@ export function buildExactOffsetRectPath(w, h, T, outerD, lawKey = 'exp-default'
   if (!T) return buildSmoothRectPath(w, h, { ...opts, d: D });
   const u = getUnit4C1A4C(lawKey, alpha, segs, fitMode, optimize, n);
   if (!u.cubics.length || !D) return smoothRoundRect(wi, hi, D*u.R-T);
-  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : offsetSmoothCubics(smoothCornerCubics(u.cubics, D), T);
+  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : offsetRect(u, D, T);
   if (!cs) {
     // 正则偏移已失效。按对角线处的间距重新取同形圆角，最小为直角。
     return buildSmoothRectPath(wi, hi, { ...opts, d: Math.max(0, D - T*getLawKFactor(lawKey, alpha, n)) });
@@ -3197,6 +3261,8 @@ export function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4) {
   cacheUnit(key, kf);
   return kf;
 }
+
+// END shared geometry
 
 // 保留旧版函数名。
 export const getUnitCorner4C1A4C = getUnit4C1A4C;
