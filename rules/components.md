@@ -68,22 +68,22 @@
 
 示例里的选项可多选。单选组在组件中维护 `aria-checked` 与键盘焦点。`bindSmoothGroup` 只管理轮廓，监听尺寸、像素比与直接子按钮的增减。图标按钮加 `data-icon` 和可读的 `aria-label`。调整 `--tool-inset` 或 `--row-inset` 后可主动调用 `refresh()`。
 
+### 标签页和其他圆角表面
+
+[第 06 节](../specimen.html#surface-tabs)可检查标签列表、选中底色和描边。键盘左右移动焦点，Home 和 End 跳到首尾，Tab 进入对应内容。焦点线画在内侧。选择动画只移动底色，保持文字、点击区和端部曲线不变。减少动态效果时直接切换。
+
+引入 [基础样式](../templates/base.css)，用 [bindContinuousUI](../docs/api.md#continuous-ui) 接管 `role="tab"`、`.ds-tab` 以及系统控件。卡片、按钮、标签栏、弹层和输入框外层用 `data-continuous` 标记。菜单浮层放在裁切容器之外。新组件须在窄屏、键盘聚焦、动态插入和切换主题后复查。
+
 ### 开关
 
-[开关示例](../specimen.html#sec-a11y)的轨道高 `22px`，滑块直径 `18px`。滑块停在两端时，圆心与轨道的半圆圆心重合，沿法线的间距均为 `2px`。轨道与滑块共用一个 SVG 坐标系，在分数倍率下也只需对齐一次。直线与半圆相切，几何连续性为 $G^1$。
-
-沿用上面的样式表。开关由按钮处理点击和空格键，选中状态写在 `aria-checked` 上。
+[开关示例](../specimen.html#sec-a11y)的轨道高 `22px`，接入角上限为 12°。滑块直径 `18px`，保持正圆。停在端点时水平和垂直间隙均为 `2px`，斜向间隙随轨道变化。按钮响应点击和空格键，选中状态写在 `aria-checked` 上。若页面已挂载适配器，只需添加按钮和状态逻辑。
 
 ```html
-<button type="button" class="ds-switch" data-round-track id="readout"
-        role="switch" aria-label="显示读数" aria-checked="true">
-  <svg class="ds-track" width="40" height="22" viewBox="0 0 40 22"
-       aria-hidden="true" focusable="false">
-    <rect width="40" height="22" rx="11"/>
-    <circle cx="11" cy="11" r="9"/>
-  </svg>
-</button>
+<button type="button" class="ds-switch" id="readout"
+        role="switch" aria-label="显示读数" aria-checked="true"></button>
+<script src="../src/continuous-ui.global.js"></script>
 <script>
+  ContinuityUI.bindContinuousUI(document)
   const readout = document.querySelector('#readout')
   readout.addEventListener('click', () => {
     const checked = readout.getAttribute('aria-checked') === 'true'

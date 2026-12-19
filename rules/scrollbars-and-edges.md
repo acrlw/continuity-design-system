@@ -17,7 +17,6 @@
 .ds-scroll::-webkit-scrollbar-track { background: transparent; }
 .ds-scroll::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
-  border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }

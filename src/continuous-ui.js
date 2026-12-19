@@ -1,0 +1,192 @@
+import { applyAnalyticSmoothMask, bindSmoothGroup, buildSmoothCapsulePath, buildSmoothRectPath } from './smooth-corner.js';
+
+// Pair with templates/base.css. Only the documented controls and explicitly marked
+// surfaces are owned here. Keep popovers and outer shadows outside clipped elements.
+const uiRoots = new WeakMap();
+const uiGroups = '.ds-toolbar,.ds-option-list';
+const uiTargets = uiGroups + ',.ds-check,.ds-range,.ds-switch,.ds-badge,.ds-tab,.ds-btn,.ds-card,[role="tablist"],[role="tab"],[data-continuous]';
+
+function edgeMask(width, height, options, thickness, inset) {
+  const d = buildSmoothRectPath(width - 2 * inset, height - 2 * inset, options);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height +
+    '"><path transform="translate(' + inset + ' ' + inset + ')" fill="none" stroke="white" stroke-width="' +
+    thickness + '" d="' + d + '"/></svg>';
+  return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+}
+
+function saveSurface(el) {
+  const wasActive = el.classList.contains('sc-active');
+  const styles = ['clip-path', '-webkit-mask-box-image', 'border-radius', 'border-width', 'position', '--ct-check-edge']
+    .map(name => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
+  return () => {
+    for (const [name, value, priority] of styles) {
+      if (value) el.style.setProperty(name, value, priority);
+      else el.style.removeProperty(name);
+    }
+    if (!wasActive) el.classList.remove('sc-active');
+    el.querySelector(':scope > [data-smooth-outline]')?.remove();
+    delete el._scMaskSig;
+  };
+}
+
+// The browser owns the thumb and the larger hit area. Clip only the painted rail.
+function mountRail(input, win) {
+  const rail = input.ownerDocument.createElement('span');
+  rail.className = 'ct-rail';
+  input.before(rail);
+  rail.append(input);
+  const sync = () => {
+    const min = input.min === '' ? 0 : Number(input.min);
+    const max = input.max === '' ? 100 : Number(input.max);
+    const fraction = max > min ? (input.valueAsNumber - min) / (max - min) : 0;
+    rail.style.setProperty('--ct-value', 100 * Math.max(0, Math.min(1, fraction)) + '%');
+  };
+  const observer = new win.MutationObserver(sync);
+  observer.observe(input, { attributes: true, attributeFilter: ['min', 'max', 'value', 'step', 'style'] });
+  input.addEventListener('input', sync);
+  input.addEventListener('change', sync);
+  return {
+    paint(options) {
+      sync();
+      const width = parseFloat(win.getComputedStyle(input).width);
+      if (width > 0) {
+        const path = buildSmoothCapsulePath(width, 4, { ...options, alpha: options.capsuleAlpha });
+        rail.style.setProperty('--ct-rail', 'path("' + path + '")');
+        if (input.matches(':focus-visible')) {
+          rail.style.setProperty('--ct-focus-ring', edgeMask(width, 26, { ...options, d: 8 }, 2, 1));
+        }
+      }
+    },
+    destroy() {
+      observer.disconnect();
+      input.removeEventListener('input', sync);
+      input.removeEventListener('change', sync);
+      if (input.parentNode === rail) rail.replaceWith(input);
+      else rail.remove();
+    }
+  };
+}
+
+function mountSurface(el, win) {
+  if (el.matches('input.ds-range')) return mountRail(el, win);
+  const restore = saveSurface(el);
+  return {
+    paint(options) {
+      const mode = el.dataset.continuous;
+      const check = el.matches('.ds-check'), toggle = el.matches('.ds-switch');
+      const capsule = mode === 'capsule' || (mode == null && el.matches('.ds-switch,.ds-badge'));
+      const d = mode?.trim() && Number.isFinite(+mode) ? +mode : check ? 4.5 : options.d ?? 12;
+      const alpha = toggle ? Math.min(12, options.capsuleAlpha) :
+        capsule ? options.capsuleAlpha : options.alpha;
+      const focus = el.matches(':focus-visible') ||
+        (el.hasAttribute('data-continuous-stroke') && !!el.querySelector(':scope > :focus-visible'));
+      const strokeWidth = focus ? 2 : Number(el.dataset.continuousStroke) || 0;
+      const stroke = focus ? 'var(--ct-focus,var(--accent-fg,Highlight))' : 'var(--ct-stroke,var(--border-strong))';
+      const profile = { ...options, alpha, d, capsule };
+      if (capsule && options.smoothCapsule === false) profile.law = 'circle';
+      // A checkbox cannot host the SVG stroke layer. Its pseudo-element paints
+      // the same inside edge, leaving the browser's input and check mark intact.
+      if (check) {
+        el.style.setProperty('--ct-check-edge', edgeMask(16, 16, profile, focus ? 4.4 : 2.8, 0));
+      }
+      applyAnalyticSmoothMask(el, { ...profile, strokeWidth: check ? 0 : strokeWidth, stroke });
+    },
+    destroy: restore
+  };
+}
+
+/**
+ * Bind a Document or a mounted subtree. Use data-continuous="16" for an extent
+ * in CSS pixels, "capsule" for caps, or "off" to exclude an entire subtree.
+ * The host application owns selection, ARIA state and keyboard behavior.
+ */
+export function bindContinuousUI(root = document, init = {}) {
+  uiRoots.get(root)?.destroy();
+  const win = (root.ownerDocument || root).defaultView;
+  const options = { law: 'exp-default', alpha: 27, capsuleAlpha: 27, ...init };
+  const managed = new Map();
+  const forced = win.matchMedia('(forced-colors: active)');
+  const supported = win.CSS?.supports('clip-path', 'path("M0 0L1 0L0 1Z")');
+  let frame = 0, disposed = false;
+  const resize = win.ResizeObserver && new win.ResizeObserver(entries => {
+    for (const { target } of entries) managed.get(target)?.paint?.(options);
+  });
+  const release = el => {
+    resize?.unobserve(el);
+    managed.get(el).destroy();
+    managed.delete(el);
+  };
+  const refresh = changes => {
+    if (disposed) return;
+    Object.assign(options, changes);
+    const nodes = new Set();
+    if (supported && !forced.matches) {
+      if (root.matches?.(uiTargets)) nodes.add(root);
+      for (const el of root.querySelectorAll(uiTargets)) {
+        if (el.matches('button') && el.parentElement?.matches(uiGroups)) continue;
+        nodes.add(el);
+      }
+      for (const el of nodes) {
+        if (el.closest('[data-continuous="off"]') ||
+            (el.classList.contains('sc-active') && !managed.has(el))) nodes.delete(el);
+      }
+    }
+    for (const [el, binding] of managed) {
+      if (!nodes.has(el) || !!binding.refresh !== el.matches(uiGroups)) release(el);
+    }
+    for (const el of nodes) {
+      if (el.matches(uiGroups)) {
+        const toolbar = el.matches('.ds-toolbar');
+        const params = { ...options, alpha: toolbar ? options.capsuleAlpha : options.alpha };
+        if (toolbar && options.smoothCapsule === false) params.law = 'circle';
+        if (managed.has(el)) managed.get(el).refresh(params);
+        else managed.set(el, bindSmoothGroup(el, params));
+      } else {
+        if (!managed.has(el)) {
+          managed.set(el, mountSurface(el, win));
+          resize?.observe(el, { box: 'border-box' });
+        }
+        managed.get(el).paint(options);
+      }
+    }
+  };
+  const schedule = () => {
+    if (!frame && !disposed) frame = win.requestAnimationFrame(() => { frame = 0; refresh(); });
+  };
+  const focus = event => {
+    const surface = event.target.closest(uiTargets);
+    if (surface) managed.get(surface)?.paint?.(options);
+  };
+  const observer = new win.MutationObserver(records => {
+    if (records.some(record => record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(node =>
+          node.matches?.(uiTargets) || node.querySelector?.(uiTargets)))) schedule();
+  });
+  observer.observe(root, { subtree: true, childList: true, attributes: true,
+    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden'] });
+  root.addEventListener('focusin', focus);
+  root.addEventListener('focusout', focus);
+  root.addEventListener('reset', schedule);
+  forced.addEventListener('change', schedule);
+  win.addEventListener('resize', schedule);
+  const api = {
+    refresh,
+    destroy() {
+      if (disposed) return;
+      disposed = true;
+      observer.disconnect();
+      resize?.disconnect();
+      if (frame) win.cancelAnimationFrame(frame);
+      root.removeEventListener('focusin', focus);
+      root.removeEventListener('focusout', focus);
+      root.removeEventListener('reset', schedule);
+      forced.removeEventListener('change', schedule);
+      win.removeEventListener('resize', schedule);
+      for (const el of managed.keys()) release(el);
+      uiRoots.delete(root);
+    }
+  };
+  uiRoots.set(root, api);
+  refresh();
+  return api;
+}

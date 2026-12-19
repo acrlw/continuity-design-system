@@ -13,6 +13,25 @@ const badge = buildSmoothCapsulePath(112, 36, { alpha: 32 });
 
 Assign either string to the `d` attribute of an SVG `<path>` or pass it to `new Path2D(path)`. The origin is the top left. Positive x runs right and positive y runs down. Width, height, corner extent and inset use the same units. Each nonempty path is closed.
 
+## Continuous UI
+
+Use [the UI adapter](../src/continuous-ui.js) together with [base.css](../templates/base.css) for a whole screen. Apply the same geometry to cards, panels, chips, tabs, their states, control tracks and focus rings. Keep dots and round thumbs circular. [Section 06](../specimen.html#surface-tabs) is a working tab example with arrow keys, Home and End.
+
+```js
+import { bindContinuousUI } from '../src/continuous-ui.js';
+
+const ui = bindContinuousUI(document, { alpha: 27, capsuleAlpha: 27 });
+ui.refresh({ alpha: 20 }); // Subsequent changes merge with the current options.
+// At teardown call ui.destroy().
+```
+
+A classic [offline build](../src/continuous-ui.global.js) exposes `window.ContinuityUI.bindContinuousUI`. Choose one build per page. Rerun `npm run build:ui` after editing either source.
+
+- Pass a document or mounted element. The adapter watches sizes and added or removed controls. The host owns values, ARIA attributes and input events. Refresh after changing layout classes or setting a range value programmatically.
+- Automatic selectors include `[role="tablist"]`, `.ds-card`, `.ds-btn`, `[role="tab"]`, `.ds-tab`, `.ds-toolbar`, `.ds-option-list`, `.ds-badge`, `.ds-switch`, `.ds-check` and `.ds-range`. Groups own their direct buttons. Avoid a second binding on a managed surface.
+- Mark other elements with `data-continuous="16"` (extent in CSS px), `data-continuous="capsule"` or `data-continuous="off"` (skip subtree). Use a wrapper with `data-continuous-stroke="1"` for text fields. The adapter replaces ordinary borders. Set `--ct-stroke` and `--ct-focus` to customize the colors. Keep outside shadows and floating panels outside the clipped element.
+- The [options](../src/continuous-ui.d.ts) include the curve parameters, rectangle extent `d` (default 12), `capsuleAlpha` and `pixelCoverage`. Pass `smoothCapsule: false` to compare ordinary semicircular caps. A switch track or toolbar with a circular end button limits the requested entry angle to 12°. The round thumb keeps 2 px of axial clearance. Diagonal clearance varies. Forced colors and browsers without path clipping use the base styles.
+
 ## Rectangles
 
 `buildSmoothRectPath(w, h, options?) → string`

@@ -20,7 +20,7 @@ button, select, input, a { color: inherit; font: inherit; cursor: pointer; margi
 button, select { border: 0; padding: 0; background: transparent }
 a { text-decoration: none }
 a:hover, summary:hover { text-decoration: underline; text-underline-offset: 4px }
-:focus-visible, .switch input:focus-visible + span, .chart:focus-within { outline: 2px solid var(--arc); outline-offset: 3px }
+:focus-visible, .chart:focus-within { outline: 2px solid var(--arc); outline-offset: 3px }
 header, h1, nav, .tools, .row, .switch, .toggles, .legend, .legend li, button, .toggles label {
   display: flex;
   align-items: center;
@@ -32,21 +32,20 @@ h1 svg { width: 40px }
 h1 small { display: block; text-transform: uppercase; letter-spacing: 1.6px; font-size: 10px; margin-bottom: 4px; color: var(--ramp) }
 h2 { font-size: 16px; font-weight: 650 }
 nav { gap: clamp(12px, 2vw, 28px); color: var(--sub); font-size: 13px; font-weight: 500 }
-button { gap: 6px; justify-content: center; border-radius: 9px; font-weight: 550 }
+button { gap: 6px; justify-content: center; --corner: 9; font-weight: 550 }
 button svg { width: 16px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
-#language { padding: 6px 11px; border: 1px solid #cdd8dc }
+#language { position: relative; padding: 7px 12px; --line: #cdd8dc }
 #language:hover, #copy:hover { background: #e8eeef }
 #offline { padding: 14px; background: #ffefd7; overflow-wrap: anywhere }
 #offline:not([hidden]) ~ :is(main,details) { display: none }
 main {
   background: white;
-  border: 1px solid var(--edge);
-  border-radius: 18px;
+  padding: 1px;
+  --corner: 18;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(304px, 27vw, 356px);
   grid-template-areas: "drawing settings" "plot settings";
   grid-template-rows: 1fr auto;
-  box-shadow: 0 5px 16px #152c3705;
   overflow: hidden;
 }
 .drawing {
@@ -56,16 +55,24 @@ main {
   background: radial-gradient(#d8e3e6 .7px, transparent .95px) center / 18px 18px #fbfdfd;
 }
 .tools, .legend { flex-wrap: wrap; padding: 18px 24px }
-.switch { background: #edf1f3; padding: 3px; gap: 2px; border-radius: 10px; font-size: 13px }
+.switch { background: #edf1f3; padding: 3px; gap: 2px; --corner: 10; font-size: 13px }
 .switch label { flex: 1; position: relative; cursor: pointer }
 .switch input { position: absolute; opacity: 0 }
-.switch span { display: block; border-radius: 7px; line-height: 30px; text-align: center; white-space: nowrap; color: var(--sub) }
+.switch span { display: block; line-height: 30px; text-align: center; white-space: nowrap; color: var(--sub) }
 .tools .switch span { padding-inline: 15px }
-.switch input:checked + span { background: white; box-shadow: 0 1px 4px #1536411c; color: var(--ink); font-weight: 600 }
+.switch input:checked + span { background: white; color: var(--ink); font-weight: 600 }
 .switch input:disabled + span { opacity: .45; cursor: default }
 .toggles { font-size: 13px; gap: 20px }
 .toggles label { gap: 6px; cursor: pointer; min-height: 32px }
-.toggles input { width: 16px; height: 16px; accent-color: var(--ramp) }
+.switch label:has(input:checked) { filter: drop-shadow(0 1px 2px #1536411c) }
+.toggles label { position: relative }
+.toggles input { position: absolute; z-index: 1; opacity: 0; width: 16px; height: 16px }
+.check { width: 16px; height: 16px; background: white; --corner: 3; --line: #81919a }
+.toggles input:checked + .check { background: var(--ramp); --line: var(--ramp) }
+.toggles input:checked + .check::before {
+  content: ""; display: block; width: 4px; height: 8px; margin: 2px auto 0;
+  border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
 #geometry { display: block; flex: 1 0 auto; width: 100%; height: clamp(315px, 42vh, 462px) }
 #geometry path, .line, .joins, .teeth, .envelope { vector-effect: non-scaling-stroke; fill: none; stroke: currentColor; stroke-linejoin: round }
 #geometry #outer { fill: #e7f4f2; stroke-width: 2 }
@@ -88,16 +95,33 @@ main {
 .inset { color: #64828b }
 .legend .circle { border-top: 2px dashed var(--gold) }
 #settings { grid-area: settings; display: flex; flex-direction: column; padding: 23px 26px 19px; border-left: 1px solid var(--edge) }
-#restore { font-size: 13px; color: var(--sub); padding: 3px 2px }
+#restore { font-size: 13px; color: var(--sub); padding: 4px 6px; margin: -1px -4px }
 #restore:hover { color: var(--ramp) }
 .field, .slider, legend { font-weight: 520 }
 .field { margin: 20px 0 7px }
-select { width: 100%; border: 1px solid #cfdadc; border-radius: 9px; padding: 0 9px; height: 39px }
+.select-frame { --corner: 9; --line: #cfdadc; position: relative }
+.select-frame::after {
+  content: ""; position: absolute; right: 13px; top: 14px; pointer-events: none;
+  width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+select { display: block; border-radius: 0; appearance: none; width: 100%; padding: 0 30px 0 10px; height: 39px }
 .slider { margin-top: clamp(14px, 2.35vh, 27px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px }
 var { color: var(--sub); margin-left: 3px; font: italic 16px Georgia,serif }
 output, #reading, #topology { font: 13px/1.5 var(--mono); font-variant-numeric: tabular-nums }
 output { color: #006b5b; font-size: 14px; font-weight: 600 }
-.slider input { grid-column: 1 / -1; width: 100%; height: 22px; accent-color: var(--ramp) }
+.rail { position: relative; grid-column: 1 / -1; display: grid; align-items: center }
+.track {
+  position: absolute; inset-inline: 0; height: 6px;
+  background: linear-gradient(to right, var(--ramp) var(--progress), #e4e9eb var(--progress));
+}
+.slider input { position: relative; appearance: none; width: 100%; height: 22px; padding: 0; background: transparent }
+.slider input::-webkit-slider-thumb {
+  appearance: none; width: 16px; height: 16px; clip-path: circle(); background: var(--ramp);
+}
+.slider input::-moz-range-thumb {
+  width: 16px; height: 16px; clip-path: circle(); background: var(--ramp); border: 0;
+}
+.slider input:focus-visible { outline: none; --ramp: var(--arc); filter: drop-shadow(0 0 3px #6354d79c) }
 small { display: block; font-size: 12px; color: var(--sub) }
 #limit { margin-top: 3px }
 fieldset { border: 0; min-width: 0; margin: clamp(15px, 2.35vh, 27px) 0 14px }
@@ -106,7 +130,7 @@ legend { margin-bottom: 8px }
 #topology { color: var(--ink); font-weight: 600 }
 .export { margin-top: auto; display: grid; grid-template-columns: 1fr 1.24fr; gap: 8px; border-top: 1px solid var(--edge); padding-top: 20px }
 .export button { font-size: 13px; height: 41px }
-#copy { border: 1px solid #cfdadc }
+#copy { --line: #cfdadc }
 #download { background: #006d5e; color: white }
 #download:hover { background: #005446 }
 #status { text-align: center; margin-top: 9px }
@@ -123,7 +147,20 @@ legend { margin-bottom: 8px }
 #station { position: absolute; left: 45px; top: 0; width: calc(100% - 48px); height: 100%; opacity: 0; cursor: crosshair }
 details { padding: 16px 4px; color: var(--sub); font-size: 13px }
 summary { cursor: pointer }
-pre { background: var(--ink); color: #e9f8f6; padding: 20px; border-radius: 12px; overflow: auto }
+pre { background: var(--ink); color: #e9f8f6; padding: 20px; --corner: 12; overflow: auto }
+/* Clip and outline come from the same geometry. Keep keyboard focus inside
+   the clip. The two transparent controls have a visible sibling instead. */
+button.sc-active:focus-visible, .select-frame.sc-active select:focus-visible,
+.switch input:focus-visible, .toggles input:focus-visible { outline: none }
+:is(button:focus-visible,.select-frame:focus-within,input:focus-visible + .check,input:focus-visible + span)
+  > [data-smooth-outline] path {
+  stroke: var(--focus-ink, var(--arc)) !important; stroke-width: 4 !important;
+}
+#download { --focus-ink: white }
+.toggles input:focus-visible + .check { filter: drop-shadow(0 0 2px var(--arc)) }
+@media (forced-colors: active) {
+  .check, .track, .slider input { forced-color-adjust: none }
+}
 @media (max-width: 960px) {
   header { flex-wrap: wrap }
   nav { gap: 14px }
@@ -134,7 +171,7 @@ pre { background: var(--ink); color: #e9f8f6; padding: 20px; border-radius: 12px
 }
 @media (max-width: 785px) {
   body { width: min(96%,620px) }
-  main { grid-template-columns: 100%; grid-template-areas: "drawing" "plot" "settings"; grid-template-rows: auto; border-radius: 14px }
+  main { grid-template-columns: 100%; grid-template-areas: "drawing" "plot" "settings"; grid-template-rows: auto; --corner: 14 }
   header { position: relative; gap: 16px; padding: 15px 6px 12px }
   h1 { font-size: 21px; gap: 7px }
   h1 svg { width: 32px }

@@ -246,7 +246,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   input:is(.ds-check,.ds-radio,.ds-range):focus-visible {outline:2px solid Highlight;outline-offset:2px;}
 }
 
-/* 圆形滑块配半圆端部，沿法线保留 2px。 */
+/* 连续轨道与圆形滑块沿坐标轴留 2px，未挂载时保留 CSS 回退。 */
 .ds-switch {
   position:relative; display:inline-block; box-sizing:border-box; appearance:none;
   inline-size:40px; block-size:22px; flex:none; vertical-align:middle;
@@ -307,7 +307,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); border: 2px solid transparent; background-clip: padding-box; }
 
 /* 标签与标题可以分行，标签本身保持完整。 */
@@ -440,3 +440,49 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 @supports (overflow-clip-margin: 4px) {
   .ds-badge.sc-active:has(> [data-sc-grid]) {overflow:clip; overflow-clip-margin:4px;}
 }
+
+/* Use the same painted area for hover, selection and keyboard focus. */
+:where(.ds-tab,[role=tab]) {
+  appearance:none; border:0; background:transparent; font:inherit; color:inherit;
+  padding:6px 12px; cursor:pointer;
+}
+:where(.ds-tab,[role=tab]):hover {background:var(--surface-soft);}
+:where(.ds-tab,[role=tab])[aria-selected=true] {background:var(--accent); color:var(--accent-ink); --ct-focus:var(--accent-ink);}
+:where(.ds-tab,[role=tab]):disabled {opacity:.56; cursor:default;}
+@media (forced-colors:active) {
+  :where(.ds-tab,[role=tab])[aria-selected=true] {color:HighlightText; background:Highlight;}
+}
+/* bindContinuousUI replaces the CSS fallback at the measured size. The input
+   retains its focus, native thumb and full hit area over the separate rail. */
+.ct-rail {
+  position:relative; display:inline-grid; grid-template-columns:minmax(0,1fr);
+  width:100%; min-inline-size:0; vertical-align:middle;
+}
+.ct-rail::before {
+  content:""; position:absolute; pointer-events:none; inset-inline:0;
+  top:calc(50% - 2px); height:4px; clip-path:var(--ct-rail);
+  background:linear-gradient(to right, var(--accent) var(--ct-value), var(--surface-soft) var(--ct-value));
+}
+.ct-rail:has(:disabled)::before {opacity:.56;}
+.ct-rail > .ds-range {
+  position:relative; min-inline-size:0; margin:0; border-radius:0; background:transparent;
+}
+@supports selector(:has(*)) {
+  .ct-rail > .ds-range:focus-visible {outline:none;}
+  .ct-rail:has(> :focus-visible)::after {
+    content:""; position:absolute; pointer-events:none; inset-inline:0;
+    top:calc(50% - 13px); height:26px; background:var(--accent-fg,var(--accent));
+    -webkit-mask:var(--ct-focus-ring) center / 100% 100% no-repeat;
+    mask:var(--ct-focus-ring) center / 100% 100% no-repeat;
+  }
+}
+.ds-switch.sc-active[data-round-track] .ds-track rect {rx:0; ry:0;}
+.ds-check.sc-active::after {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  border:8px solid; border-color:inherit;
+  -webkit-mask:var(--ct-check-edge) center / 100% 100% no-repeat;
+  mask:var(--ct-check-edge) center / 100% 100% no-repeat;
+}
+.ds-check.sc-active:focus-visible::after {border-color:var(--accent-fg,var(--accent));}
+.ds-check.sc-active:is(:checked,:indeterminate):focus-visible::after {border-color:var(--accent-ink);}
+.ds-switch[aria-checked] {--ct-focus:var(--ink-primary);}

@@ -34,8 +34,8 @@
           <label><input type="radio" name="view" value="corner"><span data-en="Corner">单角放大</span></label>
         </div>
         <div class="toggles">
-          <label><input type="checkbox" id="comb" checked><span data-en="Comb">曲率梳</span></label>
-          <label><input type="checkbox" id="compare"><span data-en="Compare circle">圆弧对照</span></label>
+          <label><input type="checkbox" id="comb" checked><i class="check" aria-hidden="true"></i><span data-en="Comb">曲率梳</span></label>
+          <label><input type="checkbox" id="compare"><i class="check" aria-hidden="true"></i><span data-en="Compare circle">圆弧对照</span></label>
         </div>
       </div>
       <svg id="geometry" viewBox="-40 -40 400 280" role="img" aria-labelledby="description">
@@ -83,32 +83,46 @@
         </button>
       </div>
       <label class="field" for="law" data-en="Curvature profile">曲率函数</label>
-      <select id="law">
-        <option value="exp-default" data-en="Exponential · √3/2">指数缓和 · √3/2</option>
-        <option value="exp-soft" data-en="Exponential · 0.45">指数缓和 · 0.45</option>
-        <option value="exp-steep" data-en="Exponential · 2">指数缓和 · 2</option>
-        <option value="poly-g2" data-en="Linear · clothoid">欧拉回旋线</option>
-        <option value="poly-g3" data-en="Cubic polynomial">三次多项式</option>
-        <option value="poly-g4" data-en="Quintic polynomial">五次多项式</option>
-        <option value="poly-g5" data-en="Septic polynomial">七次多项式</option>
-        <option value="bump" data-en="Single peak">整角单峰</option>
-        <option value="squircle-4" data-en="Superellipse">超椭圆</option>
-      </select>
+      <div class="select-frame">
+        <select id="law">
+          <option value="exp-default" data-en="Exponential · √3/2">指数缓和 · √3/2</option>
+          <option value="exp-soft" data-en="Exponential · 0.45">指数缓和 · 0.45</option>
+          <option value="exp-steep" data-en="Exponential · 2">指数缓和 · 2</option>
+          <option value="poly-g2" data-en="Linear · clothoid">欧拉回旋线</option>
+          <option value="poly-g3" data-en="Cubic polynomial">三次多项式</option>
+          <option value="poly-g4" data-en="Quintic polynomial">五次多项式</option>
+          <option value="poly-g5" data-en="Septic polynomial">七次多项式</option>
+          <option value="bump" data-en="Single peak">整角单峰</option>
+          <option value="squircle-4" data-en="Superellipse">超椭圆</option>
+        </select>
+      </div>
       <label class="slider" for="d">
         <span><span data-en="Setback">起弯距离</span> <var>d</var></span><output for="d"></output>
-        <input type="range" min="16" max="100" value="72" step="1" id="d">
+        <span class="rail">
+          <i class="track" aria-hidden="true"></i>
+          <input type="range" min="16" max="100" value="72" step="1" id="d">
+        </span>
       </label>
       <label class="slider" for="alpha">
         <span><span data-en="Entry angle">接入角</span> <var>α</var></span><output for="alpha"></output>
-        <input type="range" min="4" max="45" value="27" step="1" id="alpha">
+        <span class="rail">
+          <i class="track" aria-hidden="true"></i>
+          <input type="range" min="4" max="45" value="27" step="1" id="alpha">
+        </span>
       </label>
       <label class="slider" for="n" hidden>
         <span><span data-en="Exponent">超椭圆指数</span> <var>n</var></span><output for="n"></output>
-        <input type="range" min="2" max="8" value="4" step="0.05" id="n">
+        <span class="rail">
+          <i class="track" aria-hidden="true"></i>
+          <input type="range" min="2" max="8" value="4" step="0.05" id="n">
+        </span>
       </label>
       <label class="slider" for="t">
         <span><span data-en="Inset">内缩</span> <var>t</var></span><output for="t"></output>
-        <input type="range" min="0" max="48" value="14" step="1" id="t" aria-describedby="limit">
+        <span class="rail">
+          <i class="track" aria-hidden="true"></i>
+          <input type="range" min="0" max="48" value="14" step="1" id="t" aria-describedby="limit">
+        </span>
       </label>
       <small id="limit"></small>
       <fieldset>

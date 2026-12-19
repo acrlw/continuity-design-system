@@ -3573,11 +3573,15 @@ export function bindSmoothGroup(group, init = {}) {
     let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,stroke='var(--border-hairline,currentColor)'}=options;
     let d=options.d??(law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n));
     if(capsule){
-      // 以最窄的端部为限。方形图标的端部是半圆。
+      // 单个圆形图标不能迫使整条工具栏退化成半圆。
       const ends=items.length?[items[0],items.at(-1)]:[];
-      const span=Math.min(w,...ends.map(item=>item.w+h-item.h));
-      alpha=span<=h ? 0 : resolveSmoothCapsule(span,h,{law,alpha,n,segs,fitMode,optimize}).aEff;
-      if(!alpha)law='circle';
+      let span=w;
+      for (const button of ends) {
+        if(button.w<=button.h+.001)alpha=Math.min(alpha,12);
+        else span=Math.min(span,button.w+h-button.h);
+      }
+      const effective=resolveSmoothCapsule(span,h,{law,alpha,n,segs,fitMode,optimize}).aEff;
+      if(effective)alpha=effective;
     }else{
       d=smoothRectExtent(w,h,Math.min(d,...items.map(b=>gap+Math.min(b.w,b.h)/2)));
     }
@@ -3585,7 +3589,7 @@ export function bindSmoothGroup(group, init = {}) {
     if(capsule)capProfile={opts,gap};
     applyAnalyticSmoothMask(group,{...opts,d,strokeWidth,stroke});
     for(const {el,w,h} of items){
-      const circle=capsule&&w<=h+.001;
+      const circle=capsule&&Math.abs(w-h)<.001;
       const options={...opts,law:circle?'circle':law,d:Math.max(0,d-gap),inset:circle?0:gap};
       applyAnalyticSmoothMask(el,options);
       saved.get(el).shape={w,h,d:smoothRectExtent(w,h,options.d),options};

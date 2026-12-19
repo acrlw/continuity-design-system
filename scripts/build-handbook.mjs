@@ -81,7 +81,9 @@ const nav=list=>list.map(([n,t,d])=>`<a class="nav" href="#p${n}"><span class="n
 const svg=(w,h,alt,d)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${alt}">${d}</svg>`;
 const line=(x,y,X,Y,c='#acb5bf',l=1)=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" stroke-width="${l}"/>`;
 const txt=(x,y,t,size=14,c=ink,anchor='start',weight=400)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${c}" text-anchor="${anchor}" font-weight="${weight}">${t}</text>`;
-const rect=(x,y,w,h,c,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}"/>`;
+const rect=(x,y,w,h,c,r=0)=>r
+  ? `<path transform="translate(${x} ${y})" d="${buildSmoothRectPath(w,h,{d:Math.min(1.4*r,w/2,h/2)})}" fill="${c}"/>`
+  : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
 const dot=(x,y,r,c=blue)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const path=(d,c,l=2)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${l}"/>`;
 const legend='<div class="legend sm"><span><i class="dot"></i>有树荫</span><span><i class="square"></i>无遮挡</span></div>';
@@ -243,7 +245,7 @@ const controls=svg(640,250,'温度比较器布局示意，左侧调值，右侧�
  txt(370,105,'4.2 °C',49,blue,'start',600)+line(370,125,601,125,'#adbfda')+
  control(73,'有树荫','31.6',83.8,'#0072b2',false)+control(137,'无遮挡','35.8',219.8,'#d55e00',true)+
  rect(30,194,119,35,blue,10)+txt(89.5,217,'互换读数',14,'white','middle',600)+rect(159,194,119,35,'#e3e8ee',10)+txt(218.5,217,'恢复示例',14,ink,'middle',600));
-page('03　/　UI 设计','把操作和结果放在一起','读者希望知道两处地面相差多少。左侧给出点位和调节方式，右侧把结果写成一句话。让数值重排时仍与标签对齐。',`
+page('03　/　UI 设计','把操作和结果放在一起','左侧调节两处地表温度，右侧显示差值。面板、按钮、滑轨和标签页都使用连续圆角。悬停、选中和键盘焦点沿用控件轮廓。',`
 <figure>${controls}<figcaption>图 03　宽屏时左右对照。窄屏改成上下排列，先读输入再读结果。交互样板可直接运行。</figcaption></figure>
 <div class="block">${stats([['桌面常规控件高度','32 px'],['常规目标下限','24 × 24 px'],['首选触控区域','44 × 44 px']])}</div>
 <div class="block">${table(['对象','实现要点','检查方法'],[

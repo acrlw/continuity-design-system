@@ -16,6 +16,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run test:types
-      - run: node tests/agent-kit.cjs
+      - run: node tests/agent-kit.cjs && node tests/continuous-ui.cjs
         env:
           CHANNEL: chrome

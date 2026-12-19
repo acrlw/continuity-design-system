@@ -2,6 +2,8 @@
 
 几何模块在 [src/smooth-corner.js](src/smooth-corner.js)，类型声明与实现同目录。完整样本 [specimen.html](specimen.html) 为支持本地双击打开，内置了同一算法的浏览器版本。修改算法时同步两处，运行路径一致性测试。精简演示、手册和 README 图直接调用模块。
 
+改动几何模块或 [界面适配器](src/continuous-ui.js) 后执行 `npm run build:ui`，将供离线样板使用的脚本一并提交。`npm test` 会核对它与模块源码是否一致。
+
 ## 本地检查
 
 ```sh
@@ -13,7 +15,7 @@ npm run test:ui
 ```
 
 - 使用 Node.js 22.12 或更高版本。UI 测试默认通过 Playwright 启动本机 Chrome。可用 `CHANNEL=chromium` 配合 `npx playwright install chromium`。
-- 测试 WebKit 时安装 `npx playwright install webkit`，再运行 `WEBKIT=1 node tests/specimen-ui.cjs`。
+- 测试 WebKit 时安装 `npx playwright install webkit`，再运行 `WEBKIT=1 node tests/specimen-ui.cjs` 和 `WEBKIT=1 node tests/continuous-ui.cjs`。后者检查标签切换、焦点、减少动效、动态插入和卸载。
 - `node tests/outline-width.cjs` 检查不同像素倍率下的线宽。`WEBKIT=1 SQUIRCLE=1 FULL_RECT=1 ONLY_16C=1 node tests/angle-drag.cjs` 记录在完整矩形视图下拖动指数的帧间隔。对比性能时一并记录环境、视口、像素倍率和参数。
 - 路径改动需说明适用范围、接点连续性及偏差。请区分目标函数、实际控制点和栅格化显示。附带截图时先移除私人数据。
 

@@ -23,10 +23,10 @@
   },
   "groups": {
     "toolbar": {"selector":".ds-toolbar","insetPx":4,"heightPx":32,"touchHeightPx":40,"iconShape":"circle","buttonShape":"capsule"},
-    "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"equidistantEnd":"semicircle"},
+    "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"insetAxis":"horizontal-and-vertical","maxEntryAngleDeg":12,"track":"continuous"},
     "optionList": {"selector":".ds-option-list","insetPx":4,"gapPx":2,"minHeightPx":34,"touchMinHeightPx":42},
     "insetOrigin":"最外沿，包含内描边。取组件当前内边距。",
-    "capsuleAngle":"先求首、末两项能同时容纳的端帽。宽度不足时用 0.5 度步长缩小请求角。方形端部使用半圆。"
+    "capsuleAngle":"先求首、末两项能同时容纳的端帽。宽度不足时用 0.5 度步长缩小请求角。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
   },
   "fitModes": {
     "arc-ramp": {

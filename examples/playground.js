@@ -1,6 +1,6 @@
 import {
   buildSmoothRectPath, buildExactOffsetRectPath, getUnit4C1A4C,
-  getFittedCornerSamples, getSmoothInsetLimit
+  getFittedCornerSamples, getSmoothInsetLimit, getLawKFactor, applyAnalyticSmoothMask
 } from '../src/smooth-corner.js';
 
 const W = 320, H = 200;
@@ -16,6 +16,39 @@ const hide = (selector, hidden) => $(selector).toggleAttribute('hidden', hidden)
 const ns = 'http://www.w3.org/2000/svg';
 let requestedInset = $('#t').valueAsNumber;
 let state, frame, statusTimer;
+
+// Keep the original 45° inset while replacing the former circular radii.
+// Resize only the surfaces whose boxes changed, independently of graph updates.
+function fitControls() {
+  const scale = getLawKFactor();
+  const elements = document.querySelectorAll('main, button, .switch, .switch span, .select-frame, .check, .track, pre');
+  function paint(element) {
+    const capsule = element.matches('.track');
+    // Segment corners follow the parent's constant-distance offset.
+    const group = element.matches('.switch span') ? element.closest('.switch') : null;
+    const style = getComputedStyle(group || element);
+    const inset = group ? parseFloat(style.paddingTop) : 0;
+    const d = capsule ? 0 : scale * Number(style.getPropertyValue('--corner')) - inset;
+    const strokeWidth = element.matches('main, button, .switch span, .select-frame, .check') ? 1 : 0;
+    applyAnalyticSmoothMask(element, {
+      d, inset, capsule, strokeWidth, stroke: element.matches('main') ? 'var(--edge)' : 'var(--line,transparent)',
+      grouped: true, pixelCoverage: false
+    });
+  }
+  const observer = new ResizeObserver(entries => {
+    for (const entry of entries) paint(entry.target);
+  });
+  for (const element of elements) observer.observe(element, {box: 'border-box'});
+}
+
+function updateTracks() {
+  for (const input of document.querySelectorAll('.slider input')) {
+    const fraction = (input.valueAsNumber - input.min) / (input.max - input.min);
+    // Native thumb centers travel from 8px to width - 8px.
+    const stop = 'calc(' + fraction * 100 + '% + ' + (8 - 16 * fraction) + 'px)';
+    input.previousElementSibling.style.setProperty('--progress', stop);
+  }
+}
 
 // Repeat the same top-right segment and normals at all four corners.
 for (const [target, source] of [['#fans','#comb-fan'], ['#fillets','#fillet']]) {
@@ -211,6 +244,7 @@ function render() {
   frame = null;
   state = readShape();
   updateForm();
+  updateTracks();
   drawGeometry();
   drawPlot();
 }
@@ -272,8 +306,9 @@ $('#restore').addEventListener('click', () => {
 });
 $('#language').addEventListener('click', () => {
   document.documentElement.lang = words('en', 'zh-CN');
-  for (const [node, zh] of labels) node.textContent = words(zh, node.dataset.en);
-  $('#language').textContent = words('English','中文');
+  // Preserve the SVG outline mounted alongside a translated text node.
+  for (const [node, zh] of labels) node.firstChild.nodeValue = words(zh, node.dataset.en);
+  $('#language').firstChild.nodeValue = words('English','中文');
   $('#language').lang = words('en','zh-CN');
   syncLabels();
   render();
@@ -295,4 +330,5 @@ function syncLabels() {
 }
 syncLabels();
 render();
+fitControls();
 new ResizeObserver(drawPlot).observe($('#plot'));

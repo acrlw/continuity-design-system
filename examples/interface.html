@@ -6,19 +6,21 @@
 <title>比较地表温度 · 城市树荫调查</title>
 <link rel="stylesheet" href="study.css">
 <style>
-.panel {background:var(--surface);border-radius:24px;padding:clamp(16px,4vw,32px);margin-block:24px 16px;}
+.panel {background:var(--surface);padding:clamp(16px,4vw,32px);margin-block:24px 16px;}
 .columns {display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:32px;}
 form {display:grid;gap:16px;align-content:start;}
 h2 {font-size:18px;}
 label {font-weight:500;}
-input[type=number] {background:var(--surface-subtle);border:1px solid var(--border-strong);border-radius:10px;min-height:42px;padding:6px 10px;width:6.5em;font-size:16px;text-align:end;}
-input[aria-invalid=true] {border-color:var(--danger-fg);}
+.reading {display:inline-grid;grid-template-columns:minmax(0,1fr);width:min(100%,6.5em);font-size:16px;background:var(--surface-subtle);}
+.reading:has([aria-invalid=true]) {--ct-stroke:var(--danger-fg);}
+input[type=number] {background:transparent;border:0;min-height:42px;padding:7px 11px;width:100%;font-size:16px;text-align:end;}
+@media (forced-colors:active){input[type=number]{border:1px solid FieldText;}}
 .range {margin:0;height:36px;background-clip:content-box;padding:16px 0;}
 #hint,.actions {margin-top:4px;}
 #hint {font-size:13px;}
 #hint[role=alert] {color:var(--danger-fg);}
 .actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
-.result {background:var(--surface-subtle);padding:22px;border-radius:16px;}
+.result {background:var(--surface-subtle);padding:22px;}
 .result p {font-size:17px;font-weight:500;margin-block:8px;}
 .result strong {font-size:clamp(31px,4vw,44px);letter-spacing:-.03em;color:var(--accent-fg);display:block;line-height:1.2;}
 .result .plot {margin-block:20px;}
@@ -33,7 +35,7 @@ input[aria-invalid=true] {border-color:var(--danger-fg);}
   <header class="kicker"><b>城市树荫调查</b><span>虚构数据演示　/　14:00</span></header>
   <h1>午后，哪条路更凉快？</h1>
   <p>拖动滑杆或键入两个地表读数，比较同一时刻的差值。</p>
-  <div class="panel">
+  <div class="panel" data-continuous="24">
     <div class="columns">
       <form id="settings" aria-labelledby="form-title" novalidate>
         <div>
@@ -42,20 +44,20 @@ input[aria-invalid=true] {border-color:var(--danger-fg);}
         </div>
         <div>
           <div class="between"><label for="shade"><i class="dot"></i>有树荫</label>
-            <input aria-describedby="limits hint" id="shade" type="number" value="31.6" min="30" max="38" step="0.1" required></div>
+            <span data-continuous="10" data-continuous-stroke="1" class="reading"><input aria-describedby="limits hint" id="shade" type="number" value="31.6" min="30" max="38" step="0.1" required></span></div>
           <input type="range" class="ds-range range" min="30" max="38" step="0.1" value="31.6" aria-label="调节有树荫地表温度" id="shade-range">
         </div>
         <div>
           <div class="between"><label for="open"><i class="square"></i>无遮挡</label>
-            <input aria-describedby="limits hint" id="open" type="number" value="35.8" min="30" max="38" step="0.1" required></div>
+            <span data-continuous="10" data-continuous-stroke="1" class="reading"><input aria-describedby="limits hint" id="open" type="number" value="35.8" min="30" max="38" step="0.1" required></span></div>
           <input type="range" class="ds-range range" min="30" max="38" step="0.1" value="35.8" aria-label="调节无遮挡地表温度" id="open-range">
         </div>
         <div>
-          <div class="actions"><button type="button" class="primary" id="swap">互换读数</button><button type="reset" class="light">恢复示例</button></div>
+          <div class="actions"><button data-continuous="10" type="button" class="primary" id="swap">互换读数</button><button data-continuous="10" type="reset" class="light">恢复示例</button></div>
           <p class="muted" id="hint" role="status"></p>
         </div>
       </form>
-      <section class="result" aria-labelledby="comparison">
+      <section class="result" data-continuous="16" aria-labelledby="comparison">
         <h2 id="comparison">两处读数对比</h2>
         <p aria-live="polite" aria-atomic="true" id="status">树荫路段的地表温度低 <strong>4.2 °C</strong></p>
         <div id="plot" class="plot num" aria-label="地表温度（°C）" role="group">
@@ -122,5 +124,7 @@ byId('swap').addEventListener('click',()=>{
 });
 refresh();
 </script>
+<script src="../src/continuous-ui.global.js"></script>
+<script>ContinuityUI.bindContinuousUI();</script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**从一条曲率连续的圆角，到一套可以实际操作的设计规格。**
+**凡是界面中需要圆角的地方，默认都使用曲率连续的轮廓。**
 
 Continuous Corners 是这套系统的几何模块。它生成圆角矩形、胶囊和等距内框的 SVG 路径。完整的 [19 节交互样本](specimen.html) 展示这些轮廓如何用于控件、焦点环、遮罩和嵌套面板，并把配色、排版、图表与动效放到实际界面里检验。
 
@@ -8,7 +8,7 @@ Continuous Corners 是这套系统的几何模块。它生成圆角矩形、胶�
 
 ![由几何模块生成的右上角曲率梳、弧长曲率图和法向内缩轮廓](docs/continuous-corners.svg)
 
-**English** · A design system built around curvature-continuous rectangles. Try the bilingual [playground](index.html) over local HTTP, or open [specimen.html](specimen.html) directly for the full Chinese specimen. The [geometry module](src/smooth-corner.js) has zero runtime dependencies and ships with [TypeScript declarations](src/smooth-corner.d.ts).
+**English** · A design system that uses curvature-continuous paths for rounded surfaces throughout the interface, including tabs, selection states, switches and focus rings. See the [UI adapter](docs/api.md#continuous-ui). Try the bilingual [playground](index.html) over local HTTP, or open [specimen.html](specimen.html) directly for the full Chinese specimen. The [geometry module](src/smooth-corner.js) has zero runtime dependencies and ships with [TypeScript declarations](src/smooth-corner.d.ts).
 
 ## 先试一个角
 
@@ -19,6 +19,29 @@ Continuous Corners 是这套系统的几何模块。它生成圆角矩形、胶�
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
+
+## 把连续圆角用在整个界面
+
+先打开[第 06 节的标签页](specimen.html#surface-tabs)。在全局设置里改变接入角，用方向键切换「外框」「选中态」「焦点环」。观察标签栏、移动的选中底色和外层卡片。它们共用曲线，起弯距离随尺寸变化。开关和胶囊另有端部角度。正圆滑块、圆点和直角保留各自的几何形状。
+
+![样本第 06 节，带键盘焦点的标签页以及八种按钮的默认、悬停、按下和禁用状态](docs/ui-states.png)
+
+在自己的页面引入 [基础样式](templates/base.css)，挂载一次 [界面适配器](src/continuous-ui.js)。标签栏、标签页、`.ds-card`、`.ds-btn`、工具栏、选项列表、徽标、开关、复选框和滑轨会自动接入。自定义按钮、卡片、输入框外层和弹层用 `data-continuous` 指定起弯距离。新加入的控件和尺寸变化会自动更新。
+
+```html
+<link rel="stylesheet" href="./templates/base.css">
+<section data-continuous="24" style="background:var(--surface-soft);padding:16px">
+  <button type="button" data-continuous="12" data-continuous-stroke="1">预览</button>
+  <span class="ds-badge">已保存</span>
+</section>
+<script src="./src/continuous-ui.global.js"></script>
+<script>
+  const ui = ContinuityUI.bindContinuousUI(document)
+  // 全局设置变化时调用 ui.refresh({ alpha: 20, capsuleAlpha: 32 })
+</script>
+```
+
+上例可直接离线打开。ES 模块用 `import { bindContinuousUI } from './src/continuous-ui.js'`。应用维护键盘操作和选择状态，适配器负责轮廓。参见[组件规范](rules/components.md)和[可运行样板](examples/interface.html)。在无脚本、强制颜色或不支持路径裁切时保留基础样式。第 04 节的普通圆弧和 n = 2 用于对照。
 
 ## 只引入几何模块
 

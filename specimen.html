@@ -237,7 +237,7 @@ html { font-size: 15px; scrollbar-gutter: stable; }
 * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
 
@@ -382,6 +382,12 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
+#surface-tabs {width:min(100%,360px);padding:4px;gap:2px;}
+#surface-tabs [role=tab] {flex:1 1 0;min-width:0;min-height:36px;padding:4px;font-weight:600;box-shadow:none;}
+#surface-tabs [role=tab]:not(.active):hover {background:var(--surface-hover);}
+#surface-tabs [role=tab].active {color:var(--accent-fg,var(--accent));}
+.tab-example [role=tabpanel] {margin-top:12px;line-height:1.66;font-size:13px;color:var(--ink-secondary);}
+.tab-example [role=tabpanel]:focus-visible {outline-offset:3px;}
 /* 自绘跨平台复选框 */
 .ds-check-label {
   display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px;
@@ -499,7 +505,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   input:is(.ds-check,.ds-radio,.ds-range):focus-visible {outline:2px solid Highlight;outline-offset:2px;}
 }
 
-/* 开关滑块是正圆。等距内缩时，轨道两端与滑块同心。 */
+/* 圆形滑块沿连续轨道移动。半圆端帽仅供对照。 */
 .ds-switch {
   position: relative; width: 40px; height: 22px; border-radius: 999px;
   background: var(--border-strong); border: 0; cursor: pointer; padding: 0;
@@ -520,7 +526,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .ds-switch {background:color-mix(in srgb,var(--ink-note) 84%,var(--surface));}
 .ds-switch::after {background:var(--surface);}
 .ds-switch[aria-checked=true]::after {background:var(--accent-ink);}
-.ds-switch[aria-checked=false]{--focus-paint:var(--surface);}
+.ds-switch[aria-checked]{--focus-paint:var(--ink-primary);}
 @media (forced-colors:active) {
   .ds-switch {forced-color-adjust:none;box-shadow:inset 0 0 0 1px ButtonText;background:ButtonFace;}
   .ds-switch::after {background:ButtonText;}
@@ -580,7 +586,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 :is(.ds-menu,.combo-drop)[data-scroll-cue]::before {
   content:'';position:absolute;right:1.5px;top:0;width:2px;
   height:var(--cue-height);transform:translateY(var(--cue-top));pointer-events:none;
-  background:var(--scroll-thumb-hover);border-radius:999px;z-index:3;
+  background:var(--scroll-thumb-hover);clip-path:var(--cue-path,none);z-index:3;
 }
 /* 有实体滚动条时把它放在右侧留白里，保留鼠标拖动及触屏原生惯性。 */
 @supports selector(::-webkit-scrollbar) {
@@ -616,7 +622,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 #combo-drop .ds-opt.is-current::before,
 #ds-select-portal[data-keyboard] .ds-opt.is-current::before {
   content: ""; position: absolute; left: 3px; top: 25%; height: 50%; width: 3px;
-  border-radius: 2px; background: var(--accent);
+  clip-path:var(--option-mark-path,none); background: var(--accent);
 }
 @media (pointer: coarse) {
   #ds-select-portal .ds-opt, .combo-drop .ds-opt, .ctx-menu .ctx-item { min-height: 42px; font-size: 14px; line-height: 21px; }
@@ -691,7 +697,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
     content:"";position:absolute;inset:0;z-index:6;pointer-events:none;
     clip-path:var(--focus-edge);background:var(--focus-paint,var(--accent-fg,var(--accent)));
   }
-  .sc-active:is(.ds-btn-primary,.is-primary,.dock-btn-primary,.ds-switch[aria-checked=true]){--focus-paint:var(--accent-ink);}
+  .sc-active:is(.ds-btn-primary,.is-primary,.dock-btn-primary){--focus-paint:var(--accent-ink);}
   .sc-active[data-focus-edge="area"]:is(:focus-visible,:has(:focus-visible)):not(.ds-switch)::after {
     --paint:var(--focus-paint,var(--accent-fg,var(--accent)));
     background:transparent;border-image:linear-gradient(var(--paint),var(--paint)) 0 fill / 0 / var(--focus-pad) stretch;
@@ -1578,7 +1584,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 #trace-mini{display:block;min-width:0;width:100%;height:82px;flex:auto;overflow:visible;}
 #trace-mini path,#trace-mini line{vector-effect:non-scaling-stroke;}
 .trace-axis {font-size:12px;color:var(--ink-note);font-variant-numeric:tabular-nums;}
-#metric-demo-seg button {min-height:27px;}
+#metric-demo-seg button {min-height:27px;min-width:46px;}
 @container trace (max-width:336px) {
   .trace-demo-row {gap:6px;}
   #metric-demo-seg button {padding-inline:8px;}
@@ -1960,7 +1966,7 @@ html[data-arch="craft"] .rl-subpanel { background: var(--surface-subtle); }
   :is(#pdf-page-seg,#pdf-layout-seg) > button,
   #pdf-zoom-host .ds-select-btn,.pdf-tools > button.ds-btn,.pdf-guides .ds-check-label {min-height:36px;}
   /* 两字的选项也保留横向余量，让端部和外框沿同一条缓和曲线转弯。 */
-  #pdf-layout-seg > button {min-width:40px;}
+  #pdf-layout-seg > button {min-width:46px;}
 }
 .a4-sheet { position: relative; width: 210mm; height: 297mm; flex: none; background: var(--surface); color: var(--ink-primary); padding: 20mm 18mm 18mm; font-size:10pt; line-height:15pt; display: none; flex-direction: column; justify-content: space-between; }
 .a4-sheet.visible { display: flex; }
@@ -2015,7 +2021,7 @@ html[data-arch="craft"] .rl-subpanel { background: var(--surface-subtle); }
 .a4-timing-label { display:flex; gap:6pt; align-items:center; white-space:nowrap; }
 .a4-timing-label i { width:6pt; height:6pt; flex:none; border-radius:50%; }
 .a4-timing-track { position:relative; height:100%; }
-.a4-timing-track i { position:absolute; height:10pt; top:50%; transform:translateY(-50%); border-radius:1.5pt; }
+.a4-sheet .a4-timing-track svg { position:absolute; height:10pt; top:50%; transform:translateY(-50%); }
 .a4-timing-track::after { content:""; position:absolute; left:var(--budget-x); top:0; bottom:0; border-left:1pt dashed var(--danger); }
 .a4-timing-value { display:flex; justify-content:flex-end; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .a4-timing-value span:last-child { width:42pt; }
@@ -2142,11 +2148,8 @@ html[data-arch="craft"] .rl-subpanel { background: var(--surface-subtle); }
 .wb-slot-tabs:has(> .wb-slot-tab:nth-child(2)) + .num { display:none; }
 .wb-slot-body, .wb-slot-tabs { min-width:0; }
 .wb-slot-tab.active { color:var(--ink-primary); font-weight:600; }
-.wb-slot-tabs:has(.wb-slot-tab:nth-child(2)) .wb-slot-tab.active > span {
-  text-decoration-line: underline;
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 4px;
+.wb-slot-tabs:has(.wb-slot-tab:nth-child(2)) .wb-slot-tab.active {
+  color:var(--accent-fg,var(--accent)); background:var(--accent-soft);
 }
 .wb-slot-tab:active { cursor: grabbing; }
 .wb-grip { opacity: 0.42; flex: none; }
@@ -5007,6 +5010,18 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         <span class="sec-hint">比较默认、悬停、按下和禁用状态。</span>
       </div>
 
+      <div class="card sc-surface tab-example" style="margin-bottom:16px;">
+        <div class="sub-label"><span>标签页</span><span class="quiet-meta">按左右方向键切换，Tab 进入内容。</span></div>
+        <div class="ds-seg" role="tablist" aria-label="标签页轮廓" id="surface-tabs">
+          <button class="active ds-tab" type="button" role="tab" aria-selected="true" id="tab-shell" aria-controls="pane-shell">外框</button>
+          <button class="ds-tab" type="button" role="tab" aria-selected="false" id="tab-selection" aria-controls="pane-selection" tabindex="-1">选中态</button>
+          <button class="ds-tab" type="button" role="tab" aria-selected="false" id="tab-focus" aria-controls="pane-focus" tabindex="-1">焦点环</button>
+        </div>
+        <div role="tabpanel" tabindex="0" id="pane-shell" aria-labelledby="tab-shell">外框按实际宽高生成连续圆角。更改全局曲线，标签和面板会一起更新。</div>
+        <div role="tabpanel" tabindex="0" id="pane-selection" aria-labelledby="tab-selection" hidden>选中底色沿用标签的轮廓。默认按外框向内偏移 4 px，切换时文字和点击区域保持原位。</div>
+        <div role="tabpanel" tabindex="0" id="pane-focus" aria-labelledby="tab-focus" hidden>用键盘聚焦标签，检查 2 px 焦点线。它沿选区内侧绘制，在转角处保持连续。</div>
+      </div>
+
       <div class="card sc-surface" data-sc-d="28" style="margin-bottom:16px;">
         <div class="sub-label"><span>按钮状态</span><span class="quiet-meta">第一列可操作，后三列展示对应状态。</span></div>
         <div class="state-panel">
@@ -6571,6 +6586,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             <button type="button" class="ds-btn ds-btn-sm" id="btn-export-download">下载文件</button>
           </div>
         </div>
+        <p class="quiet-meta" id="export-ui" hidden>CSS 变量提供参数。加载 <a href="./src/continuous-ui.global.js" download="continuous-ui.global.js">界面脚本</a> 和 <a href="./templates/base.css" download="base.css">基础样式</a>，按代码开头的示例挂载连续圆角。</p>
         <p class="quiet-meta" id="export-runtime" hidden>将 <a href="./src/smooth-corner.js" download="smooth-corner.js">smooth-corner.js</a> 和组件放在同一目录。改变宽高后，组件会重算轮廓。</p>
         <div class="export-code-shell sc-surface"><pre class="export-code-pre" id="export-code-pre" role="region" tabindex="0" aria-label="导出预览"></pre></div>
         <div class="export-meta">
@@ -6842,7 +6858,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </div>
 
           <div class="set-inline-row" style="padding-top:2px;">
-            <div><strong>胶囊沿用当前曲线</strong><small>关闭后两端用半圆。等距内缩时，圆形滑块两侧保留半圆端部。</small></div>
+            <div><strong>胶囊沿用当前曲线</strong><small>开启时轨道也用连续曲线，开关接入角最多 12°。关闭后用半圆端帽。</small></div>
             <button type="button" class="ds-switch on" id="set-sw-cap" role="switch" aria-checked="true" aria-label="胶囊沿用当前曲线"></button>
           </div>
         </div>
@@ -11211,6 +11227,11 @@ function clipMenuViewport(view) {
     const track=g.h-2*margin;
     const thumb=Math.min(track-2,Math.max(16,track*visible/length));
     const u=Math.max(0,Math.min(1,view.scrollTop/(length-visible)));
+    const cue=[thumb,g.law,g.n,g.alpha,g.fitMode,g.segs,g.optimize].join(':');
+    if(host._cueShape!==cue){
+      host._cueShape=cue;
+      host.style.setProperty('--cue-path','path("'+buildSmoothCapsulePath(2,thumb,g)+'")');
+    }
     host.style.setProperty('--cue-height',thumb.toFixed(2)+'px');
     host.style.setProperty('--cue-top',(margin+u*(track-thumb)).toFixed(2)+'px');
     host.toggleAttribute('data-scroll-cue',true);
@@ -11255,7 +11276,7 @@ function toolbarSpan(bar,h) {
   let span=Infinity;
   for(const b of [buttons[0],buttons[buttons.length-1]]){
     const size=smoothBoxSize(b,getComputedStyle(b));
-    span=Math.min(span, size.w+h-size.h);
+    span=Math.min(span, Math.max(0,size.w-size.h)+h);
   }
   return span;
 }
@@ -11288,19 +11309,18 @@ function surfaceTask(el,layout){
   el._scRequestedAlpha=opts.alpha;
   if(cap){
     if(!pageCornerCfg.smoothCapsule)opts.law='circle';
-    if(mode==='offset'&&el.classList.contains('ds-switch')){
-      // 圆滑块占满轨道高度减去两侧间隙。等距线在端部也必须是圆。
-      opts.law='circle';
-      opts.alpha=0;
-    }
+    // A circular thumb only needs near-uniform clearance. Keep a continuous
+    // track instead of replacing the entire surface with two semicircles.
+    if(el.classList.contains('ds-switch'))opts.alpha=Math.min(opts.alpha,12);
     if(bar) {
       if(el===bar){
-        // n=2 临时画圆弧，仍要保留超椭圆的身份。否则工具栏和子按钮
-        // 会被标为固定半圆，之后拖动 n 时会跳过这些控件。
-        if(layout.span<=h)opts.alpha=0;
-        else if(layout.span!==Infinity && opts.law!=='squircle-4')opts.alpha=resolveSmoothCapsule(layout.span,h,opts).aEff;
+        if(layout.span<=h+.001)opts.alpha=Math.min(opts.alpha,12);
+        else if(layout.span!==Infinity && opts.law!=='squircle-4'){
+          opts.alpha=resolveSmoothCapsule(layout.span,h,opts).aEff||opts.alpha;
+        }
       }else if(bar._scGeometry?.cap)opts.alpha=bar._scGeometry.alpha;
-      if(w<=h+.001 || opts.alpha===0)opts.law='circle';
+      // Only a true circular icon has no straight-to-cap join.
+      if(Math.abs(w-h)<.001)opts.law='circle';
     }
     if(opts.law!=='squircle-4')opts.n=undefined;
   }
@@ -11353,7 +11373,9 @@ function setFocusEdge(target) {
   // 焦点沿用外框的像素网格和整张蒙版，避免小数坐标下对边相差一个像素。
   if(el.matches('.combo-box,.scroll-box-frame,.export-code-shell,.cal-day,.scrub-field,.vec3-group,.tool-group,.split-btn,.ds-stepper,.cp-hex-field,.ds-icon-btn,.ds-btn,.wb-slot-tab,.wb-tree-item,.wb-tree-group,.wb-prop-toggle,.ds-select-btn,.ds-opt,.ds-seg button,.copy-mini,.detent-ticks button,.ds-crumbs button')){
     const flat=(left>0?1:0)|(right<w?2:0);
-    const tile=pageCornerCfg.pixelCoverage&&smoothCoverageTile(right-left,h,d,g,cap,t,2,false,flat,gap);
+    // 分数倍率的矢量裁切已按实际尺寸定位，焦点若再取整会多裁掉右侧和底部。
+    const vectorClip=!Number.isInteger(window.devicePixelRatio||1)&&el.style.clipPath.startsWith('path(');
+    const tile=pageCornerCfg.pixelCoverage&&!vectorClip&&smoothCoverageTile(right-left,h,d,g,cap,t,2,false,flat,gap);
     if(tile?.line){
       el.setAttribute('data-focus-edge',tile.outset?'area':'mask');
       if(tile.outset)el.style.setProperty('--focus-pad',tile.outset+'px');
@@ -11439,6 +11461,9 @@ function drawSmoothSurface(task) {
   const focused=document.activeElement;
   if(focused&&el.contains(focused)&&focusSurface(focused)===el)setFocusEdge(focused);
   if(el.matches('.ds-menu,.combo-drop'))clipMenuViewport(el.firstElementChild);
+  if(el.classList.contains('ds-opt')){
+    el.style.setProperty('--option-mark-path','path("'+buildSmoothCapsulePath(3,h/2,opts)+'")');
+  }
   if(el.classList.contains('ds-switch')){
     const round=cap && opts.law==='circle' && !ring;
     el.toggleAttribute('data-round-track',round);
@@ -12604,6 +12629,8 @@ function openInspector(token,trigger=document.activeElement) {
   }));
   $('#drawer-backdrop').classList.add('open');drawer.classList.add('open');
   updateSingleSmoothSurface(drawer);
+  const copies=Array.from(drawer.querySelectorAll('#insp-kv .copy-mini')).filter(prepareSmoothSurface);
+  copies.map(measureSmoothSurface).forEach(drawSmoothSurface);
   $('.inspector-drawer-scroll').scrollTop=0;
   activateFocusTrap(drawer,trigger);
 }
@@ -15054,7 +15081,7 @@ $$('#rl-ema-seg button').forEach(b => b.addEventListener('click', () => {
 // 示例只指定交付物和检查重点。项目规范与当前页面的设置分开传递。
 const pdfBriefs={
   print:'把我的连续圆角测量数据排成两页 A4 报告，标出起弯距离、接入角和误差单位。交付可编辑源稿和 PDF，核对图表与分页。',
-  ui:'用我的尺寸和配色制作连续圆角预览页，并排比较矩形与胶囊，支持调节接入角和下载 SVG。交付可运行页面，检查窄屏布局。',
+  ui:'用我的内容制作可运行的响应式界面。标签页、按钮、卡片和输入框都用连续圆角，悬停、选中和焦点线共用轮廓。检查窄屏和键盘切换。',
   ux:'为连续圆角工具设计导出流程，支持选择格式、预览轮廓和失败后重试。交付可操作原型，检查键盘导航、焦点返回和减弱动效。',
   blog:'把我的设计笔记排成一篇介绍连续圆角的文章，用曲率图解释直线如何接入圆弧。交付 HTML 和样式，核对手机上的公式与图注。',
   video:'用我的控件样例制作 30 秒横屏短片，展示调整连续圆角时轮廓和曲率梳的变化。交付分镜、字幕和视频，核对读数与时间码。',
@@ -15219,8 +15246,10 @@ function renderPdfMiniGantt(){
   setPaperValue('start',ms(GANTT_PHASES.at(-1).start));
   chart.innerHTML='<div class="a4-timing"><span>执行阶段</span><span>时间轴</span><div class="a4-timing-value"><span>耗时</span><span>占比</span></div></div>'+GANTT_PHASES.map(ph=>{
     const dur=ph.end-ph.start, pct=(dur/GANTT_FRAME*100).toFixed(1);
+    // 174 mm 版心扣除 128 pt 与 116 pt 两个文字栏，按纸面尺寸绘制。
+    const w=(174*96/25.4-244*96/72)*dur/GANTT_TOTAL,h=10*96/72;
     return '<div class="a4-timing"><span class="a4-timing-label"><i style="background:'+ph.color+'"></i>'+ph.name.replace(/^阶段 \d · /,'')+'</span>'
-      +'<div class="a4-timing-track"><i style="left:'+ph.start/GANTT_TOTAL*100+'%;width:'+dur/GANTT_TOTAL*100+'%;background:'+ph.color+'"></i></div>'
+      +'<div class="a4-timing-track"><svg aria-hidden="true" style="left:'+ph.start/GANTT_TOTAL*100+'%;width:'+dur/GANTT_TOTAL*100+'%" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+buildSmoothRectPath(w,h,{d:2.8})+'" fill="'+ph.color+'"/></svg></div>'
       +'<div class="a4-timing-value'+(ph.end>GANTT_BUDGET?' is-over':'')+'"><span>'+ms(dur)+'</span><span>'+pct+'%</span></div></div>';
   }).join('');
 }
@@ -17994,7 +18023,11 @@ function exportSettings(s) {
 function exportStyle(s,tailwind) {
   const {meta:m,color,fonts,duration,easing,z,shape:q,ctrlD,capAngle,hasAngle,label,padding,pad,scale,nest,buttonShape}=s;
   const rows=(obj,prefix='')=>Object.entries(obj).map(([k,v])=>'  --'+prefix+k+': '+v+';').join('\n');
-  const title=`/* ${m.themeName} · ${m.architecture} · ${m.density} */`;
+  const ui={law:q.law,alpha:q.alpha,segs:q.segs,fitMode:q.fitMode,optimize:q.optimize,n:q.n,capsuleAlpha:s.capsuleAlpha,smoothCapsule:s.smoothCapsule,pixelCoverage:s.pixelCoverage};
+  const title=`/* ${m.themeName} · ${m.architecture} · ${m.density}
+   加载 base.css 和 continuous-ui.global.js 后，在页面脚本中执行
+   ContinuityUI.bindContinuousUI(document, ${JSON.stringify(ui)})
+   标签页用 role="tab"，卡片等容器标记 data-continuous="${q.d}"。 */`;
   const fontVars={...fonts,...(tailwind?{sans:fonts.ui}:{})};
   const variables=[
     `  /* ${label}。以 240 × 140 px 卡片和 78 × 32 px 按钮为例。 */`,
@@ -18135,6 +18168,7 @@ function renderLiveExporter() {
   const pre=$('#export-code-pre');
   if(!pre)return;
   const state=exportState(), {code}=buildExportPayload(curExportFmt,state);
+  $('#export-ui').hidden=!['css','tailwind'].includes(curExportFmt);
   $('#export-runtime').hidden=curExportFmt!=='react';
   if (pre.textContent!==code) pre.textContent=code;
   const note={
@@ -18356,9 +18390,30 @@ function bindSelectionMotion(host, {item='button',selected='.active,[aria-checke
   return api;
 }
 
+{
+  const list=$('#surface-tabs'),tabs=[...list.querySelectorAll('[role=tab]')];
+  function selectTab(tab){
+    for(const item of tabs){
+      const on=item===tab;
+      item.tabIndex=on?0:-1;
+      item.classList.toggle('active',on);
+      item.setAttribute('aria-selected',String(on));
+      document.getElementById(item.getAttribute('aria-controls')).hidden=!on;
+    }
+  }
+  tabs.forEach((button,i)=>{
+    button.addEventListener('click',()=>selectTab(button));
+    button.addEventListener('keydown',event=>{
+      const next={Home:0,End:tabs.length-1,ArrowLeft:(i+tabs.length-1)%tabs.length,ArrowRight:(i+1)%tabs.length}[event.key];
+      if(next===undefined||event.ctrlKey||event.altKey||event.metaKey)return;
+      event.preventDefault();
+      selectTab(tabs[next]);tabs[next].focus();
+    });
+  });
+}
 for(const group of $$('.ds-seg,.sc-fp-seg,.set-seg-compact,#sc-view-seg')){
   bindSelectionMotion(group,{item:group.id==='sc-view-seg'?'button[data-sview]':'button',selected:'.active',
-    outline:(el,w,h)=>{const g=el._scGeometry;return g?.cap?controlSurfacePath(w,h,h/2,g,true,g.t):'';}
+    outline:(el,w,h)=>{const g=el._scGeometry;return g?controlSurfacePath(w,h,g.d,g,g.cap,g.t):'';}
   });
 }
 requestAnimationFrame(()=>refreshAllSmoothSurfaces());
