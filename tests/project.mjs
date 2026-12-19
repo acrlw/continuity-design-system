@@ -116,8 +116,9 @@ assert.deepEqual(toc, sections, 'Contents must follow the section order');
 assert.equal(sections[3], 'sec-corner');
 assert.equal(sections[13], 'sec-pdf');
 assert.equal(spec.source, 'specimen.html#' + sections[17]);
-assert.ok(docs.get('index.html').links.includes('./specimen.html#sec-corner'));
-for (const link of ['./index.html', './docs/handbook.pdf', './SKILL.md', './src/smooth-corner.js']) {
+assert.ok(docs.get('index.html').links.includes('./specimen.html'));
+assert.ok(docs.get('playground.html').links.includes('./specimen.html#sec-corner'));
+for (const link of ['./playground.html', './docs/handbook.pdf', './SKILL.md', './src/smooth-corner.js']) {
   assert.ok(specimen.links.includes(link), 'Missing specimen entry ' + link);
 }
 

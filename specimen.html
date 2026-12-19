@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Continuity Design System</title>
+<meta name="description" content="在标签页、按钮和面板上比较 14 种圆角轮廓，查看曲率、切换主题并导出 SVG 与设计变量。">
+<link rel="icon" type="image/svg+xml" href="./assets/mark.svg">
 <style>
 /* ==========================================================================
    1. 所有字体从本机匹配，缺少首选字体时使用对应的系统字体。
@@ -895,6 +897,16 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   border: 1px solid var(--border-strong);
   display: flex; flex-direction: column; gap: 11px;
 }
+/* 从全局圆角入口打开时，保留一块可以直接对照的控件区域。 */
+@media (min-width: 800px) {
+  .settings-wrap.preview { margin-inline-end: max(16px, (100% - 1300px) / 2 + 28px); }
+  body:has(> .settings-wrap.preview.open) #sec-ui > :is(.sec-head, .tab-example, .tab-example + .card) {
+    margin-inline-end: 384px;
+  }
+}
+@media (max-width: 799px) and (min-height: 500px) {
+  .settings-wrap.preview .settings-popover { max-height: max(300px, 60dvh); }
+}
 .set-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 28px;
@@ -1113,7 +1125,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .hero-desc {display:flex;align-items:center;gap:6px clamp(14px,2vw,22px);flex-wrap:wrap;font-size:13px;color:var(--ink-secondary);line-height:1.7;}
 .hero-desc a {display:inline-flex;align-items:center;min-height:28px;gap:3px;}
 .hero-desc a { color: inherit; white-space: nowrap; text-underline-offset: .22em; text-decoration-color: var(--ink-tertiary); }
-.hero-desc a[href="#sec-corner"] {font-weight:600;color:var(--accent-fg,var(--accent));text-decoration-color:currentColor;}
+.hero-desc #open-corners {font-weight:600;color:var(--accent-fg,var(--accent));text-decoration-color:currentColor;}
 .hero-desc a:hover, .hero-desc a:focus-visible { color: var(--accent-fg,var(--accent)); text-decoration-color: currentColor; }
 #demo-split-btn { scroll-margin-top: 96px; }
 .hero-status {color:var(--ink-secondary);font-size:12px;line-height:1.8;text-align:right;}
@@ -4436,10 +4448,12 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </button>
         </div>
         <nav class="hero-desc" aria-label="常用工具">
-          <a href="#sec-corner">04 曲率与拟合</a>
-          <a href="./index.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
-          <a href="#sec-pdf">设计手册与 A4 预览</a>
+          <a id="open-corners" href="?settings=corners#sec-ui" aria-haspopup="dialog" aria-controls="settings-popover">全局圆角 · 14 种</a>
+          <a href="#sec-corner">曲率与拟合</a>
+          <a href="./playground.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
+          <a href="#sec-pdf">设计手册</a>
           <a href="#sec-export">导出样式</a>
+          <a href="https://github.com/acrlw/continuity-design-system">GitHub</a>
         </nav>
       </div>
       <div class="hero-status" id="hero-status">
@@ -6176,7 +6190,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </div>
           <div class="pdf-kit-links">
             <a class="ds-btn ds-btn-primary" href="./docs/handbook.pdf">打开手册 PDF</a>
-            <a class="ds-btn" href="./SKILL.md">查看 SKILL.md</a>
+            <a class="ds-btn" id="skill-doc" href="./SKILL.md">查看 SKILL.md</a>
           </div>
         </div>
         <div class="pdf-kit-line">
@@ -12311,7 +12325,7 @@ function setSettingsView(view) {
     });
   });
 }
-function toggleSettings(force) {
+function toggleSettings(force, view = 'root') {
   const open = typeof force === 'boolean' ? force : !settingsWrap.classList.contains('open');
   if(open&&!$('#toast').classList.contains('has-action'))dismissToast();
   if(!open)clearSettingsFeedback();
@@ -12323,13 +12337,23 @@ function toggleSettings(force) {
   settingsBtn.setAttribute('aria-expanded',String(open));
   if(!open && focusInside)settingsBtn.focus({preventScroll:true});
   if (open) {
+    settingsWrap.classList.toggle('preview', view === 'corners' && location.hash === '#sec-ui');
     updateSettingsSummaries();
-    setSettingsView('root');
-    $('#btn-close-settings').focus({preventScroll:true});
+    setSettingsView(view);
+    const focus = view === 'corners' ? $('#set-corner-host .ds-select-btn') : $('#btn-close-settings');
+    focus.focus({preventScroll:true});
   } else if (typeof closeSelectPortal === 'function') {
     closeSelectPortal();
   }
 }
+$('#open-corners').addEventListener('click', e => {
+  if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (location.hash !== '#sec-ui') history.pushState(null, '', '#sec-ui');
+  $('#sec-ui').scrollIntoView({block:'start', behavior:'instant'});
+  toggleSettings(true, 'corners');
+});
 settingsBtn.addEventListener('click', e => { e.stopPropagation(); toggleSettings(); });
 $('#btn-close-settings').addEventListener('click', () => toggleSettings(false));
 function backToSettingsRoot(){
@@ -12352,15 +12376,18 @@ settingsPop.addEventListener('keydown',e=>{
   if(idx===0&&e.shiftKey||idx===items.length-1&&!e.shiftKey){
     e.preventDefault();
     toggleSettings(false);
-    settingsBtn.focus({preventScroll:true});
   }
 });
-document.addEventListener('pointerdown',e=>{
-  if(settingsWrap.classList.contains('open')&&!settingsWrap.contains(e.target)&&!settingsBtn.contains(e.target)&&!selectPortal.contains(e.target))toggleSettings(false);
-},true);
-document.addEventListener('click', e => {
-  if (settingsWrap.classList.contains('open') && !settingsWrap.contains(e.target) && !settingsBtn.contains(e.target) && !selectPortal.contains(e.target)) toggleSettings(false);
-});
+function dismissOutsideSettings(e) {
+  if (!settingsWrap.classList.contains('open') || settingsWrap.contains(e.target) ||
+      settingsBtn.contains(e.target) || selectPortal.contains(e.target)) return;
+  // 对照时可切换标签或按下按钮，避免在按下与松开之间改变点击位置。
+  if (settingsWrap.classList.contains('preview') &&
+      e.target.closest('#sec-ui > .tab-example, #sec-ui > .tab-example + .card')) return;
+  toggleSettings(false);
+}
+document.addEventListener('pointerdown', dismissOutsideSettings, true);
+document.addEventListener('click', dismissOutsideSettings);
 document.addEventListener('keydown', e => {
   if (e.isComposing || e.defaultPrevented || !settingsWrap.classList.contains('open')) return;
   const tag = (e.target && e.target.tagName) || '';
@@ -12370,7 +12397,6 @@ document.addEventListener('keydown', e => {
       backToSettingsRoot();
     } else {
       toggleSettings(false);
-      settingsBtn.focus({preventScroll:true});
     }
   } else if (e.key === 'Backspace' && settingsView !== 'root' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
     e.preventDefault();
@@ -12495,9 +12521,15 @@ $('#btn-copy-theme').addEventListener('click', () => {
 });
 $('#btn-print-pdf').addEventListener('click', () => window.print());
 
+if (location.hostname.endsWith('.github.io')) {
+  $('#skill-doc').href = 'https://github.com/acrlw/continuity-design-system/blob/main/SKILL.md';
+}
 setGlobalMotion(motionPreference.matches, true);
 // 直接打开带锚点的地址时先定位，页面内的跳转再使用平滑滚动。
 window.addEventListener('pageshow',()=>{
+  if (new URLSearchParams(location.search).get('settings') === 'corners') {
+    toggleSettings(true, 'corners');
+  }
   requestAnimationFrame(()=>document.documentElement.setAttribute('data-page-ready',''));
 },{once:true});
 motionPreference.addEventListener('change', e => {

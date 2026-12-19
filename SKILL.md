@@ -7,7 +7,7 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 ## 任务与参考文件
 
-- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单独使用 [src/smooth-corner.js](src/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](index.html) 和 [第 04 节](specimen.html#sec-corner)。
+- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单独使用 [src/smooth-corner.js](src/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](playground.html) 和 [第 04 节](specimen.html#sec-corner)。
 - 生成界面时，所有原本需要圆角的表面默认使用连续曲线。标签栏、标签、按钮、卡片、菜单、输入框、开关和滑轨都要覆盖。悬停、选中底色、切换动画、焦点线和遮罩沿用相应轮廓。保留正圆图元和直角。完整的 19 节 [交互样本](specimen.html) 可在本地直接打开。
 - 制作其他媒介时按下表选用相应模板。优先读 [手册](docs/handbook.html) 的相关章节。
 

@@ -70,7 +70,7 @@ const inner = buildExactOffsetRectPath(w, h, inset, d)
 | 视觉与出版 | [配色](tokens/themes) · [排版](rules/typography.md) · [图表与公式](rules/dataviz-math.md) · [印刷](rules/pdf-print.md) · [跨媒介样板](rules/cross-media.md) |
 | 参数交换 | [默认规格](spec.json) · [第 18 节设置导出](specimen.html#sec-export) · [Agent 使用说明](SKILL.md) |
 
-[中英文几何演示](index.html)使用 ES 模块。在根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1` 后访问 [本地演示](http://127.0.0.1:8000/)。演示提供九种曲线，完整设计系统保存在 19 节交互样本中。
+[中英文几何演示](playground.html)使用 ES 模块。在根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1` 后访问 [本地演示](http://127.0.0.1:8000/playground.html)。演示提供九种曲线，完整设计系统保存在 19 节交互样本中。
 
 ## 验证
 

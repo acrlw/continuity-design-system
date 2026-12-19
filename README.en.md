@@ -45,7 +45,7 @@ The [UI adapter](docs/api.md#continuous-ui) measures mounted controls and update
 
 ## Reference implementations
 
-- **Bilingual geometry tool.** Run `python3 -m http.server 8000 --bind 127.0.0.1` in the repository root and open [the local page](http://127.0.0.1:8000/). [The tool](index.html) exposes nine profiles and exports SVG.
+- **Bilingual geometry tool.** Run `python3 -m http.server 8000 --bind 127.0.0.1` in the repository root and open [the local page](http://127.0.0.1:8000/playground.html). [The tool](playground.html) exposes nine profiles and exports SVG.
 - **Full design system.** Open [specimen.html](specimen.html) directly. Section 04 has 14 profiles, including circular references. Compare fits locally or apply one across the interface. Section 06 covers [tab and button states](docs/ui-states.png). Section 18 exports settings and code.
 - **Design references.** [Handbook (中文)](docs/handbook.pdf), [themes](tokens/themes), [design settings](spec.json), [print and screen examples](rules/cross-media.md) and [agent instructions](SKILL.md).
 

@@ -68,6 +68,51 @@ async function checkTabs(page) {
   assert.equal(await list.locator('.ds-selection-paint').count(), 0);
 }
 
+async function checkPagesEntry(page) {
+  const previous = page.url();
+  const suffix = '?settings=corners#sec-ui';
+  await page.goto(pathToFileURL(project('index.html')).href + suffix, {waitUntil:'commit'});
+  await page.waitForSelector('html[data-page-ready]');
+  assert.equal(page.url(), pathToFileURL(project('specimen.html')).href + suffix);
+  const menu = page.locator('#settings-popover[data-view=corners] #set-corner-host .ds-select-btn');
+  assert.ok(await menu.isVisible() && await menu.evaluate(el => el === document.activeElement));
+
+  const options = page.locator('#ds-select-portal [role=option]');
+  const targets = ['.tab-example', '#surface-tabs [aria-selected=true]'];
+  const variants = targets.map(() => ({paths:new Set(), paints:new Set()}));
+  for (let i = 0; i < 14; i++) {
+    await menu.click();
+    assert.equal(await options.count(), 14);
+    await options.nth(i).click();
+    await page.waitForFunction(({i,targets}) => {
+      const law = CORNER_MODES[i].value;
+      return document.documentElement.dataset.corner === law &&
+        targets.every(q => document.querySelector(q)?._scGeometry?.law === law);
+    }, {i,targets});
+    const shapes = await page.evaluate(targets => targets.map(q => {
+      const el = document.querySelector(q), g = el._scGeometry, css = getComputedStyle(el);
+      const paint = css.clipPath === 'none' ? css.webkitMaskBoxImageSource : css.clipPath;
+      return [controlSurfacePath(g.w,g.h,g.d,g,g.cap,g.t), paint];
+    }), targets);
+    shapes.forEach(([path,paint], j) => {
+      assert.match(path, /^M/);
+      assert.match(paint, /^(path|url)\(/);
+      variants[j].paths.add(path);
+      variants[j].paints.add(paint);
+    });
+  }
+  variants.forEach(({paths,paints}, j) => {
+    assert.equal(paths.size, 14, targets[j] + ' geometry');
+    assert.equal(paints.size, 14, targets[j] + ' rendered contours');
+  });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#settings-popover').getAttribute('data-view'), 'root');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#btn-toggle-settings:focus[aria-expanded=false]');
+  await page.goBack();
+  assert.equal(page.url(), previous, 'Back should skip the redirect page');
+}
+
 async function checkAdapter(page) {
   await page.goto('about:blank');
   await page.setContent(`<main data-continuous="20">
@@ -119,10 +164,11 @@ async function checkAdapter(page) {
       page.setDefaultTimeout(5000);
       await page.route(/^https?:/, route => route.abort());
       await checkTabs(page);
+      await checkPagesEntry(page);
       await checkAdapter(page);
       assert.deepEqual(errors, []);
       await page.close();
-      console.log(browser.browserType().name(), width, 'tabs, controls and teardown passed');
+      console.log(browser.browserType().name(), width, 'tabs, Pages entry, 14 contours, controls and teardown passed');
     }
   } finally { await browser.close(); }
 })().catch(e => {console.error(e); process.exitCode = 1;});
