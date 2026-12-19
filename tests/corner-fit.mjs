@@ -108,9 +108,9 @@ for (const alpha of [20, 27, 45]) {
 
 // 修改前 14 个曲率选项的 SVG 路径，坐标精确到 10⁻⁶ px。
 const legacy = createHash('sha256');
-const laws = ['exp-default', 'exp-soft', 'exp-steep', 'bump', 'poly-g5', 'poly-g4', 'poly-g3',
+const legacyLaws = ['exp-default', 'exp-soft', 'exp-steep', 'bump', 'poly-g5', 'poly-g4', 'poly-g3',
   'poly-g2', 'cubic-g3', 'cubic-g3-k5', 'cubic-g2', 'squircle-4', 'circle', 'micro'];
-for (const law of laws) for (const fitMode of ['arc', 'pure']) {
+for (const law of legacyLaws) for (const fitMode of ['arc', 'pure']) {
   for (const alpha of [20, 27, 45]) for (const segs of [4, 8, 16]) {
     const opts = { law, fitMode, alpha, segs };
     for (const key of ['buildSmoothRectPath', 'buildSmoothCapsulePath']) {
@@ -404,6 +404,8 @@ const insetLimit=template.getSmoothInsetLimit(316,198,{law:'squircle-4',segs:3,n
 assert.ok(Math.abs(insetLimit-9.85866)<.00001);
 console.log('通过大尺寸超椭圆的径向偏差及法向间距检查。');
 
+// 保留旧版路径摘要的顺序。几何与曲率检查覆盖当前注册的全部曲线。
+const laws = Object.keys(template.SMOOTH_LAWS);
 const rampLaws = laws.filter(law => template.SMOOTH_LAWS[law].kind === 'ramp');
 let checks = 0;
 for (const law of laws) {

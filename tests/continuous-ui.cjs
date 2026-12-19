@@ -80,9 +80,14 @@ async function checkPagesEntry(page) {
   const options = page.locator('#ds-select-portal [role=option]');
   const targets = ['.tab-example', '#surface-tabs [aria-selected=true]'];
   const variants = targets.map(() => ({paths:new Set(), paints:new Set()}));
-  for (let i = 0; i < 14; i++) {
+  const { menuLaws, definitions } = await page.evaluate(() => ({
+    menuLaws: CORNER_MODES.map(mode => mode.value),
+    definitions: Object.keys(SMOOTH_LAWS)
+  }));
+  assert.deepEqual([...menuLaws].sort(), definitions.sort(), 'Every registered curve must appear once');
+  for (let i = 0; i < menuLaws.length; i++) {
     await menu.click();
-    assert.equal(await options.count(), 14);
+    assert.equal(await options.count(), menuLaws.length);
     await options.nth(i).click();
     await page.waitForFunction(({i,targets}) => {
       const law = CORNER_MODES[i].value;
@@ -102,8 +107,8 @@ async function checkPagesEntry(page) {
     });
   }
   variants.forEach(({paths,paints}, j) => {
-    assert.equal(paths.size, 14, targets[j] + ' geometry');
-    assert.equal(paints.size, 14, targets[j] + ' rendered contours');
+    assert.equal(paths.size, menuLaws.length, targets[j] + ' geometry');
+    assert.equal(paints.size, menuLaws.length, targets[j] + ' rendered contours');
   });
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#settings-popover').getAttribute('data-view'), 'root');
@@ -111,6 +116,7 @@ async function checkPagesEntry(page) {
   await page.waitForSelector('#btn-toggle-settings:focus[aria-expanded=false]');
   await page.goBack();
   assert.equal(page.url(), previous, 'Back should skip the redirect page');
+  return menuLaws.length;
 }
 
 async function checkAdapter(page) {
@@ -164,11 +170,11 @@ async function checkAdapter(page) {
       page.setDefaultTimeout(5000);
       await page.route(/^https?:/, route => route.abort());
       await checkTabs(page);
-      await checkPagesEntry(page);
+      const count = await checkPagesEntry(page);
       await checkAdapter(page);
       assert.deepEqual(errors, []);
       await page.close();
-      console.log(browser.browserType().name(), width, 'tabs, Pages entry, 14 contours, controls and teardown passed');
+      console.log(browser.browserType().name(), width, `tabs, Pages entry, ${count} contours, controls and teardown passed`);
     }
   } finally { await browser.close(); }
 })().catch(e => {console.error(e); process.exitCode = 1;});
