@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
+**[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[长文示例](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
 
 Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
 
@@ -31,6 +31,24 @@ Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。�
 在仓库根目录运行 `node scripts/brief.mjs ui` 可生成一份 JSON，列出设计参数、相关规范、示例文件和验收项。其他用途可将 `ui` 换成 `ux`、`print`、`blog`、`graphic` 或 `video`。脚本无需安装依赖。没有 Node.js 时，Agent 可直接读取 [spec.json](spec.json) 的 `defaults` 和 `media`。
 
 [第 14 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf)可按媒介复制任务示例。要沿用自己的配色和圆角参数，从[样本第 18 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export)导出 JSON 或 DTCG，随任务附上文件。用 `node scripts/brief.mjs ui --settings ./tokens.json` 读取快照，将路径替换为实际文件路径。
+
+## 用 Continuity Reader 发布长文
+
+[阅读《靠窗的座位》](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html) · [模板与配置](templates/reader/README.md) · [编校规范](templates/reader/SPEC.md)
+
+一篇文章由一份 HTML 片段组成。构建器按文件顺序生成目录、篇内导航和前后篇链接。注释放在所解释的段落之后，正文上标和注释序号可以往返。宽屏默认在页边展开，窄屏在原段落下折叠。读者可以选择单栏，调整配色、字体和连续圆角。
+
+在自己的文章项目中运行以下命令。示例假定设计系统位于项目的 `continuity-design-system` 目录，使用 Python 3.10 或更高版本即可离线构建。
+
+```sh
+READER=continuity-design-system/templates/reader
+python3 -B "$READER/site.py" init content
+python3 -B "$READER/site.py" build content public
+```
+
+打开 `public/index.html` 查看成品。将 `content/` 中的示例替换为自己的文章后，重新执行构建命令。对已有站点保留原有的文章地址和偏好存储标识。
+
+> 请使用 Continuity Reader 将所附文章编排为可离线阅读的博客。保留正文中的完整推导，把补充例子放在相关段落的页边。检查手机上的折叠注释、键盘跳转和深色配色，交付可编辑的内容和静态网页。
 
 ## 在项目中使用
 

@@ -1,6 +1,6 @@
 # Continuity Design System
 
-**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
+**[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [Reader demo](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
 
 Continuity is an open-source design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
 
@@ -31,6 +31,24 @@ Clone this repository or [download and extract the ZIP](https://github.com/acrlw
 Run `node scripts/brief.mjs ui` from the repository root to print a JSON brief with design settings, relevant guidelines, example files and acceptance checks. Replace `ui` with `ux`, `print`, `blog`, `graphic` or `video` for other tasks. The script has no external dependencies. Without Node.js, the agent can read `defaults` and `media` in [spec.json](spec.json) directly.
 
 [Section 14](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) has sample prompts for each medium. To reuse your colors and corner settings, export JSON or DTCG from [section 18](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) and attach the file to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
+
+## Publish long-form writing with Continuity Reader
+
+[Read the sample essay](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html) · [Template and configuration](templates/reader/README.md) · [Editorial guide](templates/reader/SPEC.md)
+
+Write each article as an HTML fragment. The builder creates a table of contents, section links and previous and next links. Put each note after the paragraph it explains. A superscript takes the reader to the note, and its number returns them to the passage. Notes open in the margin by default and collapse in place on narrow screens. Readers can switch to one column and choose fonts, colors and corner profiles.
+
+Run these commands in your writing project with the design system in its `continuity-design-system` directory. The builder runs offline with Python 3.10 or later. The sample essays and reading controls are in Simplified Chinese.
+
+```sh
+READER=continuity-design-system/templates/reader
+python3 -B "$READER/site.py" init content
+python3 -B "$READER/site.py" build content public
+```
+
+Open `public/index.html` to read the result. Replace the samples in `content/` and repeat the build command. Keep article slugs and the preference key stable across updates.
+
+> Use Continuity Reader to publish the supplied articles as an offline blog. Keep each derivation in the text and place supplementary examples beside the relevant passage. Check collapsed notes on small screens, keyboard navigation and dark mode. Deliver the editable articles and the static site.
 
 ## Use Continuity in a project
 
