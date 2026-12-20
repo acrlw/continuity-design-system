@@ -70,6 +70,7 @@
       "templates/reader/site.py",
       "templates/reader/SPEC.md",
       "templates/reader/examples/01-window.html",
+      "templates/reader/preview/window.html",
       "examples/article.html",
       "templates/base.css",
       "templates/latex-math.js"
