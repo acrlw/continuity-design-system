@@ -832,12 +832,18 @@
         "dataviz-math"
       ],
       "start": [
+        "templates/reader/README.md",
+        "templates/reader/site.py",
+        "templates/reader/SPEC.md",
+        "templates/reader/examples/01-window.html",
         "examples/article.html",
         "templates/base.css",
         "templates/latex-math.js"
       ],
-      "suggestion": "正文按约 28 至 38 个汉字安排，先给结论，再给图和来源。",
+      "suggestion": "系列文章用 Continuity Reader 生成目录、文章与相邻导航。默认宽边注释，正文保留完整推导，窄屏就地折叠补充说明。",
       "checks": [
+        "正文上标和注释序号双向跳转",
+        "窄屏无页面横向滚动，单栏偏好跨页保留",
         "窄屏图例不遮字",
         "标题层次和替代文本",
         "公式可复制，长链接能换行"

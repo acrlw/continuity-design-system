@@ -1,6 +1,6 @@
 ---
 name: continuity-design-system
-description: 使用 Continuity Design System 的曲率连续圆角矩形、胶囊、法向内缩、主题、排版和交互规范。适用于用户要求用 Continuous Corners 生成或检验 SVG，或使用本系统制作出版物、UI、UX、Blog、视频和图文。Use when asked to apply this design system, its geometry module, or a supplied specimen snapshot.
+description: 使用 Continuity Design System 的曲率连续圆角矩形、胶囊、法向内缩、主题、排版和交互规范。使用 Continuity Reader 创建博客、教程和长文站点。适用于用户要求用 Continuous Corners 生成或检验 SVG，或使用本系统制作出版物、UI、UX、Blog、视频和图文。Use when asked to apply this design system, its geometry module, or a supplied specimen snapshot.
 ---
 
 # Continuity Design System
@@ -28,9 +28,15 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 | print | [纸张与版心](rules/pdf-print.md)、[字体](rules/typography.md) | [可打印文章](examples/article.html)、[Typst](templates/doc-a4.typ)、[XeLaTeX](templates/doc-a4.tex) |
 | ui | [组件](rules/components.md)、[连续圆角](rules/shape-and-corners.md)、[图标](rules/iconography.md) | [温度比较器](examples/interface.html)、[底层样式](templates/base.css) |
 | ux | [焦点](rules/accessibility-and-focus.md)、[错误恢复](rules/microcopy-and-recovery.md)、[动效](rules/motion-and-layers.md) | [交互示例](examples/interface.html)、[选中动效](templates/motion.js) |
-| blog | [字体与公式](rules/typography.md)、[版面](rules/visual-principles.md) | [响应式文章](examples/article.html) |
+| blog | [编校与排版](templates/reader/SPEC.md)、[字体与公式](rules/typography.md) | [Continuity Reader](templates/reader/README.md) · [单页示例](examples/article.html) |
 | video | [跨媒介编排](rules/cross-media.md)、[动效](rules/motion-and-layers.md) | [三镜分镜与字幕](examples/storyboard.html) |
 | graphic | [跨媒介编排](rules/cross-media.md)、[图表](rules/dataviz-math.md) | [可编辑图文](examples/post.svg) |
+
+### 博客与系列文章
+
+1. 先阅读 [Reader 使用说明](templates/reader/README.md) 和 [示例文章](templates/reader/examples/01-window.html)。将 `READER` 指向本技能的 `templates/reader` 目录，在用户的项目中执行 `python3 -B "$READER/site.py" init content`。已有站点保留其内容、地址和存储标识，跳过初始化。
+2. 新站先填写 `content/site.json`，替换两篇示例。正文独立成篇，定义、推理和结论写在主栏。补充说明随段落放入带 `data-title` 的 `aside`，默认使用宽边注释。编号和双向链接由构建器生成。站点差异放在 `content/site.css`。
+3. 执行 `python3 -B "$READER/site.py" build content public`。检查目录、前后篇、上标往返、窄屏折叠、夜间配色和键盘操作。交付可直接打开的 `public/index.html` 与可编辑的内容。只处理获准使用的素材，核对隐私、署名、来源和媒体元数据。发布前确认用户授权的范围。
 
 从同一版本的技能目录读取规范、模板和几何模块。将需要的模板和依赖复制到目标项目，按项目结构调整引用。把用户材料、设置快照和生成结果保存在项目中，保持技能安装目录只读。已有项目沿用其框架和控件语义。全局 CSS 按作用域接入。案例数据为虚构，换成用户素材，缺失信息明确标注，保留单位、来源、时间和不确定性。沿用现有授权范围。
 
