@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "JavaScript geometry and UI adapters for curvature-continuous rectangles, capsules and nested controls.",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "types": "./src/smooth-corner.d.ts",
   "main": "./src/smooth-corner.js",
   "exports": {

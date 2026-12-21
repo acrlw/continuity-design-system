@@ -16,6 +16,8 @@ if (input !== undefined) {
 }
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
+assert.equal(read('templates/reader/LICENSE'), read('LICENSE'), 'Reader license differs from the project license');
+assert.equal(pkg.license, JSON.parse(read('package-lock.json')).packages[''].license);
 assert.equal(pkg.main, pkg.exports['.'].import);
 assert.equal(pkg.types, pkg.exports['.'].types);
 const declared = [...read(pkg.types).matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]);

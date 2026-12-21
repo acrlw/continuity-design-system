@@ -82,4 +82,6 @@ GitHub Pages 从 `main` 分支根目录发布静态文件。保留 `.nojekyll`�
 
 在干净的工作目录复现问题。几何改动请附最小参数集、改动前后的测量值及对应测试。界面改动请附复现步骤，必要时提供同一尺寸下的局部截图。移除私人路径、邮箱、令牌、个人设置和未经授权的素材。
 
-仓库采用 [MIT 许可](LICENSE)。[GitHub Actions 配置示例](docs/ci.yml)可放入 `.github/workflows/` 启用。
+仓库采用 [MIT + NO CLAUDE 许可（MITNC-1.0）](LICENSE)。提交前请确认有权按此许可提供所贡献的内容。第三方代码和素材保留原有署名与许可。
+
+[GitHub Actions 配置示例](docs/ci.yml)可放入 `.github/workflows/` 启用。

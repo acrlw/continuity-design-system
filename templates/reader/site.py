@@ -367,7 +367,14 @@ def build(source: Path, output: Path) -> None:
             raise ValueError(f"保留已有的非生成文件 {dest}，请选择其他输出目录")
     if (output / "assets").is_symlink():
         raise ValueError("输出 assets 目录不能是软链接")
+    # Keep the Reader notice with its assets, separate from the author's content.
+    notice = output / "assets" / "continuity-reader.LICENSE.txt"
+    license_text = Path(__file__).resolve().with_name("LICENSE").read_bytes()
+    if notice.is_symlink() or (notice.exists() and notice.read_bytes() != license_text):
+        raise ValueError(f"已有不同的许可文件 {notice}，请核对输出目录")
     version = escape(install(output))
+    if not notice.exists():
+        notice.write_bytes(license_text)
     css = stylesheet(source, output)
     media(source / "media", output / "media")
     for name, index in pages.items():

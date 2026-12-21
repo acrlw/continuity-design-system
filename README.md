@@ -2,7 +2,7 @@
 
 **[在线体验](https://acrlw.github.io/continuity-design-system/specimen.html)**　·　[全局切换圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui)　·　[设计手册 PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf)　·　[长文示例](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html)　·　[AI Agent](#让-ai-agent-使用设计规范)　·　[API](docs/api.md)　·　[English](README.en.md)
 
-Continuity 是一套以**曲率连续圆角**为基础的开源设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
+Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计师可以在真实控件上比较轮廓、配色和排版，导出 SVG 和设计变量。开发者可以用同一套 JavaScript 算法绘制按钮、标签页、卡片和胶囊。
 
 以标签栏为例，外框决定转角的形状。选中底色和键盘焦点环沿轮廓向内偏移。切换标签或改变控件宽度时，三层轮廓仍然相互贴合。
 
@@ -110,4 +110,8 @@ const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 
 使用 Node.js 22.12 或更高版本运行 `npm test`。如需以更小的步长检查接入角与超椭圆指数，运行 `npm run test:dense`。浏览器测试、手册构建和贡献流程见[贡献指南](CONTRIBUTING.md)。
 
-[MIT License](LICENSE)
+## 许可
+
+本项目的代码、文档和 Continuity Reader 采用 [MIT + NO CLAUDE 许可（MITNC-1.0）](LICENSE)。第 2 条将 Anthropic 及相关主体排除在授权范围之外。独立用户选用工具的条件见第 2(c) 条。
+
+再分发本项目或其实质性部分时，请随附完整许可并保留第 2 条的限制。第三方依赖和素材各自沿用原许可。

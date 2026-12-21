@@ -56,5 +56,9 @@ python3 -B "$READER/site.py" build content public
 - `site.py` 负责发现文章、检查结构、生成页面和分发素材。
 - `reader_assets.py` 负责组合公共资源及可选的宿主扩展，计算缓存版本。已有站点可直接使用 `install(output)`，或从 `files(overrides)` 取回按文件名组织的资源。扩展只填充显式命名的位置，未知或重复的位置会中止构建。
 - `src/theme.js` 在首帧前加载颜色与版式偏好。`src/v2-surface.js` 管理曲线、表面和注释。`src/v2-controls.js` 提供表单与外观菜单。`src/blog.js` 接入独立站点的导航、字体与阅读进度。
-- `design_tokens.py` 负责从 Continuity Design System 刷新内置主题和曲线快照。维护者可执行 `python3 -B design_tokens.py`，随后用相同命令加 `--check` 校验。只用本包时无需原设计系统工程。曲线模块沿用 [MIT 许可](LICENSE)。
+- `design_tokens.py` 负责从 Continuity Design System 刷新内置主题和曲线快照。维护者可执行 `python3 -B design_tokens.py`，随后用相同命令加 `--check` 校验。只用本包时无需原设计系统工程。曲线模块与阅读器采用同一许可。
+
+## 许可
+
+Continuity Reader 采用 [MIT + NO CLAUDE 许可（MITNC-1.0）](LICENSE)。构建独立站点时，`site.py` 会把阅读器许可写入 `assets/continuity-reader.LICENSE.txt`。发布站点时请保留该文件。单独集成阅读器资源时请随附同一份许可。文章与媒体的授权由各自权利人决定。
 

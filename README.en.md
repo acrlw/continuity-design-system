@@ -2,7 +2,7 @@
 
 **[Live specimen](https://acrlw.github.io/continuity-design-system/specimen.html)** · [Compare corner profiles](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) · [Handbook PDF](https://acrlw.github.io/continuity-design-system/docs/handbook.pdf) · [Reader demo](https://acrlw.github.io/continuity-design-system/templates/reader/preview/window.html) · [AI agents](#use-continuity-with-an-ai-agent) · [API](docs/api.md) · [中文](README.md)
 
-Continuity is an open-source design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
+Continuity is a design system for building interfaces with **curvature-continuous corners**. Designers can compare shapes, colors and typography on working controls and export SVG paths and design tokens. Developers can use the same JavaScript library to draw buttons, tabs, cards and capsules.
 
 A tab strip illustrates how the geometry works. The outer edge defines the turn. The selection and keyboard focus ring follow inward offsets of that contour, keeping the layers aligned as the selection moves or the control changes width.
 
@@ -110,4 +110,8 @@ The urban shade study uses one illustrative dataset across an [interactive compa
 
 Run `npm test` with Node.js 22.12 or later. Use `npm run test:dense` to check entry angles and superellipse exponents at smaller intervals. See [Contributing](CONTRIBUTING.md) for browser tests and handbook builds.
 
-[MIT License](LICENSE)
+## License
+
+The code, documentation and Continuity Reader are available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the related parties it defines. Section 2(c) covers independent users’ choice of tools.
+
+Include the license when redistributing this work or substantial portions of it. The restrictions in Section 2 carry forward. Third-party dependencies and assets retain their own licenses.
