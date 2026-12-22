@@ -273,7 +273,9 @@ if (panel) {
 | `grouped` | `false` | Preserve fractional box sizes at fractional device pixel ratios. |
 | `pixelCoverage` | `true` | Request area coverage masks for eligible elements. |
 
-**Screen rendering.** With `pixelCoverage: true`, eligible boxes use cached alpha masks for the fill and inside stroke on a shared device-pixel grid. Eligibility depends on mask support, device pixel ratio, stroke and image size. For example, an unstroked element at a fractional pixel ratio uses a flattened vector clip. With `pixelCoverage: false` the adapter passes the original curve commands to CSS path clipping. Both modes leave exported SVG paths and curvature calculations unchanged.
+**Screen rendering.** With `pixelCoverage: true`, eligible boxes use a shared device-pixel grid for the fill and inside stroke. With `grouped: true`, capsule masks preserve the fractional short side when computing the cap radius. Small masks are cached across elements. Larger stroked panels can use full-size masks without entering the shared cache, up to 8,388,608 device pixels per mask including padding.
+
+Mask support, pixel ratio and geometry also affect eligibility. An unstroked element at a fractional pixel ratio uses a flattened vector clip. With `pixelCoverage: false` the adapter passes the original curve commands to CSS path clipping. Both modes leave exported SVG paths and curvature calculations unchanged.
 
 The adapter adds `sc-active` and resets the native border width and radius. A stroke can insert a child marked `data-smooth-outline` and set `position: relative`. Use an element that can contain children. Disconnecting a resize observer only stops updates. Use [Continuous UI](#continuous-ui) when unmounting must restore managed styles.
 

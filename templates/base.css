@@ -433,9 +433,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
     }
   }
 }
-/* 覆盖率已经按设备像素计算。只让两层蒙版逐像素对齐，内容保持原采样方式。 */
-:where(.sc-active:has(> [data-sc-grid]) > :not([data-smooth-outline])) {image-rendering:auto}
-:where(.sc-active:has(> [data-sc-grid])) {image-rendering:-webkit-optimize-contrast}
+/* 外框和内描边使用相同的平滑采样，避免分数倍率下最近邻采样重复整行像素。 */
+:where(.sc-active:has(> [data-sc-grid])) {image-rendering:auto}
 /* 标签要保留省略号。给外延描边留出余量，避免和整张蒙版重复裁切。 */
 @supports (overflow-clip-margin: 4px) {
   .ds-badge.sc-active:has(> [data-sc-grid]) {overflow:clip; overflow-clip-margin:4px;}

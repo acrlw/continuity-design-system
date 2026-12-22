@@ -24,7 +24,7 @@
     "test": "node tests/curve-definitions.mjs && node tests/corner-fit.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
     "test:dense": "node tests/corner-fit.mjs --dense",
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts src/continuous-ui.d.ts",
-    "test:ui": "node tests/curve-menu.cjs && node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs",
+    "test:ui": "node tests/curve-menu.cjs && node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
     "build:ui": "node scripts/build-ui.mjs",
     "capture": "node scripts/capture-design.cjs",
     "handbook": "node scripts/build-handbook.mjs",

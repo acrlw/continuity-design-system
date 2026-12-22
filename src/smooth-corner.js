@@ -3452,6 +3452,35 @@ export function getLawKFactor(lawKey = 'exp-default', alphaDeg = 27, n = 4, para
   return kf;
 }
 
+// 分数倍率下尽量让外延在 CSS 和设备网格上都为整数，避免蒙版平移到视口边界以外。
+function smoothCoveragePad(ratio) {
+  if(Number.isInteger(ratio))return 0;
+  let pad=0,error=Infinity;
+  for(let css=4;css<=12;css++){
+    const exact=css*ratio,rounded=Math.round(exact),delta=Math.abs(exact-rounded);
+    if(delta<error){pad=rounded;error=delta;}
+    if(error<1e-5)break;
+  }
+  return pad;
+}
+
+// 面积积分只需覆盖四角和相邻的直边。整图按设备像素计，外框和内描边共用这张网格。
+function smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold) {
+  const iw=Math.round(w*ratio),ih=Math.round(h*ratio);
+  const pad=smoothCoveragePad(ratio);
+  const depth=(Math.ceil(span+2)+1)*Math.ceil(ratio);
+  const iw2=Math.min(iw,2*depth),ih2=Math.min(ih,2*depth);
+  const fullW=iw+2*pad,fullH=ih+2*pad,pixels=fullW*fullH;
+  // 大面板保留整图，避免平移时分片接缝透底。单张 RGBA 蒙版最多占 32 MiB。
+  const controlLimit=Math.max(strokeWidth?32000:16000,(bold?16000:10000)*ratio*ratio);
+  const cachePixels=pad?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
+  if(iw2*ih2>220000 || fullW>8192 || fullH>8192 || pixels>(strokeWidth?8*1024*1024:cachePixels))return null;
+  // 胶囊的短边决定端帽半径。只从直边减去整行、整列，保留内外端帽各自的小数尺寸。
+  const W=cap?w-(iw-iw2)/ratio:iw2/ratio;
+  const H=cap?h-(ih-ih2)/ratio:ih2/ratio;
+  return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
+}
+
 // END shared geometry
 
 // 保留旧版函数名。
@@ -3650,27 +3679,17 @@ function controlSurfacePath(w,h,d,opts,cap,t) {
 }
 function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false) {
   const ratio=window.devicePixelRatio||1;
-  if (!smoothCanSlice || ratio>4 || ratio<1 || (!Number.isInteger(ratio)&&!strokeWidth) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
-  // 胶囊端部的半径由高度决定。把 41 px 在 1.25× 下舍入为 51 像素
-  // 会让外层的半径比等距内层少 0.1 px。此时保留精确的矢量轮廓。
-  if(cap && !Number.isInteger(h*ratio))return null;
-  const iw=Math.round(w*ratio),ih=Math.round(h*ratio);
-  const pad=Number.isInteger(ratio)?0:Math.round(4*ratio);
+  if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
   const span=cap ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts).Dcap-inset : d;
-  const depth=Math.ceil(span+2)*Math.ceil(ratio);
-  const margin=Math.ceil(ratio);
-  const iw2=Math.min(iw,2*(depth+margin)),ih2=Math.min(ih,2*(depth+margin));
-  const fullW=iw+2*pad,fullH=ih+2*pad;
-  // 1.5 px 选中线对边缘采样更敏感。此类控件放宽至 1.6 万 CSS 平方像素。
-  // 2 px 焦点线用足整图上限，分数倍率的外延描边另留空间。
-  const controlLimit=Math.max(strokeWidth?32000:16000,(strokeWidth===1.5?16000:10000)*ratio*ratio);
-  const pixelLimit=pad?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
-  if(iw2*ih2>220000 || fullW*fullH>pixelLimit || fullW>8192 || fullH>8192)return null;
-  const key=[fullW,fullH,ratio,cap?1:0,d,inset,opts.law,opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,strokeWidth,+bold].join(':');
+  const grid=smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,strokeWidth===1.5);
+  if(!grid)return null;
+  const {W,H,iw2,ih2,pad,fullW,fullH,cacheable}=grid;
+  const key=[fullW,fullH,W,H,ratio,cap?1:0,d,inset,opts.law,opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,strokeWidth,+bold].join(':');
   if(smoothTileCache.has(key))return smoothTileCache.get(key);
-  const W=iw2/ratio,H=ih2/ratio;
   const original=controlSurfacePath(W,H,d,opts,cap,inset);
   const value=smoothCoverageImage(original,iw2+2*pad,ih2+2*pad,ratio,strokeWidth,bold,pad,fullW,fullH);
+  // 大图由元素本身复用，不在共享缓存中累积每个窗口尺寸。
+  if(!cacheable)return value;
   // 1×、2× 的小图多保留一组常用角度。切换显示器后立即收回超出新上限的缓存。
   const cacheLimit=!pad&&ratio<=2?320:256;
   while(smoothTileCache.size>=cacheLimit)smoothTileCache.delete(smoothTileCache.keys().next().value);
