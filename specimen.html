@@ -1718,18 +1718,44 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .gantt-row.is-phase .gantt-c-mid { height: 37px; }
 .gantt-c-right { padding: 5px 11px; white-space:nowrap; text-align: right; font-size: 12.5px; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px; }
 .gantt-pct { flex:none; font-size: 11.5px; color: var(--ink-note); min-width: 38px; }
-.gantt-bar { position: absolute; top: 8px; height: 18px; border-radius: 4px; }
-.gantt-phase-bracket { position: absolute; top: 14px; height: 9px; border-radius: 2px; opacity: 0.30; }
+.gantt-bar { position: absolute; top: 7px; height: 20px; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; overflow: hidden; box-sizing: border-box; }
+.gantt-bar-lbl { flex: none; font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; pointer-events: none; letter-spacing: -0.01em; }
+.gantt-phase-bracket { position: absolute; top: 14px; height: 9px; border-radius: 2px; opacity: 0.42; }
 .gantt-grid-overlay { position: absolute; top: 0; bottom: 0; left:var(--names); right:var(--times); pointer-events:none; }
 .gantt-tick { position:absolute; top:50%; translate:-50% -50%; font-size:11px; color:var(--ink-secondary); }
 .gantt-tick:first-child { translate:4px -50%; }
 .gantt-tick-short { display:none; }
 .gantt-row:focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
 .gantt-grid-line { position:absolute; inset-block:0; border-left:1px solid var(--border-hairline); }
+.gantt-grid-line.is-minor { opacity:.45; }
+.gantt-overrun-zone {
+  position:absolute; inset-block:0; right:0; pointer-events:none;
+  background:repeating-linear-gradient(-45deg, color-mix(in srgb, var(--danger) 8%, transparent) 0 4px, color-mix(in srgb, var(--danger) 3%, transparent) 4px 8px);
+}
+.gantt-cursor-line {
+  position:absolute; inset-block:0; width:0; border-left:1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  pointer-events:none; opacity:0; z-index:2; transition:opacity .1s;
+}
+.gantt-cursor-line.show { opacity:1; }
+.gantt-cursor-tag {
+  position:absolute; top:50%; transform:translate(-50%,-50%); padding:1px 6px; border-radius:3px;
+  background:var(--ink-primary); color:var(--surface); font-size:10.5px; font-weight:600;
+  white-space:nowrap; pointer-events:none; opacity:0; z-index:3; transition:opacity .1s;
+}
+.gantt-cursor-tag.show { opacity:1; }
 .gantt-h-right { white-space:nowrap; }
 .gantt-row.is-phase:active { background:var(--surface-soft); }
 .gantt-budget-line { z-index:1; }
-.gantt-dep-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gantt-dep-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index:2; overflow:visible; }
+.gantt-dep { color: color-mix(in srgb, var(--ink-secondary) 72%, transparent); transition: opacity .14s, color .14s; }
+.gantt-dep-halo { fill: none; stroke: var(--surface); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; opacity: .88; }
+.gantt-dep-path { fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.gantt-dep-head { fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+.gantt-dep-dot { fill: currentColor; stroke: var(--surface); stroke-width: 1.3; }
+.gantt-dep.is-dim { opacity: .24; }
+.gantt-dep.is-hi { color: var(--dep-color, var(--accent)); opacity: 1; }
+.gantt-dep.is-hi .gantt-dep-path { stroke-width: 1.75; }
+.gantt-dep.is-hi .gantt-dep-head { stroke-width: 1.85; }
 .gantt-budget-line { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--danger); }
 .gantt-budget-tag { position: absolute; top: 50%; transform: translate(-50%,-50%); padding: 1px 6px; border-radius: 3px; background:var(--danger); color:var(--danger-ink); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 
@@ -1751,7 +1777,9 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
     background:repeating-linear-gradient(to right,var(--border-hairline) 0 1px,transparent 1px 22.2222%);
   }
   .gantt-c-mid::after { content:''; position:absolute; left:88.8889%; top:0; height:100%; border-left:1px dashed var(--danger); }
-  .gantt-bar { height:12px; top:6px; }
+  .gantt-bar { height:12px; top:6px; padding:0; }
+  .gantt-bar-lbl { display:none; }
+  .gantt-overrun-zone, .gantt-cursor-line, .gantt-cursor-tag { display:none; }
   .gantt-phase-bracket { top:8px; height:8px; }
   .gantt-c-right { padding:1px 10px 2px 4px; font-size:12px; gap:4px; }
   .gantt-pct { min-width:34px; }
@@ -15140,7 +15168,7 @@ window.addEventListener('scroll',hideTip,{passive:true});
 window.addEventListener('blur',hideTip);
 $('#sec-profile').addEventListener('keydown',e=>{if(e.key==='Escape')hideTip();});
 function updateProfileLabels() {
-  const nodes=$$('#sec-profile .flame-cell, #sec-profile .gantt-budget-tag');
+  const nodes=$$('#sec-profile .flame-cell, #sec-profile .gantt-budget-tag, #sec-profile .gantt-bar');
   const ink=nodes.map(el=>relLum(parseRgb(getComputedStyle(el).backgroundColor))>.179?'#000':'#fff');
   nodes.forEach((el,i)=>el.style.color=ink[i]);
 }
@@ -15154,41 +15182,114 @@ function refreshProfile() {
   items.filter(prepareSmoothSurface).map(measureSmoothSurface).forEach(drawSmoothSurface);
 }
 
-// 以实际图条的边界和中心为准，避免字体、折叠和换行使依赖线错位。
+const GANTT_DEPS = [
+  ['f2','obs','f3','sync','var(--prof-sync)'],
+  ['f3','sync','f4','policy','var(--prof-policy)'],
+  ['f5','policy','f6','physics','var(--prof-physics)'],
+  ['f8','physics','f9','hotspot','var(--prof-hotspot)']
+];
+let ganttHighlightKey = null;
+function syncGanttDepHighlight() {
+  const deps = $$('#gantt-body .gantt-dep');
+  for (const g of deps) {
+    if (!ganttHighlightKey) {
+      g.classList.remove('is-hi', 'is-dim');
+      continue;
+    }
+    const hit = g.dataset.from === ganttHighlightKey || g.dataset.to === ganttHighlightKey ||
+      g.dataset.fromPhase === ganttHighlightKey || g.dataset.toPhase === ganttHighlightKey;
+    g.classList.toggle('is-hi', hit);
+    g.classList.toggle('is-dim', !hit);
+  }
+}
+
+// 按实际文字宽度决定图条内读数，并以真实边界正交布线，避免连线横穿阶段汇总条。
 function layoutGanttLinks() {
+  for (const bar of $$('#gantt-body .gantt-bar')) {
+    const lbl = bar.querySelector('.gantt-bar-lbl');
+    if (!lbl) continue;
+    const inner = bar.clientWidth - 14;
+    if (inner < 28) { lbl.hidden = true; continue; }
+    lbl.hidden = false;
+    lbl.textContent = bar.dataset.lblFull || '';
+    if (!lbl.textContent || lbl.getBoundingClientRect().width > inner) {
+      lbl.textContent = bar.dataset.lblShort || '';
+      if (!lbl.textContent || lbl.getBoundingClientRect().width > inner) lbl.hidden = true;
+    }
+  }
   const svg=$('#gantt-body .gantt-dep-svg');
   if(!svg)return;
   const frame=svg.getBoundingClientRect();
   if(!frame.width||!frame.height)return;
   const stacked=getComputedStyle(svg).getPropertyValue('--short-rows').trim()==='1';
-  let markup='<defs><marker id="g-arr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L7 4L1 7Z" fill="var(--ink-secondary)"/></marker></defs>';
-  for(const [a,b] of [['f2','f3'],['f3','f4'],['f5','f6'],['f8','f9']]){
-    const from=$('#gantt-body [data-fn="'+a+'"] .gantt-bar');
-    const to=$('#gantt-body [data-fn="'+b+'"] .gantt-bar');
+  const f = n => Number(n.toFixed(1));
+  let markup='';
+  for(const [a, pa, b, pb, color] of GANTT_DEPS){
+    const from=$('#gantt-body [data-fn="'+a+'"] .gantt-bar') || $('#gantt-body [data-phase="'+pa+'"] .gantt-phase-bracket');
+    const to=$('#gantt-body [data-fn="'+b+'"] .gantt-bar') || $('#gantt-body [data-phase="'+pb+'"] .gantt-phase-bracket');
     if(!from||!to)continue;
     const u=from.getBoundingClientRect(), v=to.getBoundingClientRect();
-    const x1=u.right-frame.left, x2=v.left-frame.left, y1=u.top+u.height/2-frame.top, y2=v.top+v.height/2-frame.top;
-    // 窄屏用左侧空隙标出先后关系，避免连线穿过函数名。
-    const d=stacked ? 'M 11 '+y1+' H 5 V '+y2+' H 11'
-                    : 'M '+x1+' '+y1+' C '+(x1+8)+' '+y1+' '+(x1+8)+' '+(y1+12)+' '+x2+' '+(y1+18)+' V '+(y2-10)+' Q '+(x2-5)+' '+y2+' '+x2+' '+y2;
-    markup+='<path data-dep="'+a+'-'+b+'" d="'+d+'" fill="none" stroke="var(--ink-secondary)" stroke-width="1" opacity=".75" marker-end="url(#g-arr)"/>';
+    const x1L=u.left-frame.left, x1R=u.right-frame.left, y1Mid=u.top+u.height/2-frame.top, y1Bot=u.bottom-frame.top;
+    const x2L=v.left-frame.left, y2Mid=v.top+v.height/2-frame.top;
+    let d, head, dot;
+    if (stacked) {
+      const r=2.5, ex=10, sy=y1Mid+4, ey=y2Mid-2;
+      d=`M 10 ${f(sy)} H ${f(4+r)} A ${r} ${r} 0 0 0 4 ${f(sy+r)} V ${f(ey-r)} A ${r} ${r} 0 0 0 ${f(4+r)} ${f(ey)} H ${ex}`;
+      head=`M ${f(ex-3.2)} ${f(ey-2.5)} L ${ex} ${f(ey)} L ${f(ex-3.2)} ${f(ey+2.5)}`;
+      dot='';
+    } else if (x2L - x1R >= 16) {
+      // 正向间隔：从右端中点水平引出，在中点正交圆角折下并指向目标左端。
+      const midX=(x1R+x2L)/2, r=Math.min(5, (midX-x1R)/2, Math.abs(y2Mid-y1Mid)/2), ex=x2L-2.5;
+      d=`M ${f(x1R)} ${f(y1Mid)} H ${f(midX-r)} A ${f(r)} ${f(r)} 0 0 1 ${f(midX)} ${f(y1Mid+r)} V ${f(y2Mid-r)} A ${f(r)} ${f(r)} 0 0 0 ${f(midX+r)} ${f(y2Mid)} H ${f(ex)}`;
+      head=`M ${f(ex-4.2)} ${f(y2Mid-3)} L ${f(ex)} ${f(y2Mid)} L ${f(ex-4.2)} ${f(y2Mid+3)}`;
+      dot=`<circle class="gantt-dep-dot" cx="${f(x1R)}" cy="${f(y1Mid)}" r="2.2"/>`;
+    } else {
+      // 首尾紧接交接：从源图条底边靠右处垂直下引，沿下一阶段左外侧留白走直线，圆角转入目标左端。
+      const idealSx = x2L - 14;
+      const sx = Math.max(4, Math.min(x1R - Math.min(6, u.width * 0.3), Math.max(x1L + Math.min(5, u.width * 0.25), idealSx)));
+      const ex = x2L - 2.5;
+      const run = Math.max(4, ex - sx);
+      const r = Math.min(5, run * 0.45, Math.max(2, (y2Mid - y1Bot) * 0.3));
+      const sy = y1Bot + 0.5;
+      d=`M ${f(sx)} ${f(sy)} V ${f(y2Mid-r)} A ${f(r)} ${f(r)} 0 0 0 ${f(sx+r)} ${f(y2Mid)} H ${f(ex)}`;
+      head=`M ${f(ex-4.2)} ${f(y2Mid-3)} L ${f(ex)} ${f(y2Mid)} L ${f(ex-4.2)} ${f(y2Mid+3)}`;
+      dot=`<circle class="gantt-dep-dot" cx="${f(sx)}" cy="${f(sy)}" r="2.2"/>`;
+    }
+    markup+=`<g class="gantt-dep" data-dep="${a}-${b}" data-from="${a}" data-to="${b}" data-from-phase="${pa}" data-to-phase="${pb}" style="--dep-color:${color}">`+
+      `<path class="gantt-dep-halo" d="${d}"/>`+
+      `<path class="gantt-dep-halo" d="${head}"/>`+
+      `<path class="gantt-dep-path" d="${d}"/>`+
+      `<path class="gantt-dep-head" d="${head}"/>`+
+      `${dot}</g>`;
   }
   svg.innerHTML=markup;
+  syncGanttDepHighlight();
 }
 new ResizeObserver(layoutGanttLinks).observe($('#gantt-body'));
 
 const openGanttFns=new Set();
 const stepMs=GANTT_FRAME-GANTT_BUDGET;
 $('#profile-summary').textContent='模拟控制频率为 '+Math.round(1000/GANTT_BUDGET)+' Hz，单步耗时 '+GANTT_FRAME.toFixed(2)+' ms，'+(stepMs>0?'超出预算 ':'剩余 ')+Math.abs(stepMs).toFixed(2)+' ms。';
+function ganttShortDevice(device) {
+  if (/GPU/.test(device)) return 'GPU';
+  if (/DMA/.test(device)) return 'DMA';
+  if (/CPU/.test(device)) return 'CPU';
+  if (/等待|瓶颈/.test(device)) return '超时';
+  return '';
+}
 function renderGantt() {
   hideTip();
-  const ticks=[0,.5,1,1.5];
+  const ticks=[0,.5,1,1.5], minorTicks=[.25,.75,1.25,1.75];
   $('#gantt-ruler').innerHTML=ticks.map(t=>'<span class="gantt-tick num" style="left:'+t/GANTT_TOTAL*100+'%"><span class="gantt-tick-long">'+t.toFixed(2)+' ms</span><span class="gantt-tick-short">'+t+'</span></span>').join('')
-    + '<span class="gantt-budget-tag num" style="left:'+GANTT_BUDGET/GANTT_TOTAL*100+'%"><span class="gantt-tick-long">预算 2.00 ms</span><span class="gantt-tick-short">2 ms</span></span>';
+    + '<span class="gantt-budget-tag num" style="left:'+GANTT_BUDGET/GANTT_TOTAL*100+'%"><span class="gantt-tick-long">预算 2.00 ms</span><span class="gantt-tick-short">2 ms</span></span>'
+    + '<span class="gantt-cursor-tag num" id="gantt-cursor-tag" aria-hidden="true"></span>';
   const body = $('#gantt-body'); body.innerHTML = '';
   const gridOv = document.createElement('div'); gridOv.className = 'gantt-grid-overlay'; gridOv.setAttribute('aria-hidden','true');
+  const overrun = document.createElement('div'); overrun.className = 'gantt-overrun-zone'; overrun.style.left = GANTT_BUDGET/GANTT_TOTAL*100+'%'; gridOv.appendChild(overrun);
+  minorTicks.forEach(t=>{ const l=document.createElement('div');l.className='gantt-grid-line is-minor'; l.style.left=t/GANTT_TOTAL*100+'%'; gridOv.appendChild(l); });
   ticks.forEach(t=>{ const l=document.createElement('div');l.className='gantt-grid-line'; l.style.left=t/GANTT_TOTAL*100+'%'; gridOv.appendChild(l); });
   const bL = document.createElement('div'); bL.className='gantt-budget-line'; bL.style.left=GANTT_BUDGET/GANTT_TOTAL*100+'%'; gridOv.appendChild(bL);
+  const cursorLine = document.createElement('div'); cursorLine.className = 'gantt-cursor-line'; cursorLine.id = 'gantt-cursor-line'; gridOv.appendChild(cursorLine);
   body.appendChild(gridOv);
   const showLinks=$('#toggle-gantt-deps');
   showLinks.disabled=ganttFilter!=='all';
@@ -15210,14 +15311,18 @@ function renderGantt() {
       hideTip(); ph.collapsed=!ph.collapsed;renderGantt();
       if(focused)$('#gantt-body [data-phase="'+ph.id+'"]').focus({preventScroll:true});
     });
+    pRow.addEventListener('pointerenter', () => { ganttHighlightKey = ph.id; syncGanttDepHighlight(); });
     pRow.addEventListener('pointermove', e => showTip(e, `<strong>${ph.name}</strong><br>时间区间：<span class="num">${ph.start.toFixed(2)} → ${ph.end.toFixed(2)} ms</span><br>阶段耗时：<span class="num">${dur.toFixed(2)} ms（${pct.toFixed(1)}%）</span>`));
-    pRow.addEventListener('pointerleave', hideTip);
+    pRow.addEventListener('pointerleave', () => { hideTip(); ganttHighlightKey = null; syncGanttDepHighlight(); });
     body.appendChild(pRow);
     if (!ph.collapsed) {
       ph.fns.forEach(fn => {
         const fp = (fn.dur/GANTT_FRAME)*100, over = fn.start + fn.dur > GANTT_BUDGET;
+        const devTag = ganttShortDevice(fn.device);
+        const lblShort = fn.dur.toFixed(2) + ' ms';
+        const lblFull = over ? lblShort + ' · 超时' : (devTag ? lblShort + ' · ' + devTag : lblShort);
         const fRow = document.createElement('div'); fRow.className = 'gantt-row' + (dimmed?' dimmed':'');
-        fRow.innerHTML = `<div class="gantt-c-left gantt-fn-indent"><span class="gantt-fn-name code-clean">${fn.name}</span></div><div class="gantt-c-mid"><div class="gantt-bar" style="left:${(fn.start/GANTT_TOTAL)*100}%; width:max(6px, ${(fn.dur/GANTT_TOTAL)*100}%); background:${ph.color};"></div></div><div class="gantt-c-right num" style="color:${over?'var(--danger-fg)':'var(--ink-primary)'}; font-weight:${over?600:450};"><span>${fn.dur.toFixed(2)} ms</span><span class="gantt-pct">${fp.toFixed(1)}%</span></div>`;
+        fRow.innerHTML = `<div class="gantt-c-left gantt-fn-indent"><span class="gantt-fn-name code-clean">${fn.name}</span></div><div class="gantt-c-mid"><div class="gantt-bar" data-lbl-short="${lblShort}" data-lbl-full="${lblFull}" style="left:${(fn.start/GANTT_TOTAL)*100}%; width:max(6px, ${(fn.dur/GANTT_TOTAL)*100}%); background:${ph.color};"><span class="gantt-bar-lbl num" hidden></span></div></div><div class="gantt-c-right num" style="color:${over?'var(--danger-fg)':'var(--ink-primary)'}; font-weight:${over?600:450};"><span>${fn.dur.toFixed(2)} ms</span><span class="gantt-pct">${fp.toFixed(1)}%</span></div>`;
         fRow.dataset.fn=fn.id;
         fRow.tabIndex=0;
         fRow.setAttribute('role','button');
@@ -15239,10 +15344,11 @@ function renderGantt() {
             e.preventDefault(); fRow.click();
           }
         });
+        fRow.addEventListener('pointerenter', () => { ganttHighlightKey = fn.id; syncGanttDepHighlight(); });
         fRow.addEventListener('pointermove',e=>{
           if(details.hidden)showTip(e,'<strong class="code-clean">'+fn.name+'</strong><br>'+fn.device+'<br><span class="num">'+interval+'</span>');
         });
-        fRow.addEventListener('pointerleave',hideTip);
+        fRow.addEventListener('pointerleave', () => { hideTip(); ganttHighlightKey = null; syncGanttDepHighlight(); });
         body.appendChild(fRow);
       });
     }
@@ -15251,11 +15357,27 @@ function renderGantt() {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('class','gantt-dep-svg');
     gridOv.appendChild(svg);
-    requestAnimationFrame(layoutGanttLinks);
   }
   $('#btn-gantt-expand').textContent = GANTT_PHASES.every(p=>p.collapsed)?'展开全部':'折叠全部';
-  requestAnimationFrame(refreshProfile);
+  requestAnimationFrame(()=>{ layoutGanttLinks(); refreshProfile(); });
 }
+$('#gantt-body').addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const ov = $('#gantt-body .gantt-grid-overlay'), line = $('#gantt-cursor-line'), tag = $('#gantt-cursor-tag');
+  if (!ov || !line || !tag) return;
+  const r = ov.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || !r.width) {
+    line.classList.remove('show'); tag.classList.remove('show'); return;
+  }
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const pct = (frac * 100).toFixed(3) + '%';
+  line.style.left = pct; line.classList.add('show');
+  tag.style.left = pct; tag.textContent = (frac * GANTT_TOTAL).toFixed(2) + ' ms'; tag.classList.add('show');
+});
+$('#gantt-body').addEventListener('pointerleave', () => {
+  $('#gantt-cursor-line')?.classList.remove('show');
+  $('#gantt-cursor-tag')?.classList.remove('show');
+});
 $$('#gantt-phase-filters button').forEach(b => b.addEventListener('click', () => { $$('#gantt-phase-filters button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); ganttFilter=b.dataset.pfilter; renderGantt(); }));
 $('#toggle-gantt-deps').addEventListener('change', renderGantt);
 $('#btn-gantt-expand').addEventListener('click', () => { const all=GANTT_PHASES.every(p=>p.collapsed); GANTT_PHASES.forEach(p=>p.collapsed=!all); renderGantt(); });
