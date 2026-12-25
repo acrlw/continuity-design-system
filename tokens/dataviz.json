@@ -8,9 +8,9 @@
       { "id": "series-1", "name": "Azure Blue",     "hex": "#0072B2", "dark": "#4EA8DE", "dash": "none",    "marker": "circle",   "role": "主曲线 / 核心方案" },
       { "id": "series-2", "name": "Vermilion",      "hex": "#D55E00", "dark": "#F28B50", "dash": "6 3",     "marker": "square",   "role": "对比基准 / 误差项" },
       { "id": "series-3", "name": "Bluish Green",   "hex": "#009E73", "dark": "#34D399", "dash": "2 2",     "marker": "diamond",  "role": "真圆弧 / 目标基线" },
-      { "id": "series-4", "name": "Reddish Purple", "hex": "#CC79A7", "dark": "#E39CC2", "dash": "2 2",     "marker": "triangle", "role": "次级算法 / 高阶分支" },
+      { "id": "series-4", "name": "Reddish Purple", "hex": "#CC79A7", "dark": "#E39CC2", "dash": "4 2",     "marker": "triangle", "role": "次级算法 / 高阶分支" },
       { "id": "series-5", "name": "Amber Orange",   "hex": "#E69F00", "dark": "#FBBF24", "dash": "8 3 2 3", "marker": "cross",    "role": "接缝点 / 警示标记" },
-      { "id": "series-6", "name": "Sky Cyan",       "hex": "#56B4E9", "dark": "#7DD3FC", "dash": "4 2",     "marker": "ring",     "role": "辅助包络 / 区间带" }
+      { "id": "series-6", "name": "Sky Cyan",       "hex": "#56B4E9", "dark": "#7DD3FC", "dash": "10 3",    "marker": "ring",     "role": "辅助包络 / 区间带" }
     ]
   },
   "sequential": {

@@ -44,7 +44,7 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 - 先用对齐和留白分组。一个区域优先呈现一个读数、问题或操作。中性背景为主，强调色留给操作和关键信息。颜色用语义角色，标签、点形和线型提供第二条线索。
 - 屏幕正文可从 15 px / 1.66 起，约 28–38 个汉字一行。读数用等宽数字，正文与代码分开。通用 A4 版心 170 mm，正文 10 pt / 15 pt。按目标媒介重排。
-- 网页引入 `templates/base.css` 并挂载 [bindContinuousUI](docs/api.md#continuous-ui)。系统控件和 `role="tab"` 会自动接入，其余圆角表面标记 `data-continuous="12"` 或 `"capsule"`。文本输入框用外层包裹。检查动态插入、尺寸改变、键盘和触屏状态。仅用 CSS 的 `border-radius` 只能得到普通圆弧。精确圆角用 [几何模块](src/smooth-corner.js)，显式传实际尺寸和起弯距离 d。默认 27°、arc、每侧 4 段。超椭圆显式传 `n`。嵌套等距按法线计算，先用 `getSmoothInsetLimit` 检查内缩上限。矩形内框传外框尺寸，胶囊内框传内框尺寸。裁切与焦点线共用轮廓。
+- 网页引入 `templates/base.css` 并挂载 [bindContinuousUI](docs/api.md#continuous-ui)。系统控件、`.ds-btn`、`.ds-card` 和 `role="tab"` 会自动接入，其余圆角表面标记 `data-continuous="12"` 或 `"capsule"`；报告与数据页可直接复用 `.ds-table`、`details.ds-fold`、`.ds-legend`、`.ds-with-sidenotes` 及 `.ds-toolbar-adaptive`。交互图例用 [chart-theme.js](templates/chart-theme.js) 的 `renderLegendSwatchSvg()` 对齐线型和标记；轻量公式可用 `templates/latex-math.js`，含 `cases`/`aligned`/矩阵的复杂公式改用离线 KaTeX/MathJax。文本输入框用外层包裹。检查动态插入、折行、折叠展开、尺寸改变、键盘和触屏状态。仅用 CSS 的 `border-radius` 只能得到普通圆弧。精确圆角用 [几何模块](src/smooth-corner.js)，显式传实际尺寸和起弯距离 d。默认 27°、arc、每侧 4 段。超椭圆显式传 `n`。嵌套等距按法线计算，先用 `getSmoothInsetLimit` 检查内缩上限。矩形内框传外框尺寸，胶囊内框传内框尺寸。裁切与焦点线共用轮廓。
 - 圆角按三类指标分别检查。接点处比较位置、切向和曲率。缓入段检查曲率是否局部回落。嵌套表面沿外框法线测间距。可用 `node scripts/measure-join.mjs 20 54` 复算[首个接点的对照试验](docs/join-analysis.md)。这组测量限定为默认指数缓和与每侧四段三次曲线。
 - 默认缓和段的解析目标可达 G∞，三次拟合按 G² 约束。圆弧对照与直线只达 G¹。超椭圆 n = 2 是圆弧，n 接近 2 时 2C 可能升段。报告实际 SVG 的分段与误差，并注明单位和采样范围。
 - 交互要能从失败恢复，键盘与触屏可操作，关闭弹层归还焦点。减弱动态时直接到达结果。视频按旁白与读速定时，字幕单独校时。

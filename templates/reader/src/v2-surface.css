@@ -267,9 +267,9 @@
   --viz-1-dash:none;
   --viz-2-dash:6 3;
   --viz-3-dash:2 2;
-  --viz-4-dash:2 2;
+  --viz-4-dash:4 2;
   --viz-5-dash:8 3 2 3;
-  --viz-6-dash:4 2;
+  --viz-6-dash:10 3;
 }
 /* end reader */
 /* Translucency and quiet labels are derived from the resolved sheet. */

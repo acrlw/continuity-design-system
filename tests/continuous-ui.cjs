@@ -162,6 +162,168 @@ async function checkAdapter(page) {
   assert.equal(await clip(), '');
 }
 
+async function checkRuntimeAndComponents(page, width) {
+  await page.goto('about:blank');
+  await page.setContent(`
+    <style>
+      body { margin: 0; padding: 12px; background: var(--bg-page); color: var(--ink-primary); }
+      .is-hidden { display: none; }
+      #wrap-host { width: 170px; }
+      #adaptive-host { width: 220px; }
+    </style>
+    <div id="stage" class="ds-with-sidenotes">
+      <div id="main-col">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <div class="ds-toolbar" role="tablist" id="tab-bar">
+            <button type="button" role="tab" aria-selected="true" id="tb-btn">Overview</button>
+            <a role="tab" href="#metrics" aria-selected="false" id="tb-link">Metrics</a>
+            <button type="button" role="tab" aria-selected="false" id="tb-hidden" hidden>Extra</button>
+          </div>
+          <button type="button" class="ds-btn ds-btn-toolbar" id="aligned-btn">Reset</button>
+          <button type="button" role="tab" aria-selected="true" id="standalone-tab">Standalone</button>
+        </div>
+
+        <div id="wrap-host">
+          <div class="ds-toolbar ds-toolbar-wrap" id="wrap-bar" role="group" aria-label="Filters">
+            <button type="button" aria-pressed="true">Alpha Option</button>
+            <button type="button" aria-pressed="false">Beta Option</button>
+            <button type="button" aria-pressed="false">Gamma Option</button>
+          </div>
+        </div>
+
+        <div id="adaptive-host" class="ds-toolbar-host" style="margin-top:12px">
+          <div class="ds-toolbar ds-toolbar-adaptive" id="adaptive-bar" role="group" aria-label="Mode">
+            <button type="button" aria-pressed="true"><span>Primary mode</span></button>
+            <button type="button" aria-pressed="false"><span>Compact mode</span></button>
+          </div>
+        </div>
+
+        <details class="ds-fold" id="fold-box" style="margin-top:12px">
+          <summary>Details</summary>
+          <div class="ds-fold-body">
+            <button type="button" class="ds-btn ds-btn-primary" id="in-details">Apply</button>
+          </div>
+        </details>
+
+        <div id="hidden-pane" class="is-hidden" style="margin-top:12px">
+          <section class="ds-card" id="in-pane">Revealed card</section>
+        </div>
+
+        <div class="ds-legend" style="margin-top:12px">
+          <button type="button" class="ds-legend-item" aria-pressed="true">Series A</button>
+          <button type="button" class="ds-legend-item" aria-pressed="false">Series B</button>
+        </div>
+
+        <div class="ds-table-wrap" style="margin-top:12px">
+          <table class="ds-table" id="metrics-table">
+            <thead><tr><th>Item</th><th class="num" id="th-num">Score</th><th class="num">Latency (ms)</th></tr></thead>
+            <tbody><tr><td>Baseline</td><td class="num" id="td-num">98.4</td><td class="num">1.25</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <aside class="ds-sidenote" id="side-note">Supplementary note aligned beside the main column on wide viewports.</aside>
+    </div>
+  `);
+  await page.addStyleTag({ path: project('templates/base.css') });
+  await page.addScriptTag({ path: project('src/continuous-ui.global.js') });
+  await page.evaluate(() => {
+    window.fixBinding = ContinuityUI.bindContinuousUI(document, { pixelCoverage: false });
+  });
+
+  // 1. Unrendered / zero-size controls keep CSS fallback until visible.
+  const initialHidden = await page.evaluate(() => ['#in-details', '#in-pane'].map(sel => {
+    const el = document.querySelector(sel);
+    return { active: el.classList.contains('sc-active'), br: el.style.borderRadius, bw: el.style.borderWidth };
+  }));
+  assert.deepEqual(initialHidden, [
+    { active: false, br: '', bw: '' },
+    { active: false, br: '', bw: '' }
+  ], 'Hidden elements must keep fallback border/radius');
+
+  // 2. <details open> and class-toggled panes repaint automatically without manual refresh().
+  await page.evaluate(() => {
+    document.querySelector('#fold-box').open = true;
+    document.querySelector('#hidden-pane').classList.remove('is-hidden');
+  });
+  await page.waitForFunction(() => ['#in-details', '#in-pane'].every(sel => {
+    const el = document.querySelector(sel);
+    return el.classList.contains('sc-active') && el.style.clipPath.includes('C');
+  }));
+
+  // 3. Multi-row wrapped .ds-toolbar unwraps outer frame, then restores on widen.
+  await page.waitForFunction(() => {
+    const bar = document.querySelector('#wrap-bar');
+    const btns = [...bar.querySelectorAll(':scope > button')];
+    return bar.hasAttribute('data-sc-wrapped') && !bar.classList.contains('sc-active') &&
+      btns.every(b => b.classList.contains('sc-active') && b.style.clipPath.includes('C'));
+  });
+  if (width >= 600) {
+    await page.evaluate(() => { document.querySelector('#wrap-host').style.width = '560px'; });
+    await page.waitForFunction(() => {
+      const bar = document.querySelector('#wrap-bar');
+      return !bar.hasAttribute('data-sc-wrapped') && bar.classList.contains('sc-active') &&
+        bar.style.clipPath.includes('C');
+    });
+  }
+
+  // 4. Narrow container .ds-toolbar-adaptive stacks vertically and unwraps outer frame.
+  const adaptive = await page.evaluate(() => {
+    const bar = document.querySelector('#adaptive-bar');
+    const [b1, b2] = [...bar.querySelectorAll(':scope > button')].map(b => b.getBoundingClientRect());
+    return {
+      wrapped: bar.hasAttribute('data-sc-wrapped'),
+      stacked: b2.top > b1.top + b1.height * 0.5,
+      overflow: bar.scrollWidth > bar.clientWidth + 1
+    };
+  });
+  assert.deepEqual(adaptive, { wrapped: true, stacked: true, overflow: false });
+
+  // 5. Direct [role="tab"] inside .ds-toolbar uses toolbar state without clashing with standalone tab style,
+  //    and unhiding a direct child repaints it automatically.
+  const tabCheck = await page.evaluate(() => {
+    const tbBtn = document.querySelector('#tb-btn');
+    const tbLink = document.querySelector('#tb-link');
+    const standalone = document.querySelector('#standalone-tab');
+    return {
+      tbBg: getComputedStyle(tbBtn).backgroundColor,
+      standaloneBg: getComputedStyle(standalone).backgroundColor,
+      tbLinkClip: tbLink.style.clipPath.includes('C'),
+      tbLinkDecor: getComputedStyle(tbLink).textDecorationLine,
+      barH: document.querySelector('#tab-bar').getBoundingClientRect().height,
+      btnH: document.querySelector('#aligned-btn').getBoundingClientRect().height
+    };
+  });
+  assert.notEqual(tabCheck.tbBg, tabCheck.standaloneBg, 'Toolbar tab should keep tinted toolbar selection, not standalone accent fill');
+  assert.equal(tabCheck.tbLinkClip, true, 'Anchor [role=tab] inside .ds-toolbar should be painted by bindSmoothGroup');
+  assert.equal(tabCheck.tbLinkDecor, 'none');
+  assert.ok(Math.abs(tabCheck.barH - tabCheck.btnH) < 0.5, 'ds-btn-toolbar should match toolbar outer height');
+
+  await page.evaluate(() => { document.querySelector('#tb-hidden').hidden = false; });
+  await page.waitForFunction(() => document.querySelector('#tb-hidden').style.clipPath.includes('C'));
+
+  // 6. Table numeric alignment, sidenote collapse, and 0px horizontal overflow.
+  const layout = await page.evaluate(() => {
+    const thAlign = getComputedStyle(document.querySelector('#th-num')).textAlign;
+    const tdAlign = getComputedStyle(document.querySelector('#td-num')).textAlign;
+    const mainR = document.querySelector('#main-col').getBoundingClientRect();
+    const sideR = document.querySelector('#side-note').getBoundingClientRect();
+    return {
+      thAlign, tdAlign,
+      sideBeside: sideR.left >= mainR.right - 1,
+      sideBelow: sideR.top >= mainR.bottom - 1,
+      overflow: document.documentElement.scrollWidth > window.innerWidth
+    };
+  });
+  assert.equal(layout.thAlign, 'end');
+  assert.equal(layout.tdAlign, 'end');
+  assert.equal(layout.overflow, false, 'Page should have zero horizontal overflow at ' + width + 'px');
+  if (width >= 900) assert.equal(layout.sideBeside, true, 'Sidenote should sit beside main column on wide viewports');
+  else assert.equal(layout.sideBelow, true, 'Sidenote should stack below main column on narrow viewports');
+
+  await page.evaluate(() => window.fixBinding.destroy());
+  assert.equal(await page.locator('[data-sc-wrapped], .sc-active, [data-smooth-outline]').count(), 0);
+}
+
 (async () => {
   const browser = process.env.WEBKIT ? await webkit.launch() :
     await chromium.launch({channel:process.env.CHANNEL || 'chrome'});
@@ -175,6 +337,7 @@ async function checkAdapter(page) {
       await checkTabs(page);
       const count = await checkPagesEntry(page);
       await checkAdapter(page);
+      await checkRuntimeAndComponents(page, width);
       assert.deepEqual(errors, []);
       await page.close();
       console.log(browser.browserType().name(), width, `tabs, Pages entry, ${count} contours, controls and teardown passed`);

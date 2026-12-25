@@ -27,7 +27,7 @@
 | 纵向列表 | 行底色距外沿 `4px`，行间 `2px`。每行最小高度 `34px` | 首末行贴合外框的等距线，中间行沿用同一角形。高亮时隐藏相邻分隔线 |
 | 导出菜单 | 选项距菜单最外沿 `4px`，含向内的 `1px` 描边 | 格式靠左，对勾留在当前项右侧。悬停只改底色，选择后再点主按钮下载或复制 |
 
-工具栏的胶囊轮廓独立于普通按钮的形状设置，见[图标样式](../specimen.html#sec-icon)与[回报平滑](../specimen.html#sec-rl)。文字按钮的宽度要大于高度，给两端的缓和曲线留出空间。整组排成多行时撤掉公共外框，按各按钮的高度绘制，保留每行首尾的完整轮廓。
+工具栏的胶囊轮廓独立于普通按钮的形状设置，见[图标样式](../specimen.html#sec-icon)与[回报平滑](../specimen.html#sec-rl)。文字按钮的宽度要大于高度，给两端的缓和曲线留出空间。整组排成多行或纵向堆叠时，`bindSmoothGroup` 会自动撤掉公共外框并标记 `data-sc-wrapped`，按各按钮自身高度独立绘制胶囊轮廓，恢复单行后自动还原公共外框。需要允许折行时加 `.ds-toolbar-wrap`；需要在极窄容器（`≤ 260px`）自动改为纵向堆叠时，在外层加 `.ds-toolbar-host` 并给工具栏加 `.ds-toolbar-adaptive`。工具栏外侧并排放置独立按钮时，可用 `.ds-btn-toolbar` 对齐工具栏外高。
 
 以窄屏的 [A4 预览](../specimen.html#sec-pdf)为例。「单页」「双页」各留出至少 `40 × 36 px` 的触控区域，与缩放、导出按钮居中对齐。页码过长时先缩短标题，辅助线开关单独排一行。
 
@@ -66,13 +66,13 @@
 </script>
 ```
 
-示例里的选项可多选。单选组在组件中维护 `aria-checked` 与键盘焦点。`bindSmoothGroup` 只管理轮廓，监听尺寸、像素比与直接子按钮的增减。图标按钮加 `data-icon` 和可读的 `aria-label`。调整 `--tool-inset` 或 `--row-inset` 后可主动调用 `refresh()`。
+示例里的选项可多选。单选组在组件中维护 `aria-checked` 与键盘焦点。`bindSmoothGroup` 只管理轮廓，支持直接子 `<button>` 和 `[role="tab"]`，监听尺寸、像素比、子项增减与 `hidden` 切换。图标按钮加 `data-icon` 和可读的 `aria-label`。调整 `--tool-inset` 或 `--row-inset` 后可主动调用 `refresh()`。
 
 ### 标签页和其他圆角表面
 
 [第 06 节](../specimen.html#surface-tabs)可检查标签列表、选中底色和描边。键盘左右移动焦点，Home 和 End 跳到首尾，Tab 进入对应内容。焦点线画在内侧。选择动画只移动底色，保持文字、点击区和端部曲线不变。减少动态效果时直接切换。
 
-引入 [基础样式](../templates/base.css)，用 [bindContinuousUI](../docs/api.md#continuous-ui) 接管 `role="tab"`、`.ds-tab` 以及系统控件。卡片、按钮、标签栏、弹层和输入框外层用 `data-continuous` 标记。菜单浮层放在裁切容器之外。新组件须在窄屏、键盘聚焦、动态插入和切换主题后复查。
+引入 [基础样式](../templates/base.css)，用 [bindContinuousUI](../docs/api.md#continuous-ui) 接管 `role="tab"`、`.ds-tab`、`.ds-btn`、`.ds-card` 以及系统控件。`.ds-toolbar` 内的 `[role="tab"]` 由工具栏组接管并沿用工具栏选中态，不会与独立标签样式冲突。`<details>` 展开、切换显隐类名和字体就绪后会自动重绘可见轮廓；卡片、按钮、标签栏、弹层和输入框外层也可用 `data-continuous` 标记。菜单浮层放在裁切容器之外。新组件须在窄屏、键盘聚焦、动态插入和切换主题后复查。
 
 ### 开关
 
@@ -97,6 +97,8 @@
 [实验对比](../specimen.html#sec-components)按选择顺序标记 A、B，表尾三项差值均为 A 减 B。表格用水平细线分行，数值右对齐，单位写在列名内。排序或筛选时按记录身份跟踪选择，CSV 按选择顺序导出。
 
 同一行的输入框、搜索框和步进器在常规布局下取 `34px` 高，操作按钮取 `32px`。窄屏允许整组换行，输入区保留可用宽度。数值用等宽数字。范围保持可见，提交后才更新生效值。见[校验与恢复](microcopy-and-recovery.md)。
+
+[基础样式](../templates/base.css)内置了零特异度的常用报告与数据基元：`.ds-btn`（含 `-primary`、`-ghost`、`-danger`、`-sm`、`-lg`、`-toolbar`）、`.ds-card`、`.ds-table-wrap` / `.ds-table`（`th.num` 与 `td.num` 统一右对齐且启用等宽数字）、`details.ds-fold` / `.ds-accordion`、`.ds-legend` / `.ds-legend-item` 以及 `.ds-with-sidenotes` / `.ds-sidenote`（宽屏双栏、窄屏自动折为单栏并约束主栏最小宽度）。
 
 [第 09 节](../specimen.html#sec-pro-controls)按操作方式组织控件。
 

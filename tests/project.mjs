@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { posix as path } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as corners from '../src/smooth-corner.js';
+import { renderLegendSwatchSvg } from '../templates/chart-theme.js';
 import { embedGeometry } from '../scripts/lib/inline-geometry.mjs';
 import { inspectJoin } from '../scripts/lib/join-study.mjs';
 
@@ -16,6 +17,20 @@ if (input !== undefined) {
 }
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
+const dataviz = JSON.parse(read('tokens/dataviz.json'));
+const vizSeries = dataviz.categorical.okabeItoSafe;
+assert.equal(vizSeries.length, 6, 'Expected 6 categorical Okabe-Ito series');
+assert.equal(new Set(vizSeries.map(s => s.dash)).size, vizSeries.length, 'Categorical dash patterns must be unique');
+assert.equal(new Set(vizSeries.map(s => s.marker)).size, vizSeries.length, 'Categorical markers must be unique');
+for (let i = 0; i < vizSeries.length; i++) {
+  const svg = renderLegendSwatchSvg(i);
+  assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'), 'Valid SVG swatch for series ' + i);
+  assert.ok(svg.includes(vizSeries[i].hex), 'Swatch color must match tokens/dataviz.json for series ' + i);
+  if (vizSeries[i].dash === 'none') assert.ok(!svg.includes('stroke-dasharray='), 'Solid series must omit dasharray');
+  else assert.ok(svg.includes('stroke-dasharray="' + vizSeries[i].dash + '"'), 'Swatch dash must match tokens/dataviz.json for series ' + i);
+}
+const lineOnly = renderLegendSwatchSvg({ color: '#111111', dash: [6, 3], marker: 'none' });
+assert.ok(lineOnly.includes('stroke-dasharray="6 3"') && !/<(circle|rect|path)\b/.test(lineOnly), 'Line-only swatch should omit marker');
 assert.equal(read('templates/reader/LICENSE'), read('LICENSE'), 'Reader license differs from the project license');
 assert.equal(pkg.license, JSON.parse(read('package-lock.json')).packages[''].license);
 assert.equal(pkg.main, pkg.exports['.'].import);

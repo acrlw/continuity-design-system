@@ -102,7 +102,8 @@ function mountSurface(el, win) {
  */
 export function bindContinuousUI(root = document, init = {}) {
   uiRoots.get(root)?.destroy();
-  const win = (root.ownerDocument || root).defaultView;
+  const doc = root.ownerDocument || root;
+  const win = doc.defaultView;
   const options = { law: 'exp-default', alpha: 27, capsuleAlpha: 27, ...init };
   const managed = new Map();
   const forced = win.matchMedia('(forced-colors: active)');
@@ -123,7 +124,7 @@ export function bindContinuousUI(root = document, init = {}) {
     if (supported && !forced.matches) {
       if (root.matches?.(uiTargets)) nodes.add(root);
       for (const el of root.querySelectorAll(uiTargets)) {
-        if (el.matches('button') && el.parentElement?.matches(uiGroups)) continue;
+        if (el.matches('button,[role="tab"]') && el.parentElement?.matches(uiGroups)) continue;
         nodes.add(el);
       }
       for (const el of nodes) {
@@ -157,18 +158,31 @@ export function bindContinuousUI(root = document, init = {}) {
     const surface = event.target.closest(uiTargets);
     if (surface) managed.get(surface)?.paint?.(options);
   };
+  const stripRuntimeClass = str => (str || '').trim().split(/\s+/).filter(c => c && c !== 'sc-active').join(' ');
+  const affectsTargets = el => managed.has(el) || el.matches?.(uiTargets) || !!el.querySelector?.(uiTargets);
   const observer = new win.MutationObserver(records => {
-    if (records.some(record => record.type === 'attributes' ||
-        [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.matches?.(uiTargets) || node.querySelector?.(uiTargets)))) schedule();
+    if (records.some(record => {
+      if (record.type === 'attributes') {
+        if (record.attributeName === 'class') {
+          if (stripRuntimeClass(record.oldValue) === stripRuntimeClass(record.target.getAttribute('class'))) return false;
+        }
+        return affectsTargets(record.target);
+      }
+      return [...record.addedNodes, ...record.removedNodes].some(node =>
+        node.matches?.(uiTargets) || node.querySelector?.(uiTargets));
+    })) schedule();
   });
-  observer.observe(root, { subtree: true, childList: true, attributes: true,
-    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden'] });
+  observer.observe(root, {
+    subtree: true, childList: true, attributes: true, attributeOldValue: true,
+    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden', 'open', 'class']
+  });
   root.addEventListener('focusin', focus);
   root.addEventListener('focusout', focus);
   root.addEventListener('reset', schedule);
   forced.addEventListener('change', schedule);
   win.addEventListener('resize', schedule);
+  doc.fonts?.ready?.then(() => { if (!disposed) schedule(); });
+  doc.fonts?.addEventListener?.('loadingdone', schedule);
   const api = {
     refresh,
     destroy() {
@@ -182,6 +196,7 @@ export function bindContinuousUI(root = document, init = {}) {
       root.removeEventListener('reset', schedule);
       forced.removeEventListener('change', schedule);
       win.removeEventListener('resize', schedule);
+      doc.fonts?.removeEventListener?.('loadingdone', schedule);
       for (const el of managed.keys()) release(el);
       uiRoots.delete(root);
     }

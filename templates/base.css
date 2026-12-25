@@ -23,6 +23,9 @@
   --r-dock: calc(var(--r-seg) + var(--p-dock));
   --r-panel: 8px;
   --r-card: 18px;
+  --control-h-sm: 28px;
+  --control-h: 32px;
+  --control-h-lg: 40px;
 
   --scroll-thumb: rgba(100, 108, 122, 0.28);
   --scroll-thumb-hover: rgba(100, 108, 122, 0.48);
@@ -311,8 +314,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); border: 2px solid transparent; background-clip: padding-box; }
 
 /* 标签与标题可以分行，标签本身保持完整。 */
-:is(.ds-check,.ds-radio,.ds-range,.ds-switch,.ds-label-row,.ds-badge,.ds-option-list,.ds-toolbar)[hidden],
-:is(.ds-toolbar,.ds-option-list) > button[hidden] {display:none!important;}
+:is(.ds-check,.ds-radio,.ds-range,.ds-switch,.ds-label-row,.ds-badge,.ds-option-list,.ds-toolbar,.ds-btn,.ds-card)[hidden],
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab])[hidden] {display:none!important;}
 .ds-label-row {display:flex; align-items:center; justify-content:space-between; gap:6px 12px; flex-wrap:wrap;}
 .ds-label-row > * {min-inline-size:0; overflow-wrap:anywhere;}
 .ds-badge {
@@ -336,57 +339,72 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   display:flex; flex-direction:column; gap:2px; padding:var(--row-inset,4px);
   border-radius:13px; min-inline-size:0;
 }
-:is(.ds-toolbar,.ds-option-list) > button {
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]) {
   appearance:none; position:relative; box-sizing:border-box;
   display:flex; align-items:center; gap:6px;
-  padding:0 11px; background:transparent; color:inherit; border:0; font:inherit;
+  padding:0 11px; background:transparent; color:inherit; border:0; font:inherit; text-decoration:none;
   cursor:pointer; transition:background-color var(--dur-fast,160ms) var(--ease,ease);
 }
-.ds-toolbar > button {
+.ds-toolbar > :is(button,[role=tab]) {
   border-radius:999px; justify-content:center; block-size:var(--tool-height);
-  min-inline-size:var(--tool-height); white-space:nowrap;
+  min-inline-size:0; max-inline-size:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.ds-toolbar > button[data-icon] {inline-size:var(--tool-height); flex:none; padding-inline:0;}
-.ds-toolbar > button > span {overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
-.ds-option-list > button {
+.ds-toolbar > :is(button,[role=tab])[data-icon] {inline-size:var(--tool-height); min-inline-size:var(--tool-height); flex:none; padding-inline:0;}
+.ds-toolbar > :is(button,[role=tab]) > span {min-inline-size:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;}
+.ds-option-list > :is(button,[role=tab]) {
   flex:none; inline-size:100%; min-inline-size:0; min-block-size:34px;
   padding-block:6px; text-align:start; overflow-wrap:anywhere; border-radius:max(0px,calc(13px - var(--row-inset,4px)));
 }
-.ds-option-list > button:not([hidden]) ~ button::before {
+.ds-option-list > :is(button,[role=tab]):not([hidden]) ~ :is(button,[role=tab])::before {
   position:absolute; content:""; pointer-events:none; inset-block-start:0; inset-inline:var(--row-rule,11px) 11px;
   block-size:1px; background:var(--border-hairline);
 }
 @media (hover:hover) {
-  :is(.ds-toolbar,.ds-option-list) > button:enabled:hover {background:color-mix(in srgb,var(--ink-primary) 6%,transparent);}
+  :is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):not(:disabled,[aria-disabled=true]):hover {background:color-mix(in srgb,var(--ink-primary) 6%,transparent);}
 }
-:is(.ds-toolbar,.ds-option-list) > button:enabled:active {background:color-mix(in srgb,var(--ink-primary) 10%,transparent);}
-:is(.ds-toolbar,.ds-option-list) > button:is(.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]):enabled {
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):not(:disabled,[aria-disabled=true]):active {background:color-mix(in srgb,var(--ink-primary) 10%,transparent);}
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):is(.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]):not(:disabled,[aria-disabled=true]) {
   background:var(--accent-soft); color:var(--accent-fg); font-weight:inherit;
 }
-.ds-option-list > button:is(:focus-visible,:hover,:active,.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true])::before,
-.ds-option-list > button:is(:focus-visible,:hover,:active,.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]) + button::before {
+.ds-option-list > :is(button,[role=tab]):is(:focus-visible,:hover,:active,.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true])::before,
+.ds-option-list > :is(button,[role=tab]):is(:focus-visible,:hover,:active,.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]) + :is(button,[role=tab])::before {
   background:transparent;
 }
-:is(.ds-toolbar,.ds-option-list) > button:focus-visible {outline:2px solid var(--accent-fg);outline-offset:-3px;}
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):focus-visible {outline:2px solid var(--accent-fg);outline-offset:-3px;}
 /* 让键盘焦点沿按钮内缘闭合。移除模板脚本后仍有上面的常规焦点框。 */
-:is(.ds-toolbar,.ds-option-list) > button[data-sc-focus]:focus-visible {outline:none}
-:is(.ds-toolbar,.ds-option-list) > button[data-sc-focus]:focus-visible::after {
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab])[data-sc-focus]:focus-visible {outline:none}
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab])[data-sc-focus]:focus-visible::after {
   content:"";position:absolute;inset:0;pointer-events:none;z-index:6;
   clip-path:var(--sc-focus-edge);background:var(--accent-fg,var(--accent,Highlight));
 }
 @media (forced-colors:active) {
-  :is(.ds-toolbar,.ds-option-list) > button[data-sc-focus]:focus-visible::after {forced-color-adjust:none;background:Highlight}
+  :is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab])[data-sc-focus]:focus-visible::after {forced-color-adjust:none;background:Highlight}
 }
-:is(.ds-toolbar,.ds-option-list) > button:disabled {opacity:.45;cursor:default;}
+:is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):is(:disabled,[aria-disabled=true]) {opacity:.45;cursor:default;pointer-events:none;}
+/* 工具栏折行或极窄纵向堆叠时由 bindSmoothGroup 标记 data-sc-wrapped，不改 padding 以避免尺寸抖动。 */
+:where(.ds-toolbar-host) {container-type:inline-size; min-inline-size:0;}
+:where(.ds-toolbar-wrap) {flex-wrap:wrap;}
+:where(.ds-toolbar[data-sc-wrapped]) {background:transparent; box-shadow:none; border-radius:0;}
+:where(.ds-toolbar[data-sc-wrapped] > :is(button,[role=tab])) {background:var(--surface);}
+@container (max-width: 260px) {
+  :where(.ds-toolbar-adaptive) {
+    display:flex; flex-direction:column; align-items:stretch;
+    inline-size:100%; border-radius:13px;
+  }
+  :where(.ds-toolbar-adaptive > :is(button,[role=tab])) {
+    inline-size:100%; justify-content:flex-start;
+  }
+}
 @media (pointer:coarse) {
+  :root {--control-h-sm:36px; --control-h:40px; --control-h-lg:44px;}
   .ds-toolbar {--tool-height:40px;}
-  .ds-option-list > button {min-block-size:42px;}
+  .ds-option-list > :is(button,[role=tab]) {min-block-size:42px;}
 }
 @media (prefers-reduced-motion:reduce) {
-  :is(.ds-toolbar,.ds-option-list) > button {transition:none;}
+  :is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]) {transition:none;}
 }
 @media (forced-colors:active) {
-  :is(.ds-toolbar,.ds-option-list) > button:is(.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]) {box-shadow:inset 0 0 0 1px ButtonText; text-decoration:underline;}
+  :is(.ds-toolbar,.ds-option-list) > :is(button,[role=tab]):is(.active,[aria-pressed=true],[aria-selected=true],[aria-checked=true]) {box-shadow:inset 0 0 0 1px ButtonText; text-decoration:underline;}
 }
 
 
@@ -441,15 +459,129 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 }
 
 /* Use the same painted area for hover, selection and keyboard focus. */
-:where(.ds-tab,[role=tab]) {
+:where(:is(.ds-tab,[role=tab]):not(.ds-toolbar > *)) {
   appearance:none; border:0; background:transparent; font:inherit; color:inherit;
-  padding:6px 12px; cursor:pointer;
+  padding:6px 12px; cursor:pointer; text-decoration:none;
 }
-:where(.ds-tab,[role=tab]):hover {background:var(--surface-soft);}
-:where(.ds-tab,[role=tab])[aria-selected=true] {background:var(--accent); color:var(--accent-ink); --ct-focus:var(--accent-ink);}
-:where(.ds-tab,[role=tab]):disabled {opacity:.56; cursor:default;}
+:where(:is(.ds-tab,[role=tab]):not(.ds-toolbar > *):hover) {background:var(--surface-soft);}
+:where(:is(.ds-tab,[role=tab]):not(.ds-toolbar > *)[aria-selected=true]) {background:var(--accent); color:var(--accent-ink); --ct-focus:var(--accent-ink);}
+:where(:is(.ds-tab,[role=tab]):not(.ds-toolbar > *):disabled) {opacity:.56; cursor:default;}
 @media (forced-colors:active) {
-  :where(.ds-tab,[role=tab])[aria-selected=true] {color:HighlightText; background:Highlight;}
+  :where(:is(.ds-tab,[role=tab]):not(.ds-toolbar > *)[aria-selected=true]) {color:HighlightText; background:Highlight;}
+}
+
+/* 基础按钮与卡片：零特异度默认样式，便于按应用覆盖；与 bindContinuousUI 匹配。 */
+:where(.ds-btn) {
+  appearance:none; box-sizing:border-box; position:relative;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-block-size:var(--btn-height,var(--control-h)); padding:0 14px;
+  border-radius:var(--r-inner); border:1px solid var(--border-hairline);
+  background:var(--surface); color:var(--ink-primary);
+  font:500 13px/1.2 var(--font-ui); text-decoration:none;
+  cursor:pointer; white-space:nowrap; vertical-align:middle;
+  transition:background-color var(--dur-fast,160ms) var(--ease,ease), color var(--dur-fast,160ms) var(--ease,ease), border-color var(--dur-fast,160ms) var(--ease,ease);
+}
+@media (hover:hover) {
+  :where(.ds-btn:not(:disabled,[aria-disabled=true]):hover) {background:var(--surface-subtle);}
+}
+:where(.ds-btn:not(:disabled,[aria-disabled=true]):active) {background:var(--surface-soft);}
+:where(.ds-btn[aria-pressed=true]) {background:var(--accent-soft); color:var(--accent-fg); border-color:transparent;}
+:where(.ds-btn:focus-visible) {outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px;}
+:where(.ds-btn.sc-active:focus-visible) {outline:none;}
+:where(.ds-btn:is(:disabled,[aria-disabled=true])) {opacity:.45; cursor:default; pointer-events:none;}
+:where(.ds-btn-primary) {background:var(--accent); color:var(--accent-ink); border-color:transparent; --ct-focus:var(--accent-ink);}
+@media (hover:hover) {
+  :where(.ds-btn-primary:not(:disabled,[aria-disabled=true]):hover) {background:var(--accent-hover);}
+}
+:where(.ds-btn-primary:not(:disabled,[aria-disabled=true]):active) {background:var(--accent-press);}
+:where(.ds-btn-ghost) {background:transparent; color:var(--ink-secondary); border-color:transparent;}
+@media (hover:hover) {
+  :where(.ds-btn-ghost:not(:disabled,[aria-disabled=true]):hover) {background:var(--surface-soft); color:var(--ink-primary);}
+}
+:where(.ds-btn-ghost:not(:disabled,[aria-disabled=true]):active) {background:var(--surface-hover); color:var(--ink-primary);}
+:where(.ds-btn-danger) {background:var(--danger); color:var(--danger-ink); border-color:transparent; --ct-focus:var(--danger-ink);}
+@media (hover:hover) {
+  :where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):hover) {background:var(--danger-hover);}
+}
+:where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):active) {background:var(--danger-press);}
+:where(.ds-btn-sm) {--btn-height:var(--control-h-sm); padding:0 11px; font-size:12px;}
+:where(.ds-btn-lg) {--btn-height:var(--control-h-lg); padding:0 16px; font-size:13.5px;}
+:where(.ds-btn-toolbar) {--btn-height:calc(var(--tool-height,32px) + 2 * var(--tool-inset,4px)); padding:0 14px;}
+
+:where(.ds-card) {
+  box-sizing:border-box; min-inline-size:0;
+  background:var(--surface); color:var(--ink-primary);
+  border:1px solid var(--border-hairline); border-radius:var(--r-card);
+  padding:var(--card-pad,20px);
+  --ct-stroke:var(--border-hairline);
+}
+
+/* 数据表、折叠详情、交互图例与边注布局。 */
+:where(.ds-table-wrap) {max-inline-size:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
+:where(.ds-table) {width:100%; border-collapse:collapse; font:400 13px/1.45 var(--font-ui); color:var(--ink-primary);}
+:where(.ds-table caption) {caption-side:top; text-align:start; padding-block:0 8px; color:var(--ink-secondary); font-size:12.5px;}
+:where(.ds-table :is(th,td)) {padding:9px 12px; text-align:start; vertical-align:middle; border-bottom:1px solid var(--border-hairline);}
+:where(.ds-table thead th) {color:var(--ink-secondary); font-size:12px; font-weight:500; border-bottom:1px solid var(--border-strong); white-space:nowrap;}
+:where(.ds-table :is(th,td).num) {text-align:end; font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1,"zero" 0; white-space:nowrap;}
+@media (hover:hover) { :where(.ds-table tbody tr:hover) {background:var(--surface-subtle);} }
+
+:where(.ds-accordion) {display:flex; flex-direction:column; gap:8px; min-inline-size:0;}
+:where(details.ds-fold) {
+  box-sizing:border-box; min-inline-size:0;
+  background:var(--surface); border:1px solid var(--border-hairline);
+  border-radius:var(--r-panel); --ct-stroke:var(--border-hairline);
+}
+:where(details.ds-fold > summary) {
+  list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px 16px; cursor:pointer; user-select:none;
+  font:500 14px/1.4 var(--font-ui); color:var(--ink-primary);
+}
+:where(details.ds-fold > summary::-webkit-details-marker) {display:none;}
+:where(details.ds-fold > summary::after) {
+  content:""; width:7px; height:7px; flex:none; margin-inline-start:auto;
+  border-inline-end:1.6px solid var(--ink-secondary); border-block-end:1.6px solid var(--ink-secondary);
+  transform:rotate(45deg); transition:transform var(--dur-fast,160ms) var(--ease,ease);
+}
+:where(details.ds-fold[open] > summary::after) {transform:rotate(-135deg);}
+:where(details.ds-fold > summary:focus-visible) {outline:2px solid var(--accent-fg,var(--accent)); outline-offset:-2px;}
+:where(details.ds-fold > .ds-fold-body) {padding:12px 16px 16px; border-top:1px solid var(--border-hairline); min-inline-size:0;}
+
+:where(.ds-legend) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px;
+  min-inline-size:0; font:500 12.5px/1.35 var(--font-ui);
+}
+:where(.ds-legend-item) {
+  appearance:none; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px;
+  min-block-size:var(--control-h-sm); max-inline-size:100%; padding:3px 10px;
+  border:1px solid var(--border-hairline); border-radius:999px;
+  background:var(--surface); color:var(--ink-primary); font:inherit; cursor:pointer;
+  transition:background-color var(--dur-fast,160ms) var(--ease,ease), opacity var(--dur-fast,160ms) var(--ease,ease);
+}
+@media (hover:hover) { :where(.ds-legend-item:hover) {background:var(--surface-subtle);} }
+:where(.ds-legend-item[aria-pressed=false]) {opacity:.48; background:var(--surface-subtle); color:var(--ink-secondary); text-decoration:line-through;}
+:where(.ds-legend-item > svg) {flex:none; overflow:visible;}
+:where(.ds-legend-item:focus-visible) {outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px;}
+
+:where(.ds-with-sidenotes) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,240px);
+  gap:16px 28px; align-items:start; min-inline-size:0;
+}
+:where(.ds-with-sidenotes > *) {min-inline-size:0;}
+:where(.ds-sidenote) {
+  box-sizing:border-box; min-inline-size:0; padding:10px 12px;
+  border-inline-start:2px solid var(--border-strong);
+  background:var(--surface-subtle); color:var(--ink-secondary);
+  font:400 12.5px/1.55 var(--font-ui); overflow-wrap:anywhere;
+}
+@media (max-width: 900px) {
+  :where(.ds-with-sidenotes) {grid-template-columns:minmax(0,1fr);}
+}
+@media (prefers-reduced-motion:reduce) {
+  :where(.ds-btn, details.ds-fold > summary::after, .ds-legend-item) {transition:none;}
+}
+@media (forced-colors:active) {
+  :where(.ds-btn, .ds-card, details.ds-fold, .ds-legend-item) {border-color:ButtonText;}
+  :where(.ds-btn-primary) {background:Highlight; color:HighlightText; border-color:Highlight;}
 }
 /* bindContinuousUI replaces the CSS fallback at the measured size. The input
    retains its focus, native thumb and full hit area over the separate rail. */

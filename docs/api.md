@@ -231,7 +231,7 @@ For offline pages, the [classic script](../src/continuous-ui.global.js) exposes 
 | --- | --- |
 | `.ds-card`, `.ds-btn`, `[role="tablist"]`, `[role="tab"]`, `.ds-tab` | Rectangles, default setback 12 CSS px. |
 | `.ds-badge`, `.ds-switch` | Capsules. Switch tracks limit the requested angle to 12°. The circular thumb has 2 px clearance on the axes. Diagonal clearance varies. |
-| `.ds-toolbar`, `.ds-option-list` | [Groups](#groups) manage the frame and direct child buttons. |
+| `.ds-toolbar`, `.ds-option-list` | [Groups](#groups) manage the frame and direct `<button>` or `[role="tab"]` children. |
 | `.ds-check`, `input.ds-range` | Checkbox with a 4.5 px setback, or a separate 4 px track under the native range input. |
 | `data-continuous="16"`, `data-continuous="capsule"` | Standalone surface with a 16 px setback or capsule ends. `data-continuous="off"` excludes a subtree from automatic binding. |
 
@@ -239,7 +239,7 @@ The [binding options](../src/continuous-ui.d.ts) extend the curve options with `
 
 For a text input, put `data-continuous="12" data-continuous-stroke="1"` on a wrapper. The adapter replaces the ordinary border with an inside stroke. Customize its colors through `--ct-stroke` and `--ct-focus`. Place outer shadows and popovers outside the clip.
 
-The binding watches size changes and inserted or removed controls. `refresh(changes?)` merges changes and rescans the root. Call it after changing layout classes or setting a range value programmatically. `destroy()` disconnects observers and restores managed styles. Rebinding the same root destroys the previous binding. Forced colors and missing CSS path support leave the base styles in effect.
+The binding watches size changes, inserted or removed controls, `<details>` `open` toggles, class-driven visibility changes (ignoring its own `sc-active` class) and font loading via `document.fonts`. Direct `<button>` and `[role="tab"]` children inside `.ds-toolbar` or `.ds-option-list` are delegated to the group binding rather than mounted twice. `refresh(changes?)` merges changes and rescans the root. Call it after setting a range value programmatically or changing CSS geometry variables. `destroy()` disconnects observers and restores managed styles. Rebinding the same root destroys the previous binding. Forced colors and missing CSS path support leave the base styles in effect.
 
 ## DOM adapters
 
@@ -277,13 +277,13 @@ if (panel) {
 
 Mask support, pixel ratio and geometry also affect eligibility. An unstroked element at a fractional pixel ratio uses a flattened vector clip. With `pixelCoverage: false` the adapter passes the original curve commands to CSS path clipping. Both modes leave exported SVG paths and curvature calculations unchanged.
 
-The adapter adds `sc-active` and resets the native border width and radius. A stroke can insert a child marked `data-smooth-outline` and set `position: relative`. Use an element that can contain children. Disconnecting a resize observer only stops updates. Use [Continuous UI](#continuous-ui) when unmounting must restore managed styles.
+The adapter leaves unrendered or zero-size elements untouched so CSS fallback borders and radii remain intact until layout yields positive dimensions. Once visible, it adds `sc-active` and resets the native border width and radius. A stroke can insert a child marked `data-smooth-outline` and set `position: relative`. Use an element that can contain children. Disconnecting a resize observer only stops updates. Use [Continuous UI](#continuous-ui) when unmounting must restore managed styles.
 
 ### Groups
 
 `bindSmoothGroup(group, init?) → SmoothGroup`
 
-Pass a mounted `.ds-toolbar` for a horizontal capsule or `.ds-option-list` for a vertical stack of rectangles. Other selectors throw `TypeError`. Use direct `<button>` children and uniform padding. The adapter reads top padding as the inset on all sides.
+Pass a mounted `.ds-toolbar` for a horizontal capsule or `.ds-option-list` for a vertical stack of rectangles. Other selectors throw `TypeError`. Use direct `<button>` or `[role="tab"]` children and uniform padding. The adapter reads top padding as the inset on all sides.
 
 ```js
 import { bindSmoothGroup } from '../src/smooth-corner.js';
@@ -301,10 +301,10 @@ if (toolbar) {
 }
 ```
 
-Groups accept the curve options plus `d`, `strokeWidth`, `stroke` and `pixelCoverage`. The frame stroke defaults to zero width and `var(--border-hairline,currentColor)`. Option lists derive the setback from padding and the profile, then constrain it to visible items. A toolbar uses both end widths to select a shared cap angle. A square end button stays circular and limits the toolbar angle to 12°.
+Groups accept the curve options plus `d`, `strokeWidth`, `stroke` and `pixelCoverage`. The frame stroke defaults to zero width and `var(--border-hairline,currentColor)`. Option lists derive the setback from padding and the profile, then constrain it to visible items. A single-row toolbar uses both end widths to select a shared cap angle; a square end button stays circular and limits the toolbar angle to 12°. When a `.ds-toolbar` wraps onto multiple rows or stacks vertically (such as with `.ds-toolbar-wrap` or `.ds-toolbar-adaptive`), the adapter sets `data-sc-wrapped`, removes the shared outer frame mask without altering padding, and paints each visible item as an independent capsule; returning to one row restores the shared frame.
 
-- `refresh(changes?)` merges changes and measures the group again. The binding watches sizes, direct child changes and device pixel ratio.
-- `outline(button, w, h)` returns the toolbar's selection path. It returns `''` for an inactive binding, a non-child or a group without a measured cap profile.
+- `refresh(changes?)` merges changes and measures the group again. The binding watches sizes, direct child changes, child `hidden` toggles and device pixel ratio.
+- `outline(button, w, h)` returns the toolbar's selection path. It returns `''` for an inactive binding, a non-child, a wrapped toolbar or a group without a measured cap profile.
 - `destroy()` removes observers, listeners and generated outlines, then restores managed styles. Rebinding the same group destroys the previous binding.
 
 For eligible focused buttons the adapter sets `data-sc-focus` and `--sc-focus-edge`. The base stylesheet uses them for an inside focus ring. When supplying custom styles, keep a fallback for buttons without a measured path.

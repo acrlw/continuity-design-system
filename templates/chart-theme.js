@@ -37,9 +37,9 @@ export function readChartTheme(rootEl = document.documentElement) {
       { color: seriesColor('--series-1', '#0072B2', '#4EA8DE'), dash: [],           marker: 'circle'   },
       { color: seriesColor('--series-2', '#D55E00', '#F28B50'), dash: [6, 3],       marker: 'square'   },
       { color: seriesColor('--series-3', '#009E73', '#34D399'), dash: [2, 2],       marker: 'diamond'  },
-      { color: seriesColor('--series-4', '#CC79A7', '#E39CC2'), dash: [2, 2],       marker: 'triangle' },
+      { color: seriesColor('--series-4', '#CC79A7', '#E39CC2'), dash: [4, 2],       marker: 'triangle' },
       { color: seriesColor('--series-5', '#E69F00', '#FBBF24'), dash: [8, 3, 2, 3], marker: 'cross'    },
-      { color: seriesColor('--series-6', '#56B4E9', '#7DD3FC'), dash: [4, 2],       marker: 'ring'     }
+      { color: seriesColor('--series-6', '#56B4E9', '#7DD3FC'), dash: [10, 3],      marker: 'ring'     }
     ],
 
     profiling: {
@@ -84,4 +84,86 @@ export function createEChartsBaseTheme(theme = readChartTheme()) {
       splitLine: { lineStyle: { color: theme.grid, type: 'dashed' } }
     }
   };
+}
+
+const DEFAULT_SERIES = [
+  { color: '#0072B2', dash: [],           marker: 'circle'   },
+  { color: '#D55E00', dash: [6, 3],       marker: 'square'   },
+  { color: '#009E73', dash: [2, 2],       marker: 'diamond'  },
+  { color: '#CC79A7', dash: [4, 2],       marker: 'triangle' },
+  { color: '#E69F00', dash: [8, 3, 2, 3], marker: 'cross'    },
+  { color: '#56B4E9', dash: [10, 3],      marker: 'ring'     }
+];
+
+function escapeAttr(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function markerMarkup(marker, cx, cy, size, color, bg) {
+  const r = size;
+  switch (marker) {
+    case 'circle':
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`;
+    case 'square':
+      return `<rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="${color}"/>`;
+    case 'diamond': {
+      const d = +(r * 1.25).toFixed(2);
+      return `<path d="M${cx} ${cy - d}L${cx + d} ${cy}L${cx} ${cy + d}L${cx - d} ${cy}Z" fill="${color}"/>`;
+    }
+    case 'triangle': {
+      const top = +(cy - r * 1.15).toFixed(2);
+      const bot = +(cy + r * 0.95).toFixed(2);
+      const half = +(r * 1.18).toFixed(2);
+      return `<path d="M${cx} ${top}L${cx + half} ${bot}L${cx - half} ${bot}Z" fill="${color}"/>`;
+    }
+    case 'cross': {
+      const d = +(r * 0.95).toFixed(2);
+      return `<path d="M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx + d} ${cy - d}L${cx - d} ${cy + d}" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round"/>`;
+    }
+    case 'ring':
+      return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${bg}" stroke="${color}" stroke-width="1.6"/>`;
+    default:
+      return '';
+  }
+}
+
+/**
+ * Render an inline SVG legend swatch combining stroke color, dash pattern and marker.
+ * Accepts either a series index (0-5) or a `{ color, dash, marker }` descriptor.
+ */
+export function renderLegendSwatchSvg(seriesOrIndex = 0, options = {}) {
+  const {
+    width = 26,
+    height = 12,
+    strokeWidth = 2,
+    markerSize = 3.1,
+    theme,
+    surfaceColor,
+    ariaHidden = true
+  } = options;
+  let item;
+  if (typeof seriesOrIndex === 'number') {
+    const resolvedTheme = theme ?? (typeof document !== 'undefined' ? readChartTheme() : null);
+    const list = resolvedTheme?.series ?? DEFAULT_SERIES;
+    const idx = ((seriesOrIndex % list.length) + list.length) % list.length;
+    item = list[idx];
+  } else {
+    item = seriesOrIndex || DEFAULT_SERIES[0];
+  }
+  const color = escapeAttr(item.color || 'currentColor');
+  const bg = escapeAttr(surfaceColor || theme?.bg || 'var(--surface, #ffffff)');
+  const dashArr = Array.isArray(item.dash)
+    ? item.dash
+    : typeof item.dash === 'string' && item.dash !== 'none' && item.dash.trim()
+      ? item.dash.trim().split(/\s+/).map(Number)
+      : [];
+  const dashAttr = dashArr.length ? ` stroke-dasharray="${escapeAttr(dashArr.join(' '))}"` : '';
+  const cy = +(height / 2).toFixed(2);
+  const cx = +(width / 2).toFixed(2);
+  const pad = 1;
+  const hiddenAttr = ariaHidden ? ' aria-hidden="true"' : '';
+  const marker = markerMarkup(item.marker, cx, cy, markerSize, color, bg);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"${hiddenAttr}>` +
+    `<line x1="${pad}" y1="${cy}" x2="${width - pad}" y2="${cy}" stroke="${color}" stroke-width="${strokeWidth}"${dashAttr} stroke-linecap="butt"/>` +
+    `${marker}</svg>`;
 }

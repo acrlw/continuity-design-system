@@ -18,7 +18,7 @@
     "tech-humanist":{"ink":"#1c232b","muted":"#525d69","paper":"#f4f6f8","blue":"#0072b2","copper":"#d55e00","teal":"#009e73","rose":"#cc79a7","amber":"#e69f00","sky":"#56b4e9","grid":"#d6d8db","gridAxis":"#afb2b6"},
     "vivid-bauhaus":{"ink":"#11131a","muted":"#494d5c","paper":"#f5f6f9","blue":"#0072b2","copper":"#d55e00","teal":"#009e73","rose":"#cc79a7","amber":"#e69f00","sky":"#56b4e9","grid":"#d5d6da","gridAxis":"#acadb2"}
   };
-  const series = [{"light":"#0072b2","dark":"#4ea8de","dash":[],"marker":"circle"},{"light":"#d55e00","dark":"#f28b50","dash":[6,3],"marker":"square"},{"light":"#009e73","dark":"#34d399","dash":[2,2],"marker":"diamond"},{"light":"#cc79a7","dark":"#e39cc2","dash":[2,2],"marker":"triangle"},{"light":"#e69f00","dark":"#fbbf24","dash":[8,3,2,3],"marker":"cross"},{"light":"#56b4e9","dark":"#7dd3fc","dash":[4,2],"marker":"ring"}];
+  const series = [{"light":"#0072b2","dark":"#4ea8de","dash":[],"marker":"circle"},{"light":"#d55e00","dark":"#f28b50","dash":[6,3],"marker":"square"},{"light":"#009e73","dark":"#34d399","dash":[2,2],"marker":"diamond"},{"light":"#cc79a7","dark":"#e39cc2","dash":[4,2],"marker":"triangle"},{"light":"#e69f00","dark":"#fbbf24","dash":[8,3,2,3],"marker":"cross"},{"light":"#56b4e9","dark":"#7dd3fc","dash":[10,3],"marker":"ring"}];
   const strokes = {"gridline":{"width":1.0,"opacity":0.14},"axis":{"width":1.0,"opacity":0.32},"referenceLine":{"width":1.35,"opacity":0.65,"dash":[4,3]},"secondaryData":{"width":1.75,"opacity":0.8},"primaryData":{"width":2.4,"opacity":1.0}};
 /* end charts */
   const keys = ['blue','copper','teal','rose','amber','sky'];

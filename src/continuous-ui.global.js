@@ -3840,15 +3840,19 @@ function applyAnalyticSmoothMask(el, {
   strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true
 }={}) {
   if(!el || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
+  if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))return;
   if(params)law=curveKey({law,params});
+  const cs=getComputedStyle(el), pre=smoothBoxSize(el,cs,grouped);
+  if(!(pre.w>0 && pre.h>0))return;
   el.classList.add('sc-active');
   // 移除原生圆角和边框，避免与同一处的内描边重复。
   el.style.borderRadius='0';
   el.style.borderWidth='0';
-  const cs=getComputedStyle(el),{w,h}=smoothBoxSize(el,cs,grouped);
+  const {w,h}=smoothBoxSize(el,cs,grouped);
   if(!(w>0 && h>0))return;
   const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage].join(':');
-  if(el._scMaskSig===key && el.style.clipPath && (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]')))return;
+  const hasPaint=el.style.clipPath&&(el.style.clipPath!=='none'||el.style.webkitMaskBoxImage);
+  if(el._scMaskSig===key && hasPaint && (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]')))return;
   const opts={law,alpha,n,segs,fitMode,optimize};
   d=smoothRectExtent(w,h,d);
   strokeWidth=Math.max(0,+strokeWidth||0);
@@ -3907,11 +3911,10 @@ function bindSmoothGroup(group, init = {}) {
     el.setAttribute('data-sc-focus','');
   }
   const onFocus=e=>paintFocus(e.target),onBlur=e=>clearFocus(e.target);
-  const restore=el=>{
+  const clearMask=el=>{
     const value=saved.get(el);
     if (!value) return;
     clearFocus(el);
-    observer?.unobserve(el);
     for(const [key,v,priority] of value.styles){
       if (v)el.style.setProperty(key,v,priority);
       else el.style.removeProperty(key);
@@ -3919,12 +3922,21 @@ function bindSmoothGroup(group, init = {}) {
     if(!value.active)el.classList.remove('sc-active');
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
+    delete value.shape;
+  };
+  const restore=el=>{
+    if (!saved.has(el)) return;
+    clearMask(el);
+    if (el===group) group.removeAttribute('data-sc-wrapped');
+    observer?.unobserve(el);
     saved.delete(el);
   };
+  const itemSelector=':scope > button, :scope > [role="tab"]';
+  const isGroupItem=node=>node?.nodeType===1&&node.matches?.('button,[role="tab"]');
   function refresh(changes) {
     if(disposed)return;
     if(changes)Object.assign(options,changes);
-    const nodes=[group,...group.querySelectorAll(':scope > button')];
+    const nodes=[group,...group.querySelectorAll(itemSelector)];
     for(const el of saved.keys())if(!nodes.includes(el))restore(el);
     for(const el of nodes)if(!saved.has(el)){
       saved.set(el,{active:el.classList.contains('sc-active'),
@@ -3933,7 +3945,9 @@ function bindSmoothGroup(group, init = {}) {
     }
     const [frame,...buttons]=nodes.map(el=>{
       const cs=win.getComputedStyle(el);
-      return {el,...smoothBoxSize(el,cs,true),gap:parseFloat(cs.paddingTop)||0,visible:el.getClientRects().length>0};
+      const visible=el.getClientRects().length>0&&(!el.checkVisibility||el.checkVisibility());
+      const top=visible?el.getBoundingClientRect().top:0;
+      return {el,...smoothBoxSize(el,cs,true),gap:parseFloat(cs.paddingTop)||0,visible,top};
     });
     const {w,h,gap}=frame, items=buttons.filter(b=>b.visible&&b.w>0&&b.h>0);
     capProfile=null;
@@ -3941,6 +3955,23 @@ function bindSmoothGroup(group, init = {}) {
     const capsule=group.classList.contains('ds-toolbar');
     let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,stroke='var(--border-hairline,currentColor)'}=options;
     if(options.params)law=curveKey(options);
+    // 工具栏折成多行或纵向堆叠时撤掉公共外框，按各按钮自身高度独立绘制胶囊轮廓。
+    const wrapped=capsule&&items.length>1&&
+      (Math.max(...items.map(b=>b.top))-Math.min(...items.map(b=>b.top)))>Math.min(...items.map(b=>b.h))*0.5;
+    if(wrapped){
+      clearMask(group);
+      group.setAttribute('data-sc-wrapped','');
+      const baseOpts={law,alpha,n,segs,fitMode,optimize,capsule:true,grouped:true,pixelCoverage:options.pixelCoverage};
+      for(const {el,w:bw,h:bh} of items){
+        const circle=Math.abs(bw-bh)<.001;
+        const itemOpts={...baseOpts,law:circle?'circle':law,d:Math.min(bw,bh)/2,inset:0,strokeWidth,stroke};
+        applyAnalyticSmoothMask(el,itemOpts);
+        saved.get(el).shape={w:bw,h:bh,d:smoothRectExtent(bw,bh,itemOpts.d),options:itemOpts};
+        if(el.matches(':focus'))paintFocus(el);
+      }
+      return;
+    }
+    group.removeAttribute('data-sc-wrapped');
     let d=options.d??(law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n));
     if(capsule){
       // 单个圆形图标不能迫使整条工具栏退化成半圆。
@@ -3960,9 +3991,9 @@ function bindSmoothGroup(group, init = {}) {
     applyAnalyticSmoothMask(group,{...opts,d,strokeWidth,stroke});
     for(const {el,w,h} of items){
       const circle=capsule&&Math.abs(w-h)<.001;
-      const options={...opts,law:circle?'circle':law,d:Math.max(0,d-gap),inset:circle?0:gap};
-      applyAnalyticSmoothMask(el,options);
-      saved.get(el).shape={w,h,d:smoothRectExtent(w,h,options.d),options};
+      const itemOpts={...opts,law:circle?'circle':law,d:Math.max(0,d-gap),inset:circle?0:gap,strokeWidth:0};
+      applyAnalyticSmoothMask(el,itemOpts);
+      saved.get(el).shape={w,h,d:smoothRectExtent(w,h,itemOpts.d),options:itemOpts};
       if(el.matches(':focus'))paintFocus(el);
     }
   }
@@ -3977,8 +4008,13 @@ function bindSmoothGroup(group, init = {}) {
   };
   if(win.ResizeObserver)observer=new win.ResizeObserver(schedule);
   else win.addEventListener('resize',schedule);
-  children=new win.MutationObserver(schedule);
-  children.observe(group,{childList:true});
+  children=new win.MutationObserver(records=>{
+    if(records.some(r=>
+      (r.type==='childList'&&r.target===group&&[...r.addedNodes,...r.removedNodes].some(isGroupItem))||
+      (r.type==='attributes'&&r.target.parentElement===group&&isGroupItem(r.target))
+    ))schedule();
+  });
+  children.observe(group,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
   group.addEventListener('focusin',onFocus);
   group.addEventListener('focusout',onBlur);
   // 移动中的底色也使用首末两项共同允许的角度。单独从较宽的按钮
@@ -4108,7 +4144,8 @@ function mountSurface(el, win) {
  */
 function bindContinuousUI(root = document, init = {}) {
   uiRoots.get(root)?.destroy();
-  const win = (root.ownerDocument || root).defaultView;
+  const doc = root.ownerDocument || root;
+  const win = doc.defaultView;
   const options = { law: 'exp-default', alpha: 27, capsuleAlpha: 27, ...init };
   const managed = new Map();
   const forced = win.matchMedia('(forced-colors: active)');
@@ -4129,7 +4166,7 @@ function bindContinuousUI(root = document, init = {}) {
     if (supported && !forced.matches) {
       if (root.matches?.(uiTargets)) nodes.add(root);
       for (const el of root.querySelectorAll(uiTargets)) {
-        if (el.matches('button') && el.parentElement?.matches(uiGroups)) continue;
+        if (el.matches('button,[role="tab"]') && el.parentElement?.matches(uiGroups)) continue;
         nodes.add(el);
       }
       for (const el of nodes) {
@@ -4163,18 +4200,31 @@ function bindContinuousUI(root = document, init = {}) {
     const surface = event.target.closest(uiTargets);
     if (surface) managed.get(surface)?.paint?.(options);
   };
+  const stripRuntimeClass = str => (str || '').trim().split(/\s+/).filter(c => c && c !== 'sc-active').join(' ');
+  const affectsTargets = el => managed.has(el) || el.matches?.(uiTargets) || !!el.querySelector?.(uiTargets);
   const observer = new win.MutationObserver(records => {
-    if (records.some(record => record.type === 'attributes' ||
-        [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.matches?.(uiTargets) || node.querySelector?.(uiTargets)))) schedule();
+    if (records.some(record => {
+      if (record.type === 'attributes') {
+        if (record.attributeName === 'class') {
+          if (stripRuntimeClass(record.oldValue) === stripRuntimeClass(record.target.getAttribute('class'))) return false;
+        }
+        return affectsTargets(record.target);
+      }
+      return [...record.addedNodes, ...record.removedNodes].some(node =>
+        node.matches?.(uiTargets) || node.querySelector?.(uiTargets));
+    })) schedule();
   });
-  observer.observe(root, { subtree: true, childList: true, attributes: true,
-    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden'] });
+  observer.observe(root, {
+    subtree: true, childList: true, attributes: true, attributeOldValue: true,
+    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden', 'open', 'class']
+  });
   root.addEventListener('focusin', focus);
   root.addEventListener('focusout', focus);
   root.addEventListener('reset', schedule);
   forced.addEventListener('change', schedule);
   win.addEventListener('resize', schedule);
+  doc.fonts?.ready?.then(() => { if (!disposed) schedule(); });
+  doc.fonts?.addEventListener?.('loadingdone', schedule);
   const api = {
     refresh,
     destroy() {
@@ -4188,6 +4238,7 @@ function bindContinuousUI(root = document, init = {}) {
       root.removeEventListener('reset', schedule);
       forced.removeEventListener('change', schedule);
       win.removeEventListener('resize', schedule);
+      doc.fonts?.removeEventListener?.('loadingdone', schedule);
       for (const el of managed.keys()) release(el);
       uiRoots.delete(root);
     }
