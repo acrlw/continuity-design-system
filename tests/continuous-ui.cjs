@@ -66,6 +66,31 @@ async function checkTabs(page) {
   await page.waitForSelector('#surface-tabs .ds-selection-paint', { state:'detached' });
   await tabs.last().click();
   assert.equal(await list.locator('.ds-selection-paint').count(), 0);
+
+  // Verify Section 06 adaptive toolbar presets, closed <details> repaint and Section 11 6-series legend.
+  const foldBtn = page.locator('#demo-fold-btn');
+  assert.equal(await foldBtn.evaluate(el => el.classList.contains('sc-active')), false, 'Closed details button must keep fallback styles');
+  await page.locator('#demo-fold-1 > summary').click();
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#demo-fold-btn');
+    return el.classList.contains('sc-active') && !!el._scGeometry;
+  });
+  await page.locator('#demo-toolbar-width-seg [data-tb-w="narrow"]').click();
+  await page.waitForFunction(() => {
+    const bar = document.querySelector('#demo-adaptive-bar');
+    const [b1, b2] = [...bar.querySelectorAll(':scope > button')].map(b => b.getBoundingClientRect());
+    return bar.hasAttribute('data-sc-wrapped') && !bar.classList.contains('sc-active') && b2.top > b1.top + b1.height * 0.5;
+  });
+  await page.locator('#demo-toolbar-width-seg [data-tb-w="full"]').click();
+  await page.locator('#viz-key-legend').scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelectorAll('#viz-key-legend .ds-legend-item').length === 6);
+  const legendItems = page.locator('#viz-key-legend .ds-legend-item');
+  assert.equal(await page.locator('#viz-key > g').count(), 6);
+  await legendItems.nth(3).click();
+  assert.equal(await legendItems.nth(3).getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.locator('#viz-key > g').count(), 5);
+  await legendItems.nth(3).click();
+  assert.equal(await page.locator('#viz-key > g').count(), 6);
 }
 
 async function checkPagesEntry(page) {

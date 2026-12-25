@@ -304,7 +304,73 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .ds-btn-danger:hover, .ds-btn-danger.is-hover { background:var(--danger-hover); }
 .ds-btn-danger:active, .ds-btn-danger.is-press { background:var(--danger-press); }
 .ds-btn-sm { height: 28px; padding: 0 11px; font-size: 12px; }
+.ds-btn-toolbar { height: 40px; padding: 0 14px; }
 .ds-btn:disabled, .ds-btn.is-disabled { opacity: 0.40; cursor: not-allowed; pointer-events: none; }
+
+/* 自适应工具栏、折叠详情与交互图例展示样式 */
+.ui-tb-stage {
+  padding: 14px; border-radius: 12px; background: var(--surface-subtle);
+  display: flex; flex-direction: column; gap: 10px; min-width: 0;
+}
+.ui-tb-host { container-type: inline-size; width: 100%; max-width: 100%; min-width: 0; }
+.ui-tb-host[data-width="wrap"] { width: min(100%, 296px); }
+.ui-tb-host[data-width="narrow"] { width: min(100%, 212px); }
+.ui-tb-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+#demo-adaptive-bar {
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px;
+  padding: 4px; max-width: 100%; background: var(--surface); border: 1px solid var(--border-hairline);
+}
+#demo-adaptive-bar > button {
+  height: 32px; padding: 0 11px; border: 0; background: transparent; color: var(--ink-primary);
+  font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center;
+  min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+#demo-adaptive-bar > button > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#demo-adaptive-bar > button:not(.active):hover { background: color-mix(in srgb, var(--ink-primary) 6%, transparent); }
+#demo-adaptive-bar > button.active { background: var(--accent-soft); color: var(--accent-fg); }
+#demo-adaptive-bar[data-sc-wrapped] { background: transparent; border-color: transparent; box-shadow: none; border-radius: 0; }
+#demo-adaptive-bar[data-sc-wrapped] > button:not(.active) { background: var(--surface); }
+@container (max-width: 260px) {
+  #demo-adaptive-bar { display: flex; flex-direction: column; align-items: stretch; width: 100%; border-radius: 13px; }
+  #demo-adaptive-bar > button { width: 100%; justify-content: flex-start; }
+}
+#demo-aligned-action { background: var(--surface); }
+#demo-aligned-action:hover { background: var(--surface-soft); }
+#demo-aligned-action:active { background: var(--surface-hover); }
+.ds-accordion { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ds-fold { background: var(--surface-subtle); border: 1px solid var(--border-hairline); border-radius: 10px; min-width: 0; }
+.ds-fold > summary {
+  list-style: none; display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; cursor: pointer; user-select: none; font-size: 13px; font-weight: 500; color: var(--ink-primary);
+}
+.ds-fold > summary > span:first-child { margin-right: auto; }
+.ds-fold > summary::-webkit-details-marker { display: none; }
+.ds-fold > summary::after {
+  content: ""; width: 7px; height: 7px; flex: none;
+  border-right: 1.6px solid var(--ink-secondary); border-bottom: 1.6px solid var(--ink-secondary);
+  transform: rotate(45deg); transition: transform var(--dur-fast) var(--ease);
+}
+.ds-fold[open] > summary::after { transform: rotate(-135deg); }
+.ds-fold > .ds-fold-body { padding: 10px 14px 13px; border-top: 1px solid var(--border-hairline); min-width: 0; }
+.ds-badge {
+  display: inline-flex; align-items: center; flex: none; padding: 2px 8px; border-radius: 999px;
+  background: var(--surface-soft); color: var(--ink-secondary); font-size: 11.5px; font-weight: 500; white-space: nowrap;
+}
+.ds-badge[data-tone="accent"] { background: var(--accent-soft); color: var(--accent-fg); }
+.ds-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; margin-bottom: 8px; min-width: 0; }
+.ds-legend-item {
+  appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px;
+  height: 24px; padding: 0 8px; border: 1px solid var(--border-hairline); border-radius: 999px;
+  background: var(--surface); color: var(--ink-primary); font-size: 11.5px; font-weight: 500; cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease), opacity var(--dur-fast) var(--ease);
+}
+.ds-legend-item:hover { background: var(--surface-subtle); }
+.ds-legend-item[aria-pressed="false"] { opacity: 0.45; background: var(--surface-subtle); color: var(--ink-secondary); text-decoration: line-through; }
+.ds-legend-item > svg { flex: none; overflow: visible; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-tb-host, .ds-fold > summary::after, .ds-legend-item { transition: none; }
+}
 
 /* 图标按钮（32×32 正方连续圆角 + 4 态） */
 .ds-icon-btn {
@@ -1827,7 +1893,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .viz-range { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; font-size: 12px; color: var(--ink-secondary); }
 .viz-ramp { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; height: 24px; overflow: hidden; }
 .viz-ramp + .viz-range { margin-top: 16px; }
-#viz-key { width: 100%; height: 112px; display: block; }
+#viz-key { width: 100%; height: 148px; display: block; }
 @container viz (max-width: 612px) {
   #swatches-viz { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
   #swatches-viz .swatch-chip { height: 42px; }
@@ -5168,6 +5234,57 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </div>
         </div>
       </div>
+
+      <div class="card sc-surface" data-sc-d="28" style="margin-top:16px;">
+        <div class="grid-2" style="align-items:start;">
+          <div style="display:flex; flex-direction:column; gap:12px; min-width:0;">
+            <div class="sub-label" style="margin-bottom:0; gap:8px;">
+              <span>自适应工具栏与等高对齐</span>
+              <div class="ds-seg ds-toolbar" id="demo-toolbar-width-seg" role="group" aria-label="容器宽度预设">
+                <button type="button" class="active" data-tb-w="full">宽屏</button>
+                <button type="button" data-tb-w="wrap">折行</button>
+                <button type="button" data-tb-w="narrow">极窄</button>
+              </div>
+            </div>
+            <div class="ui-tb-stage">
+              <div class="ui-tb-host" id="demo-tb-host" data-width="full">
+                <div class="ui-tb-row">
+                  <div class="ds-toolbar" id="demo-adaptive-bar" role="tablist" aria-label="自适应工具栏示例">
+                    <button type="button" role="tab" class="active" aria-selected="true"><span>总览指标</span></button>
+                    <button type="button" role="tab" aria-selected="false"><span>曲线对比</span></button>
+                    <button type="button" role="tab" aria-selected="false"><span>参数细节</span></button>
+                    <button type="button" role="tab" aria-selected="false"><span>运行摘要</span></button>
+                  </div>
+                  <button type="button" class="ds-btn ds-btn-toolbar" id="demo-aligned-action" onclick="showToast('视图已重置')">重置</button>
+                </div>
+              </div>
+              <div class="quiet-meta" id="demo-tb-status">单行共享胶囊外框 · 右侧按钮按 40 px 工具栏外高对齐</div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px; min-width:0;">
+            <div class="sub-label" style="margin-bottom:0;"><span>折叠详情与延迟重绘</span><span class="quiet-meta">展开后自动补绘连续轮廓</span></div>
+            <div class="ds-accordion">
+              <details class="ds-fold sc-surface" data-sc-d="12" id="demo-fold-1">
+                <summary><span>查看参数校验规则</span><span class="ds-badge sc-surface" data-sc-capsule="1">默认收起</span></summary>
+                <div class="ds-fold-body">
+                  <p class="muted" style="margin:0 0 10px; font-size:12.5px; line-height:1.6;">收起态保留回退圆角与边框，不提前清空样式；展开后自动测量并绘制连续圆角。</p>
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                    <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" id="demo-fold-btn" onclick="showToast('折叠区操作已执行')">执行校验</button>
+                    <span class="ds-badge sc-surface" data-sc-capsule="1" data-tone="accent">已同步轮廓</span>
+                  </div>
+                </div>
+              </details>
+              <details class="ds-fold sc-surface" data-sc-d="12" id="demo-fold-2">
+                <summary><span>窄容器回退策略</span><span class="ds-badge sc-surface" data-sc-capsule="1">说明</span></summary>
+                <div class="ds-fold-body">
+                  <p class="muted" style="margin:0; font-size:12.5px; line-height:1.6;">多行折行自动标记 <code>data-sc-wrapped</code> 撤除公共外框并改为独立胶囊；宽度 ≤ 260 px 时切换纵向堆叠。</p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- 07 桌面级工作台布局与停靠系统（ImGui-Style Docking） -->
@@ -6059,8 +6176,9 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             </div>
           </div>
           <div>
-            <div class="sub-label">用线型和标记区分曲线</div>
-            <svg id="viz-key" role="img" aria-label="线型示例。PPO 用实线和圆点，SAC 用虚线和方块，TD3 用点线和菱形。"></svg>
+            <div class="sub-label">用 6 组不重复线型和标记区分曲线</div>
+            <div class="ds-legend" id="viz-key-legend" role="group" aria-label="切换示例曲线显隐"></div>
+            <svg id="viz-key" role="img" aria-label="六组线型示例：S1 实线圆点、S2 虚线方块、S3 点线菱形、S4 短虚线三角、S5 点划线叉号、S6 长虚线空心圆。"></svg>
           </div>
         </div>
       </div>
@@ -11033,12 +11151,12 @@ const pageUiCfg = {
   vision: 'normal',
   mono: 'ibm'
 };
-const SMOOTH_SELECTOR = '.sc-surface, .ds-toolbar, .ds-toolbar button, .ds-option-list, .ds-option-list > button, .sc-fp-seg, .sc-fp-seg button, .ds-menu, .ds-opt, .ds-btn, .ds-icon-btn, .ds-tag, .ds-capsule, .ds-seg, .ds-seg button, .ds-select-btn, .ds-switch, .dock-btn, .set-theme-btn, .toc-link, .crumb-btn, .copy-mini, .scroll-chip, .phase-pill, .palette-card, .palette-strip, .ratio-bar, .font-card, .swatch, .icon-tile, .elev-card, .keyline-canvas, .rl-subpanel, .gantt-shell, .insp-preview, #ellipsis-demo-box, .space-item, .space-bar, .skel-line, .flame-cell, .gantt-bar, .wb-tree-item, .wb-tree-group, .wb-prop-toggle, .wb-slot-tab, .wb-tab-pick, .wb-edge-target, .wb-compass, .wb-compass-btn, .wb-dock-preview, .wb-dock-hint, .wb-drag-ghost, .wb-sash-hud, .cmd-item, .ctx-item, .combo-chip, .cal-day, .cp-hue-rail, .cp-alpha-rail, .kbd, .toast, .float-tip, .sc-canvas-hud, .sc-float-bar, .sc-fb-btn, .sc-piece-strip, .sc-chip-btn, .focus-sandbox, .contrast-sample, .motion-track, .zstack-list, .zstack-row, .glass-stage, .glass-tile, .copy-rule-card, .rec-list, .rec-item, .async-fsm-bar, .export-code-shell, .set-swatch-card, .set-nav-group, .set-nav-ico, .set-quick-tile, .set-section-box, .set-seg-compact, .set-seg-compact button, .set-back-btn, .set-reset-mini, .set-corner-preview, .arch-demo-craft, .arch-demo-craft .am-inner, .arch-demo-craft .am-input, .arch-demo-craft .am-btn, .grid12-zone, .detent-ticks button, .ds-crumbs button, .ds-chip-x, .gantt-budget-tag, .gantt-phase-bracket, #flame-overview i, #flame-window, .contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn';
+const SMOOTH_SELECTOR = '.sc-surface, .ds-toolbar, .ds-toolbar button, .ds-option-list, .ds-option-list > button, .sc-fp-seg, .sc-fp-seg button, .ds-menu, .ds-opt, .ds-btn, .ds-icon-btn, .ds-tag, .ds-capsule, .ds-seg, .ds-seg button, .ds-select-btn, .ds-switch, .dock-btn, .set-theme-btn, .toc-link, .crumb-btn, .copy-mini, .scroll-chip, .phase-pill, .palette-card, .palette-strip, .ratio-bar, .font-card, .swatch, .icon-tile, .elev-card, .keyline-canvas, .rl-subpanel, .gantt-shell, .insp-preview, #ellipsis-demo-box, .space-item, .space-bar, .skel-line, .flame-cell, .gantt-bar, .wb-tree-item, .wb-tree-group, .wb-prop-toggle, .wb-slot-tab, .wb-tab-pick, .wb-edge-target, .wb-compass, .wb-compass-btn, .wb-dock-preview, .wb-dock-hint, .wb-drag-ghost, .wb-sash-hud, .cmd-item, .ctx-item, .combo-chip, .cal-day, .cp-hue-rail, .cp-alpha-rail, .kbd, .toast, .float-tip, .sc-canvas-hud, .sc-float-bar, .sc-fb-btn, .sc-piece-strip, .sc-chip-btn, .focus-sandbox, .contrast-sample, .motion-track, .zstack-list, .zstack-row, .glass-stage, .glass-tile, .copy-rule-card, .rec-list, .rec-item, .async-fsm-bar, .export-code-shell, .set-swatch-card, .set-nav-group, .set-nav-ico, .set-quick-tile, .set-section-box, .set-seg-compact, .set-seg-compact button, .set-back-btn, .set-reset-mini, .set-corner-preview, .arch-demo-craft, .arch-demo-craft .am-inner, .arch-demo-craft .am-input, .arch-demo-craft .am-btn, .grid12-zone, .detent-ticks button, .ds-crumbs button, .ds-chip-x, .gantt-budget-tag, .gantt-phase-bracket, #flame-overview i, #flame-window, .contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn, .ds-legend-item';
 
 function isSmoothCapsuleEl(el, w = 0, h = 0) {
   // 多行的组只绘制各按钮，不能拿整组高度计算端部。
-  if((el.id==='motion-preset-seg'||el.id==='export-fmt-seg'||el.id==='pdf-agent-seg')&&getComputedStyle(el).getPropertyValue('--sc-multi-row').trim()==='1')return false;
-  if(el.matches('.contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn, .ds-toolbar,.ds-toolbar :is(button,.ds-seg),.phase-pill,.pdf-tools > button,#pdf-zoom-host button,#icon-stroke-host button'))return true;
+  if (el.classList.contains('ds-toolbar') && (el.hasAttribute('data-sc-wrapped') || getComputedStyle(el).getPropertyValue('--sc-multi-row').trim() === '1')) return false;
+  if(el.matches('.contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn, .ds-legend-item, .ds-toolbar,.ds-toolbar :is(button,.ds-seg),.phase-pill,.pdf-tools > button,#pdf-zoom-host button,#icon-stroke-host button'))return true;
   if (el.dataset.scCapsule || el.classList.contains('ds-capsule') || el.classList.contains('ds-switch') || el.classList.contains('cp-hue-rail') || el.classList.contains('cp-alpha-rail')) return true;
   if (pageCornerCfg.buttonShape === 'capsule' && w > h * 1.32) {
     return el.classList.contains('ds-btn') || el.classList.contains('dock-btn') || el.classList.contains('floating-dock') ||
@@ -11130,7 +11248,7 @@ function rectExtentRule(el,w,h) {
   return capRect(7.2, maxCtrlRatio);
 }
 
-const NO_RING_SELECTOR = '.grid12-cols, .range-rail, .ds-option-list > button, .sc-fp-seg, .sc-fp-seg button, .ds-table-panel, .run-label, #tbl-swap, .ds-btn-primary, .ds-btn-danger, .ds-btn-ghost, .ds-icon-btn.is-primary, .ds-icon-btn.is-ghost, .ds-seg button, .set-seg-compact, .set-seg-compact button, .set-reset-mini, .set-corner-preview, .set-nav-ico, .dock-btn, .toc-link, .ds-opt, .ds-switch, .space-item, .space-bar, .skel-line, .gantt-bar, .toast, .float-tip, #insp-wcag-badge, .wb-tree-item, .wb-tree-group, .wb-prop-toggle, .wb-slot-tab, .wb-tab-pick, .cmd-item, .ctx-item, .ds-prog-track, .split-btn, .motion-plot, .combo-chip, .cp-hue-rail, .cp-alpha-rail, .gauge-card, .density-cell, .grid12-stage, .sc-fb-btn, .sc-chip-btn, .contrast-sample, .kbd, .zstack-list, .rec-list, .arch-demo-craft, .am-inner, .am-input, .am-btn, .detent-ticks button, .ds-crumbs button, .ds-chip-x, .gantt-budget-tag, .gantt-phase-bracket, #flame-overview i, #flame-window, .contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn';
+const NO_RING_SELECTOR = '.grid12-cols, .range-rail, .ds-option-list > button, .sc-fp-seg, .sc-fp-seg button, .ds-table-panel, .run-label, #tbl-swap, .ds-btn-primary, .ds-btn-danger, .ds-btn-ghost, .ds-icon-btn.is-primary, .ds-icon-btn.is-ghost, .ds-seg button, .set-seg-compact, .set-seg-compact button, .set-reset-mini, .set-corner-preview, .set-nav-ico, .dock-btn, .toc-link, .ds-opt, .ds-switch, .space-item, .space-bar, .skel-line, .gantt-bar, .toast, .float-tip, #insp-wcag-badge, .wb-tree-item, .wb-tree-group, .wb-prop-toggle, .wb-slot-tab, .wb-tab-pick, .cmd-item, .ctx-item, .ds-prog-track, .split-btn, .motion-plot, .combo-chip, .cp-hue-rail, .cp-alpha-rail, .gauge-card, .density-cell, .grid12-stage, .sc-fb-btn, .sc-chip-btn, .contrast-sample, .kbd, .zstack-list, .rec-list, .arch-demo-craft, .am-inner, .am-input, .am-btn, .detent-ticks button, .ds-crumbs button, .ds-chip-x, .gantt-budget-tag, .gantt-phase-bracket, #flame-overview i, #flame-window, .contrast-pill, .key-readout, .fsm-node, .info-status-pill, .toast-undo-btn, .ds-badge, .ds-fold, #demo-adaptive-bar:not([data-sc-wrapped]) > button';
 
 // 仅改变屏幕绘制。原始 C / A 保留给导出、曲率计算和几何量测。
 // 对每个三次段递归二分，直至控制多边形到弦的法向距离小于容差。
@@ -11436,7 +11554,8 @@ function insetFrame(el) {
   if(el.matches(panelRows))return el.parentElement.closest(panelFrames);
   if(el.matches(".sc-float-actions > button"))return el.closest(".ds-toolbar");
   const p=el.parentElement;
-  return p?.matches(insetFrames) && el.matches('button,.ds-seg') ? p : null;
+  if(p?.hasAttribute?.('data-sc-wrapped'))return null;
+  return p?.matches(insetFrames) && el.matches('button,[role=tab],.ds-seg') ? p : null;
 }
 function fitFrameExtent(el,d,gap) {
   const panel=el.matches(panelFrames);
@@ -11514,17 +11633,29 @@ for(const view of [selectScroll,$('#combo-drop-scroll')]){
 function prepareSmoothSurface(el) {
   if (!(el instanceof HTMLElement) || el.matches('input,img,textarea,select,canvas,video')) return false;
   if (!useSmoothPath) return false; // 沿用组件原有的 CSS 圆角。
-  if (!el.classList.contains('sc-active')) el.classList.add('sc-active');
   if (!observedSmooth.has(el)) {
     observedSmooth.add(el);
     surfaceRO.observe(el,{box:'border-box'});
   }
+  const closedDetails = el.closest('details:not([open])');
+  if (closedDetails && !el.closest('summary')?.parentElement?.isSameNode(closedDetails) && el !== closedDetails) return false;
+  if (el.classList.contains('ds-toolbar') && isWrappedToolbar(el)) return true;
+  if (!el.classList.contains('sc-active')) el.classList.add('sc-active');
   return true;
+}
+function isWrappedToolbar(bar) {
+  if (!bar?.classList?.contains('ds-toolbar')) return false;
+  if (getComputedStyle(bar).getPropertyValue('--sc-multi-row').trim() === '1') return true;
+  const btns = [...bar.querySelectorAll(':scope > :is(button,[role=tab])')].filter(b => b.getClientRects().length);
+  if (btns.length < 2) return false;
+  const tops = btns.map(b => b.getBoundingClientRect().top);
+  const minH = Math.min(...btns.map(b => b.getBoundingClientRect().height));
+  return minH > 0 && (Math.max(...tops) - Math.min(...tops)) > minH * 0.5;
 }
 // 同一条工具栏的首尾控件与外框共用端帽。宽度不足时，先算出最短一端
 // 能容纳的接入角，再由同一条外轮廓推算各层。中间的图标按钮可独立成圆。
 function toolbarSpan(bar,h) {
-  const buttons=[...bar.querySelectorAll('button')].filter(b=>b.getClientRects().length);
+  const buttons=[...bar.querySelectorAll(':scope > :is(button,[role=tab])')].filter(b=>b.getClientRects().length);
   if(!buttons.length)return Infinity;
   let span=Infinity;
   for(const b of [buttons[0],buttons[buttons.length-1]]){
@@ -11536,8 +11667,23 @@ function toolbarSpan(bar,h) {
 function readSurfaceLayout(el) {
   const cs=getComputedStyle(el);
   if(cs.display==='none'||cs.display==='contents')return null;
+  if(el.checkVisibility && !el.checkVisibility())return null;
   const {w,h}=smoothBoxSize(el,cs);
   if (!(w>0 && h>0) || !el.getClientRects().length) return null;
+  if (el.classList.contains('ds-toolbar')) {
+    const wrapped = isWrappedToolbar(el);
+    el.toggleAttribute('data-sc-wrapped', wrapped);
+    if (wrapped) {
+      el.classList.remove('sc-active');
+      el.style.clipPath = '';
+      el.style.webkitMaskBoxImage = '';
+      el.querySelector(':scope > [data-smooth-outline]')?.remove();
+      delete el._scSig;
+      el._scGeometry = null;
+      return null;
+    }
+    if (!el.classList.contains('sc-active')) el.classList.add('sc-active');
+  }
   const gap=el.matches(insetFrames)?parseFloat(el.matches('.ds-search-wrap,.card')?cs.paddingRight:el.matches('.settings-popover')?cs.paddingBottom:cs.paddingTop):0;
   const cap=isSmoothCapsuleEl(el,w,h);
   const ring=!el.matches(NO_RING_SELECTOR);
@@ -11783,7 +11929,7 @@ const surfaceRO=new ResizeObserver(entries=>{
     const root=insetFrame(frame)||frame;
     if(changed.has(root))continue;
     changed.add(root);
-    root.querySelectorAll('.sc-active').forEach(child=>changed.add(child));
+    root.querySelectorAll('.sc-active,:scope > button,:scope > [role=tab]').forEach(child=>changed.add(child));
   }
   // 全局滑杆跨过分段边界时，提示文字换行也可能触发尺寸变化。
   // 这些路径和同帧的其他控件一起预览，松手后由 finishCornerSurfaces 统一精绘。
@@ -11948,6 +12094,9 @@ function refreshAllSmoothSurfaces(onlyVisible=false,preview=false,deferHidden=fa
     drawSmoothSurface(task);
   });
 }
+document.addEventListener('toggle', e => {
+  if (e.target instanceof HTMLDetailsElement && e.target.open) refreshAllSmoothSurfaces();
+}, true);
 
 
 /* ==========================================================================
@@ -12904,39 +13053,77 @@ const SEMANTIC_TOKENS = [
 const VIZ_TOKENS = [
   { name:'主蓝', varName:'--viz-1', role:'主曲线，实线与圆点' },
   { name:'朱红', varName:'--viz-2', role:'对比基线，虚线与方块' },
-  { name:'蓝绿', varName:'--viz-3', role:'第三组曲线，点线与菱形' },
-  { name:'紫红', varName:'--viz-4', role:'其他对照组' },
-  { name:'琥珀', varName:'--viz-5', role:'阈值和提醒' },
-  { name:'天蓝', varName:'--viz-6', role:'辅助参考线' }
+  { name:'蓝绿', varName:'--viz-3', role:'第三组，点线与菱形' },
+  { name:'紫红', varName:'--viz-4', role:'第四组，短虚线与三角' },
+  { name:'琥珀', varName:'--viz-5', role:'第五组，点划线与叉号' },
+  { name:'天蓝', varName:'--viz-6', role:'第六组，长虚线与空心圆' }
 ];
+const VIZ_KEY_SERIES = [
+  { id:'S1', color:1, dash:'',        marker:'circle',   symbol:'M-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0' },
+  { id:'S2', color:2, dash:'6 3',     marker:'square',   symbol:'M-3.2 -3.2h6.4v6.4h-6.4z' },
+  { id:'S3', color:3, dash:'2 2',     marker:'diamond',  symbol:'M0 -4.4 4.4 0 0 4.4 -4.4 0z' },
+  { id:'S4', color:4, dash:'4 2',     marker:'triangle', symbol:'M0 -4.1 4.1 3.3 -4.1 3.3z' },
+  { id:'S5', color:5, dash:'8 3 2 3', marker:'cross',    symbol:'M-3.2 -3.2 3.2 3.2M3.2 -3.2 -3.2 3.2' },
+  { id:'S6', color:6, dash:'10 3',    marker:'ring',     symbol:'M-3.3 0a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0' }
+];
+const vizKeyVisible = new Set(VIZ_KEY_SERIES.map(s => s.id));
+function vizMarkerNode(s, cx, cy) {
+  const c = `var(--viz-${s.color})`;
+  if (s.marker === 'cross') return `<path transform="translate(${cx} ${cy})" d="${s.symbol}" fill="none" stroke="${c}" stroke-width="1.7" stroke-linecap="round"/>`;
+  if (s.marker === 'ring') return `<path transform="translate(${cx} ${cy})" d="${s.symbol}" fill="var(--surface)" stroke="${c}" stroke-width="1.6"/>`;
+  return `<path transform="translate(${cx} ${cy})" d="${s.symbol}" fill="${c}"/>`;
+}
+function initVizKeyLegend() {
+  const host = $('#viz-key-legend');
+  if (!host || host.childElementCount) return;
+  host.innerHTML = VIZ_KEY_SERIES.map(s => {
+    const c = `var(--viz-${s.color})`;
+    const dash = s.dash ? ` stroke-dasharray="${s.dash}"` : '';
+    const swatch = `<svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" stroke="${c}" stroke-width="2"${dash}/>${vizMarkerNode(s, 12, 6)}</svg>`;
+    return `<button type="button" class="ds-legend-item" data-viz-id="${s.id}" aria-pressed="true">${swatch}<span>${s.id}</span></button>`;
+  }).join('');
+  host.addEventListener('click', e => {
+    const btn = e.target.closest('button[data-viz-id]');
+    if (!btn) return;
+    const id = btn.dataset.vizId;
+    if (vizKeyVisible.has(id)) vizKeyVisible.delete(id);
+    else vizKeyVisible.add(id);
+    btn.setAttribute('aria-pressed', String(vizKeyVisible.has(id)));
+    renderVizKey();
+  });
+  host.querySelectorAll('.ds-legend-item').forEach(updateSingleSmoothSurface);
+}
 function renderVizKey() {
+  initVizKeyLegend();
   const svg = $('#viz-key');
   const {width:w, height:h} = svg.getBoundingClientRect();
   if (!w || !h) return;
   svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-  const l = 5, r = w - 42, span = r - l;
-  // 中间标记是相邻两段曲线的共同端点。右侧为名称留出固定宽度。
-  const lines = [
-    ['PPO', 1, '', 'M-3.7 0a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0'],
-    ['SAC', 2, '6 3', 'M-3.4 -3.4h6.8v6.8h-6.8z'],
-    ['TD3', 3, '2 2', 'M0 -4.7 4.7 0 0 4.7 -4.7 0z']
-  ];
-  svg.innerHTML = lines.map(([label,color,dash,symbol],i) => {
-    const y = 13 + i * (h - 44) / 2;
-    const points = [[l, h - 29 + i * 10], [l + span * .32, y + (h - y) * .52],
-      [l + span * .68, y + (h - y) * .13], [r, y]];
-    const slopes = points.slice(1).map(([x,y],j) => (y - points[j][1]) / (x - points[j][0]));
+  const active = VIZ_KEY_SERIES.filter(s => vizKeyVisible.has(s.id));
+  if (!active.length) {
+    svg.innerHTML = `<text x="${w/2}" y="${h/2+4}" text-anchor="middle" fill="var(--ink-secondary)" font-size="12">点击上方图例恢复显示曲线</text>`;
+    return;
+  }
+  const l = 6, r = w - 34, span = r - l;
+  const count = VIZ_KEY_SERIES.length;
+  svg.innerHTML = active.map(s => {
+    const i = VIZ_KEY_SERIES.indexOf(s);
+    const y = 13 + i * (h - 26) / (count - 1);
+    const baseY = h - 18 + (i - count + 1) * 4.5;
+    const points = [[l, Math.min(h - 10, baseY)], [l + span * .33, y + (baseY - y) * .48],
+      [l + span * .67, y + (baseY - y) * .14], [r, y]];
+    const slopes = points.slice(1).map(([x, py], j) => (py - points[j][1]) / (x - points[j][0]));
     const tangent = [slopes[0] * .45, 2 / (1 / slopes[0] + 1 / slopes[1]),
       2 / (1 / slopes[1] + 1 / slopes[2]), slopes[2] * .4];
-    const d = points.map(([x2,y2],j) => {
+    const d = points.map(([x2, y2], j) => {
       if (!j) return 'M' + x2 + ' ' + y2;
-      const [x1,y1] = points[j-1], dx = (x2 - x1) / 3;
-      return 'C' + [x1 + dx, y1 + dx * tangent[j-1], x2 - dx, y2 - dx * tangent[j], x2, y2].join(' ');
+      const [x1, y1] = points[j - 1], dx = (x2 - x1) / 3;
+      return 'C' + [x1 + dx, y1 + dx * tangent[j - 1], x2 - dx, y2 - dx * tangent[j], x2, y2].join(' ');
     }).join(' ');
-    return `<g fill="var(--viz-${color})">
-      <path d="${d}" stroke="var(--viz-${color})" stroke-width="2" fill="none" stroke-dasharray="${dash || 'none'}" />
-      ${points.slice(1).map(([x,y])=>`<path transform="translate(${x} ${y})" d="${symbol}"/>`).join('')}
-      <text x="${r+11}" y="${y+4}" fill="var(--ink-primary)" font-weight="600" font-size="12">${label}</text>
+    return `<g>
+      <path d="${d}" stroke="var(--viz-${s.color})" stroke-width="2" fill="none" stroke-dasharray="${s.dash || 'none'}" />
+      ${points.slice(1).map(([x, py]) => vizMarkerNode(s, x, py)).join('')}
+      <text x="${r + 9}" y="${y + 4}" fill="var(--ink-primary)" font-weight="600" font-size="11.5">${s.id}</text>
     </g>`;
   }).join('');
 }
@@ -18401,7 +18588,7 @@ function exportStyle(s,tailwind) {
   const title=`/* ${m.themeName} · ${m.architecture} · ${m.density}
    加载 base.css 和 continuous-ui.global.js 后，在页面脚本中执行
    ContinuityUI.bindContinuousUI(document, ${JSON.stringify(ui)})
-   标签页用 role="tab"，卡片等容器标记 data-continuous="${q.d}"。 */`;
+   控件、.ds-btn、.ds-card 与 role="tab" 自动接入，其余容器标记 data-continuous="${q.d}"。 */`;
   const fontVars={...fonts,...(tailwind?{sans:fonts.ui}:{})};
   const variables=[
     `  /* ${label.replaceAll('*/','* /')}。以 240 × 140 px 卡片和 78 × 32 px 按钮为例。 */`,
@@ -18656,7 +18843,7 @@ const selectionMotionBindings=new WeakMap();
  * Single-selection toolbars. Load base.css first. The active button, keyboard
  * target and live data all change immediately. Only an inert background moves.
  */
-function bindSelectionMotion(host, {item='button',selected='.active,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]',fill=null,outline=null}={}) {
+function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]',fill=null,outline=null}={}) {
   selectionMotionBindings.get(host)?.destroy();
   const doc=host.ownerDocument, win=doc.defaultView, root=doc.documentElement;
   const media=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -18689,7 +18876,7 @@ function bindSelectionMotion(host, {item='button',selected='.active,[aria-checke
         Math.abs(a.y-b.y)>.5||Math.abs(a.height-b.height)>.5||Math.abs(a.x-b.x)<.25||
         Math.abs(box.width-host.offsetWidth)>1||Math.abs(box.height-host.offsetHeight)>1)return;
     const style=win.getComputedStyle(current), group=win.getComputedStyle(host);
-    if(group.getPropertyValue('--sc-multi-row').trim()==='1')return;
+    if(host.hasAttribute('data-sc-wrapped')||group.getPropertyValue('--sc-multi-row').trim()==='1')return;
     const cssDuration=group.getPropertyValue('--dur-fast').trim()||'160ms';
     const duration=parseFloat(cssDuration)*(cssDuration.endsWith('ms')?1:1000);
     if(!Number.isFinite(duration)||duration<=0)return;
@@ -18786,8 +18973,53 @@ function bindSelectionMotion(host, {item='button',selected='.active,[aria-checke
     });
   });
 }
-for(const group of $$('.ds-seg,.sc-fp-seg,.set-seg-compact,#sc-view-seg')){
-  bindSelectionMotion(group,{item:group.id==='sc-view-seg'?'button[data-sview]':'button',selected:'.active',
+{
+  const host = $('#demo-tb-host'), bar = $('#demo-adaptive-bar'), status = $('#demo-tb-status');
+  const presets = $$('#demo-toolbar-width-seg button[data-tb-w]');
+  const barTabs = bar ? [...bar.querySelectorAll('[role=tab]')] : [];
+  const notes = {
+    full: '单行共享胶囊外框 · 右侧按钮按 40 px 工具栏外高对齐',
+    wrap: '多行折行自动标记 data-sc-wrapped · 撤除共享外框改为独立胶囊',
+    narrow: '容器 ≤ 260 px 自动纵向堆叠 · 避免标签挤压重叠'
+  };
+  presets.forEach(btn => btn.addEventListener('click', () => {
+    presets.forEach(x => x.classList.toggle('active', x === btn));
+    const mode = btn.dataset.tbW;
+    host.dataset.width = mode;
+    if (status) status.textContent = notes[mode] || notes.full;
+    requestAnimationFrame(() => refreshAllSmoothSurfaces());
+  }));
+  barTabs.forEach((btn, i) => {
+    btn.addEventListener('click', () => {
+      for (const item of barTabs) {
+        const on = item === btn;
+        item.classList.toggle('active', on);
+        item.setAttribute('aria-selected', String(on));
+        item.tabIndex = on ? 0 : -1;
+      }
+    });
+    btn.addEventListener('keydown', event => {
+      const next = { Home: 0, End: barTabs.length - 1, ArrowLeft: (i + barTabs.length - 1) % barTabs.length, ArrowRight: (i + 1) % barTabs.length }[event.key];
+      if (next === undefined || event.ctrlKey || event.altKey || event.metaKey) return;
+      event.preventDefault();
+      barTabs[next].click();
+      barTabs[next].focus();
+    });
+  });
+  const fold1 = $('#demo-fold-1');
+  if (fold1) {
+    fold1.addEventListener('toggle', () => {
+      const badge = fold1.querySelector('summary .ds-badge');
+      if (badge) {
+        badge.textContent = fold1.open ? '已展开' : '默认收起';
+        if (fold1.open) badge.setAttribute('data-tone', 'accent');
+        else badge.removeAttribute('data-tone');
+      }
+    });
+  }
+}
+for(const group of $$('.ds-seg,.sc-fp-seg,.set-seg-compact,#sc-view-seg,#demo-adaptive-bar')){
+  bindSelectionMotion(group,{item:group.id==='sc-view-seg'?'button[data-sview]':'button,[role="tab"]',selected:'.active',
     outline:(el,w,h)=>{const g=el._scGeometry;return g?controlSurfacePath(w,h,g.d,g,g.cap,g.t):'';}
   });
 }

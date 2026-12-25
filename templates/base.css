@@ -421,21 +421,21 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 /* 只有单选组移动底色。标签、焦点与命中范围留在原位，端部等距内缩。 */
 :where([data-selection-motion]) {position:relative;isolation:isolate}
 [data-selection-motion] > .ds-selection-paint {position:absolute;display:block;z-index:-1;pointer-events:none;margin:0;padding:0;border:0;overflow:hidden}
-[data-selection-motion] > button {transition:color var(--dur-fast,160ms) var(--ease,ease),background-color var(--dur-instant,90ms) var(--ease-out-expo,ease-out)}
-[data-selection-motion] > button:is(.active,[aria-checked=true],[aria-pressed=true],[aria-selected=true]),
-[data-selection-motion][data-gliding] > button {transition:color var(--dur-fast,160ms) var(--ease,ease)}
-[data-selection-motion][data-gliding] > button[data-travel-target] {background:transparent!important;box-shadow:none!important}
+[data-selection-motion] > :is(button,[role=tab]) {transition:color var(--dur-fast,160ms) var(--ease,ease),background-color var(--dur-instant,90ms) var(--ease-out-expo,ease-out)}
+[data-selection-motion] > :is(button,[role=tab]):is(.active,[aria-checked=true],[aria-pressed=true],[aria-selected=true]),
+[data-selection-motion][data-gliding] > :is(button,[role=tab]) {transition:color var(--dur-fast,160ms) var(--ease,ease)}
+[data-selection-motion][data-gliding] > :is(button,[role=tab])[data-travel-target] {background:transparent!important;box-shadow:none!important}
 @keyframes ds-mark {from{stroke-dashoffset:1} to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:no-preference) {
-  .ds-option-list > button {transition:background-color var(--dur-fast,160ms) var(--ease,ease),color var(--dur-fast,160ms) var(--ease,ease)}
-  .ds-option-list > button:is(.active,[aria-checked=true],[aria-selected=true]) .ds-tick path {
+  .ds-option-list > :is(button,[role=tab]) {transition:background-color var(--dur-fast,160ms) var(--ease,ease),color var(--dur-fast,160ms) var(--ease,ease)}
+  .ds-option-list > :is(button,[role=tab]):is(.active,[aria-checked=true],[aria-selected=true]) .ds-tick path {
     stroke-dasharray:1;animation:ds-mark var(--dur-fast,160ms) var(--ease,ease);
   }
 }
 @media (prefers-reduced-motion:reduce) {
-  :root:not([data-motion=normal]) [data-selection-motion] > button {transition:none}
+  :root:not([data-motion=normal]) [data-selection-motion] > :is(button,[role=tab]) {transition:none}
 }
-[data-motion=reduced] :is([data-selection-motion],.ds-option-list) > button,
+[data-motion=reduced] :is([data-selection-motion],.ds-option-list) > :is(button,[role=tab]),
 [data-motion=reduced] .ds-tick path {animation:none!important;transition:none!important}
 @media print {
   [data-selection-motion] > .ds-selection-paint {display:none}
@@ -532,10 +532,11 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   border-radius:var(--r-panel); --ct-stroke:var(--border-hairline);
 }
 :where(details.ds-fold > summary) {
-  list-style:none; display:flex; align-items:center; justify-content:space-between; gap:12px;
+  list-style:none; display:flex; align-items:center; gap:8px;
   padding:12px 16px; cursor:pointer; user-select:none;
   font:500 14px/1.4 var(--font-ui); color:var(--ink-primary);
 }
+:where(details.ds-fold > summary > :first-child) {margin-inline-end:auto;}
 :where(details.ds-fold > summary::-webkit-details-marker) {display:none;}
 :where(details.ds-fold > summary::after) {
   content:""; width:7px; height:7px; flex:none; margin-inline-start:auto;

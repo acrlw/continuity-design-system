@@ -3,7 +3,7 @@ const selectionMotionBindings=new WeakMap();
  * Single-selection toolbars. Load base.css first. The active button, keyboard
  * target and live data all change immediately. Only an inert background moves.
  */
-export function bindSelectionMotion(host, {item='button',selected='.active,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]',fill=null,outline=null}={}) {
+export function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]',fill=null,outline=null}={}) {
   selectionMotionBindings.get(host)?.destroy();
   const doc=host.ownerDocument, win=doc.defaultView, root=doc.documentElement;
   const media=win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -36,7 +36,7 @@ export function bindSelectionMotion(host, {item='button',selected='.active,[aria
         Math.abs(a.y-b.y)>.5||Math.abs(a.height-b.height)>.5||Math.abs(a.x-b.x)<.25||
         Math.abs(box.width-host.offsetWidth)>1||Math.abs(box.height-host.offsetHeight)>1)return;
     const style=win.getComputedStyle(current), group=win.getComputedStyle(host);
-    if(group.getPropertyValue('--sc-multi-row').trim()==='1')return;
+    if(host.hasAttribute('data-sc-wrapped')||group.getPropertyValue('--sc-multi-row').trim()==='1')return;
     const cssDuration=group.getPropertyValue('--dur-fast').trim()||'160ms';
     const duration=parseFloat(cssDuration)*(cssDuration.endsWith('ms')?1:1000);
     if(!Number.isFinite(duration)||duration<=0)return;
