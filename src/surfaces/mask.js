@@ -19,7 +19,7 @@ export function smoothBoxSize(el,cs,grouped=false) {
 
 /**
  * 在实际布局尺寸上裁剪轮廓。strokeWidth 是保留在内部的 CSS 像素数。
- * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时直接使用原始 SVG 路径。
+ * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时用当前屏幕轮廓直接裁剪。
  * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。
  */
 export function applyAnalyticSmoothMask(el, {
@@ -48,8 +48,13 @@ export function applyAnalyticSmoothMask(el, {
   const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree};
   d=smoothRectExtent(w,h,d);
   const shape=highOrderSurface(w,h,d,opts,capsule,inset);
-  if(shape)el.dataset.scDegree=String(shape.degree);
-  else if(el.hasAttribute('data-sc-degree'))el.removeAttribute('data-sc-degree');
+  if(shape){
+    el.dataset.scDegree=String(shape.degree);
+    el.dataset.scAlpha=String(shape.alpha);
+  }else{
+    delete el.dataset.scDegree;
+    delete el.dataset.scAlpha;
+  }
   strokeWidth=Math.max(0,+strokeWidth||0);
   if(strokeWidth && cs.position==='static') el.style.position='relative';
   const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);

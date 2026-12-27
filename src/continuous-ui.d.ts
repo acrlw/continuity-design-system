@@ -1,7 +1,7 @@
 import type { CurveOptions } from './smooth-corner.js';
 
 export interface ContinuousUIOptions extends CurveOptions {
-  /** Defaults to 7. Degrees 6 and 7 require an installed optimized ramp + arc profile. */
+  /** Defaults to 7. Degrees 6 and 7 support poly-g3 angles and installed high-order profiles. */
   degree?: 3 | 6 | 7;
   /** Standalone rectangle extent in CSS pixels. Defaults to 12. */
   d?: number;

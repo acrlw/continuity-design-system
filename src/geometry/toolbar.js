@@ -97,7 +97,10 @@ export function toolbarPair(items, gap, options, mode = 'continuous') {
     const {degree,law,alpha}=high;
     // Keep the usual horizontal entry. On a vertical side a circular tip
     // would jump from 1/R to zero. Add a shorter reversed G³ ramp there.
-    const tailAlpha=mode==='parallel'?0:alpha>12&&findHighOrderFit(law,12)?12:alpha;
+    // Both turns share a 90° corner. At a large capsule angle, shorten
+    // the tail so the intervening arc cannot reverse direction.
+    const tailLimit=Math.min(12,90-alpha);
+    const tailAlpha=mode==='parallel'?0:alpha>tailLimit&&findHighOrderFit(law,tailLimit)?tailLimit:alpha;
     const key=['high',mode,law,degree,alpha,tailAlpha,h,gap].join(':');
     const cached=toolbarQuarters.get(key);
     if (cached) return cached;

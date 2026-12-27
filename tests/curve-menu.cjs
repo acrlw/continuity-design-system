@@ -5,7 +5,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
 
 async function check(page) {
-  const { SMOOTH_LAWS, buildSmoothRectPath } = await import('../src/smooth-corner.js');
+  const { SMOOTH_LAWS, buildSmoothRectPath, buildSmoothCapsulePath, resolveHighOrderCapsule } = await import('../src/smooth-corner.js');
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(6000);
@@ -45,6 +45,88 @@ async function check(page) {
   });
   const baseline=['poly-g3',7,27,27,'poly-g3','7','poly-g3@27'];
   assert.deepEqual(await display(),baseline);
+  // The studio used to show the cubic export even when the site rendered
+  // high-order masks. Verify the actual control nets and their chart colours.
+  const model = () => page.evaluate(() => {
+    const {degree,options,screen,w,h,end}=scCurrentOutline();
+    const stage=document.querySelector('#corner-svg');
+    const pieces=[...scSegMeta.values()];
+    return {degree,w,h,alpha:options.alpha,source:stage.dataset.fitSource,
+      controls:pieces.map(p=>p.ctrl?.length??0), run:end&&w-2*end.Dcap,
+      colours:new Set(pieces.map(p=>p.color)).size,
+      chart:stage.closest('.corner-studio').querySelectorAll('#sc-kappa-svg [data-sc-kseg]').length,
+      sourceCheck:screen?.source,svg:scSvgFile().svg};
+  });
+  const checkAngle=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' ≠ '+expected);
+  const set=async (id,n)=>{await page.locator(id).fill(String(n));await page.evaluate(()=>scCurrentOutline().degree);};
+  assert.deepEqual((await model()).controls,[8,8,0,8,8]);
+  await click('[data-sview="capsule"]');
+  await click('#sc-toggle-segments');
+  const start=await model();
+  assert.deepEqual([start.w,start.h,start.degree,start.source,start.sourceCheck],[80,64,7,'hermite','hermite']);
+  assert.deepEqual(start.controls,[8,8,0,8,8,8,8,0,8,8]);
+  assert.equal(start.colours,5);
+  assert.equal(start.chart,5);
+  checkAngle(start.alpha,resolveHighOrderCapsule(80,64).alpha);
+  checkAngle(start.run,0);
+  await click('#sc-cap-rule summary');
+  await page.locator('#sc-cap-widths figure[data-current]').waitFor();
+  assert.equal(await page.locator('#sc-cap-widths svg').count(),3);
+  assert.match(await page.locator('#sc-cap-widths').textContent(),/直边可留 2\.94 px.*两端恰好相接.*还差 12\.02 px/s);
+  await click('#sc-cap-rule summary');
+  await click('#sc-pieces-toggle');
+  assert.match(await page.locator('#sc-fit-explain').textContent(),/曲率变化率/);
+  assert.doesNotMatch(await page.locator('#sc-strip-groups').textContent(),/C[0-9]/);
+  await click('#sc-strip-groups [data-piece-id="cap-tr-0"]');
+  assert.equal(await page.locator('#sc-hover-layer path').count(),3);
+  await click('#sc-strip-groups [data-piece-id="cap-tr-0"]');
+  await click('#sc-pieces-toggle');
+  await click('#sc-use-12');
+  const at12=await model();
+  assert.equal(at12.source,'preset');
+  checkAngle(at12.run,resolveHighOrderCapsule(80,64,{alpha:12}).straight);
+  await click('#sc-use-limit');
+  checkAngle((await model()).alpha,start.alpha);
+  await click('#sc-angle-reset');
+  for(const w of [65,74,92,93,128,80]){
+    await set('#sc-width',w);
+    const shape=await model();
+    assert.equal(shape.degree,7);
+    checkAngle(shape.alpha,resolveHighOrderCapsule(w,64).alpha);
+    assert.equal(shape.source,w>=93?'preset':'hermite');
+  }
+  await set('#sc-run',4);
+  const four=await model();
+  checkAngle(four.alpha,resolveHighOrderCapsule(80,64,{straight:4}).alpha);
+  checkAngle(four.run,4);
+  assert.match(await page.locator('#sc-cap-solution').textContent(),/保留 4 px · 上限 10\.99995°/);
+  await click('[data-sdegree="6"]');
+  const sixth=await model();
+  assert.deepEqual(sixth.controls,[7,7,0,7,7,7,7,0,7,7]);
+  assert.equal(sixth.svg,four.svg);
+  await click('#btn-apply-sc-global');
+  assert.deepEqual((await display()).slice(0,4),['poly-g3',6,27,four.alpha]);
+  await settings();
+  assert.match(await page.locator('#set-high-host button').textContent(),/自定角度/);
+  await click('#btn-set-reset-corners');
+  await click('#btn-close-settings');
+  assert.deepEqual(await display(),baseline);
+  await click('[data-sdegree="3"]');
+  for(const segs of [16,8,4]){
+    await click('[data-preview-segs="'+segs+'"]');
+    const svg=await model();
+    checkAngle(svg.alpha,start.alpha);
+    assert.equal(svg.controls.length,4*segs+2);
+    assert.equal(svg.svg.match(/d="([^"]+)"/)[1],buildSmoothCapsulePath(80,64,{segs,alpha:start.alpha}));
+  }
+  await click('[data-sdegree="7"]');
+  await click('#btn-apply-sc-global');
+  assert.deepEqual(await display(),baseline,'automatic clamping must stay local to the capsule');
+  await click('[data-sview="corner"]');
+  await click('#sc-toggle-segments');
+  await settings();
+  await click('#btn-set-reset-corners');
+  await click('#btn-close-settings');
   assert.equal(await page.locator('#proof-apply').getAttribute('aria-disabled'),'true');
   await click('#proof-check summary');
   await page.waitForFunction(()=>document.querySelector('#proof-matched').textContent.includes('/'));

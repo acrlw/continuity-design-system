@@ -65,7 +65,8 @@ const specimen = embedScript(page, 'specimen data', data);
 const batch = assembleCornerLayer(read);
 const withMotion = embedScript(embedGeometry(specimen, source), 'selection motion', motion);
 const withLayer = embedScript(withMotion, 'corner layer', batch);
-const html = embedScript(withLayer, 'surface comparison', read('examples/specimen-surface.js'));
+const studio = embedScript(withLayer, 'corner studio', read('examples/specimen-corner.js'));
+const html = embedScript(studio, 'surface comparison', read('examples/specimen-surface.js'));
 
 function update(path, output, current = existsSync(file(path)) && read(path)) {
   if (output === current) return;

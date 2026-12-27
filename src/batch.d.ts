@@ -21,13 +21,15 @@ export interface CornerItem {
 }
 
 export interface CornerLayerOptions {
-  /** Must match a law and angle in HIGH_ORDER_FITS. */
+  /** Use poly-g3 or a law and angle in HIGH_ORDER_FITS. */
   law?: SmoothLaw;
   alpha?: number;
   /** Defaults to 7. Degree 3 uses area tiles. 6 and 7 use a shared WebGL 2 draw with area fallback. */
   degree?: 3 | 6 | 7;
   /** Segments per transition for degree 3 only. */
   segs?: 4 | 8 | 16;
+  /** Reject insufficient capsule length instead of adjusting the angle. */
+  strict?: boolean;
   backend?: 'area' | 'auto' | 'webgl2';
   /** Maximum RGBA payload of retained tiles. Defaults to 16 MiB. */
   cacheBytes?: number;
@@ -43,6 +45,8 @@ export interface CornerLayer {
     law: SmoothLaw;
     alpha: number;
     count: number;
+    /** Effective angles of consecutive batches, in drawing order. */
+    angles: readonly number[];
     bytes: number;
     tiles: number;
     hits: number;

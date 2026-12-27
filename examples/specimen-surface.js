@@ -43,18 +43,27 @@
   function configure(width,height,ratio) {
     const opts=cfg();
     const step=x=>Math.round(x*ratio)/ratio;
-    const h=step(40), w=step(Math.min(132,(width-28)/2)), d=step(18);
-    const left=step((width-2*w-16)/2), top=step((height-h)/2);
+    const [cw,ch]=SC_EXAMPLE_SIZES.compact;
+    const gap=step(14), h=step(40), n=width>=320?2:1;
+    const w=step(Math.min(132,(width-cw-24)/n-gap)),d=step(18);
+    const left=step((width-n*(w+gap)-cw)/2);
     const stroke=parseColorToRgb(getComputedStyle(dom).color).map(c=>c/255);
-    const items=[false,true].map((capsule,i)=>({
-      x:step(left+i*(w+16)),y:top,w,h,d,capsule,strokeWidth:1,gap:4,stroke,fill:[...stroke,.12]
-    }));
+    const items=Array.from({length:n+1},(_,i)=>{
+      const short=i===n, H=short?ch:h;
+      return {x:step(left+i*(w+gap)),y:step((height-H)/2),w:short?cw:w,h:H,
+        d,capsule:i>0,strokeWidth:1,gap:4,stroke,fill:[...stroke,.12]};
+    });
+    const short=resolveHighOrderCapsule(cw,ch,opts);
+    $('#proof-compact').textContent='短胶囊 '+cw+' × '+ch+' px · '+scAngle(short.alpha);
     let area=true;
     dom.replaceChildren();
     samples=items.map(item=>{
       const box=document.createElement('span'), child=document.createElement('span');
       box.className='proof-box';child.className='proof-interior';
-      box.style.cssText='left:'+item.x+'px;top:'+top+'px;width:'+w+'px;height:'+h+'px';
+      const {w,h}=item;
+      box.style.cssText='left:'+item.x+'px;top:'+item.y+'px;width:'+w+'px;height:'+h+'px';
+      box.dataset.scAlpha=String(item===items.at(-1)?short.alpha:alpha);
+      box.dataset.scDegree=String(method);
       child.style.inset='5px';
       box.append(child);dom.append(box);
       area=mask(box,item,opts,0,1)&&area;
@@ -63,11 +72,11 @@
     });
     $('#proof-dom-kind').textContent=area?'面积蒙版':'含矢量裁剪';
     layer??=createCornerLayer(batch,opts);
-    const {peak}=measureCornerFit({...opts,steps:1024});
+    const {peak}=measureCornerFit({...opts,alpha:short.alpha,steps:1024});
     const e=peak*100;
     const digits=e>0&&e<.00001?e.toExponential(3).replace(/e-(\d+)/,(_,n)=>
       ' × 10⁻'+n.replace(/\d/g,i=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[i])):e.toFixed(Math.min(12,Math.max(0,3-Math.floor(Math.log10(e)))));
-    $('#proof-error').textContent='最大曲率误差 '+digits+'%';
+    $('#proof-error').textContent='短胶囊最大曲率误差 '+digits+'%';
     $('#proof-error').title='沿一侧缓和曲线，比较同一弧长处的曲率，以原式峰值为基准。与屏幕像素误差分开计算。';
   }
   function show() {
@@ -136,7 +145,8 @@
     const {law,degree}=pageCornerCfg;
     const title=highOrderLabels[law]??cornerMenuLabels[law]??SMOOTH_LAWS[law].label;
     const method=degree===7?'两段七次':degree===6?'两段六次':surfaceTopology(pageCornerCfg);
-    const angle=pageCornerCfg.degree>3?' · '+scDegrees(pageCornerCfg.alpha):'';
+    const angle=degree===3?'':pageCornerCfg.alpha===pageCornerCfg.capsuleAlpha?
+      ' · '+scAngle(pageCornerCfg.alpha):' · 矩形 '+scAngle(pageCornerCfg.alpha)+' · 胶囊上限 '+scAngle(pageCornerCfg.capsuleAlpha);
     $('#proof-active').textContent=title+angle+' · '+method;
   }
   function inspect() {

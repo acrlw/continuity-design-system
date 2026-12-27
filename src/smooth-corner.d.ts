@@ -92,6 +92,9 @@ export interface ResolvedCapsule {
   readonly adjusted: boolean;
 }
 
+/** Largest supported angle leaving at least straight CSS px on each long side. Returns 0 for a semicircular end. */
+export function getCapsuleAngleLimit(w: number, h: number, options?: Pick<CurveOptions,'law'|'params'> & {straight?: number}): number;
+
 /** Requires finite positive dimensions even when strict is false. */
 export function resolveSmoothCapsule(w: number, h: number, options?: CapsuleOptions): ResolvedCapsule;
 
@@ -247,7 +250,7 @@ export function buildSingleCubicG3(alphaRad: number, shiftK?: number | null): Si
 
 export interface GroupOptions extends CurveOptions {
   /** Display profile (default 7). 6 and 7 use two G³ segments per transition for the
-   *  installed law and angle pairs in HIGH_ORDER_FITS. Other shapes retain their own fits. */
+   *  poly-g3 target and for the law and angle pairs in HIGH_ORDER_FITS. */
   degree?: 3 | 6 | 7;
   d?: number;
   /** Multirow frames. The default adds a short terminal transition before offsetting. */
@@ -274,6 +277,8 @@ export interface MaskOptions extends Omit<GroupOptions, 'capsuleAlpha' | 'smooth
 export const HIGH_ORDER_FITS: ReadonlyArray<Readonly<{law: SmoothLaw; alpha: number; label: string}>>;
 
 export interface HighOrderCorner {
+  /** Precomputed optimizer result or direct construction from the integral. */
+  readonly source: 'preset' | 'hermite';
   readonly law: SmoothLaw;
   readonly alpha: number;
   readonly w: number;
@@ -291,6 +296,15 @@ export interface HighOrderCorner {
 
 /** Returns null for an unsupported fit, size or offset. Defaults to degree 7. */
 export function resolveHighOrderCorner(w: number, h: number, options?: MaskOptions): HighOrderCorner | null;
+
+export interface HighOrderCapsule extends HighOrderCorner {
+  readonly requestedAlpha: number;
+  readonly adjusted: boolean;
+  readonly straight: number;
+}
+
+/** Reduce the angle to fit, retaining the requested degree. Null if no high-order cap fits. */
+export function resolveHighOrderCapsule(w: number, h: number, options?: MaskOptions & {straight?: number}): HighOrderCapsule | null;
 
 // Allow geometry-only consumers to omit the DOM library from their TypeScript project.
 type BrowserElement<K extends string> =

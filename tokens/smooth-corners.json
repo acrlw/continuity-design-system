@@ -29,7 +29,7 @@
     "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"insetAxis":"horizontal-and-vertical","maxEntryAngleDeg":12,"track":"continuous"},
     "optionList": {"selector":".ds-option-list","insetPx":4,"gapPx":2,"minHeightPx":34,"touchMinHeightPx":42},
     "insetOrigin":"最外沿，包含内描边。取组件当前内边距。",
-    "capsuleAngle":"先求首、末两项能同时容纳的端帽。常规端帽取 27°，放不下时优先取 12°。仍放不下时，三次拟合按 0.5° 逐步减小接入角。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
+    "capsuleAngle":"先求首、末两项能同时容纳的端帽。默认上限为 27°。放不下时按宽高反求接入角。poly-g3 在表外角度仍用两段高阶曲线。其他高阶目标选可用的预拟合角度。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
   },
   "fitModes": {
     "arc-ramp": {

@@ -6,7 +6,7 @@ Continuity is a design system for building interfaces with **curvature-continuou
 
 A tab strip illustrates how the geometry works. The outer edge defines the turn. The selection and keyboard focus ring follow inward offsets of that contour, keeping the layers aligned as the selection moves or the control changes width.
 
-[![Section 04 of the specimen. A curvature comb and inset trace the fitted corner on the left. Entry angle controls and a plot of curvature against arc length appear on the right.](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner)
+[![Section 04. An 80 × 64 px capsule fits a 14.81792° transition. Each degree-seven segment shares a color with its curvature comb and curvature plot.](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)
 
 ## Explore the specimen
 
@@ -72,7 +72,7 @@ Include [the base styles](templates/base.css) and [the browser build](src/contin
 
 ### Screen profiles and shared drawing
 
-[Section 04](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks and short caps prefer 12°. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
+[Section 04](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
 
 Preview the same curvature law across the specimen with [two degree-six pieces](specimen.html?profile=poly-g3@27&degree=6#surface-proof) or [two degree-seven pieces](specimen.html?profile=poly-g3@27&degree=7#surface-proof). The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
 

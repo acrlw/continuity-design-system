@@ -1,8 +1,8 @@
 // One instanced quad per shape, in physical pixels. Mirror into a single
 // transition, classify the two spans by their endpoint normals, then project
 // onto the actual high-degree polynomial. The circular part is analytic.
-export function cornerShaders(n,fit) {
-  const controls=fit.controls[n], count=controls.length;
+export function cornerShaders(n) {
+  const count=2;
   const v=`#version 300 es
 precision highp float;
 precision highp int;
@@ -39,7 +39,7 @@ flat in int form, mode;
 flat in vec4 ink, fillInk;
 #define capsule (form!=0)
 const int N=${count}, DEG=${n};
-const vec2 center=vec2(${fit.circleCenter.join(',')});
+uniform vec2 center;
 uniform vec4 edge[N+1]; // knot.xy, unit tangent.zw
 uniform vec2 power[N*(DEG+1)]; // ascending powers
 float proj(int i,vec2 q){
@@ -102,6 +102,13 @@ void main(){
   // Disjoint coverage intervals. No second antialiasing of the same edge.
   fragColor=ink*max(0.,a-b)+fillInk*c;
 }`;
+  return {vertex:v,fragment:f};
+}
+
+// A new angle only changes coefficients. In particular, resizing a short
+// capsule must never compile a new shader or allocate another GL context.
+export function cornerCoefficients(n,fit) {
+  const controls=fit.controls[n], count=controls.length;
   const edge=[],power=[];
   const knot=(p,i,j,dir)=>{
     const x=(p[j][0]-p[i][0])*dir,y=(p[j][1]-p[i][1])*dir,l=Math.hypot(x,y);
@@ -117,5 +124,5 @@ void main(){
       c=c.slice(1).map(([x,y],i)=>[x-c[i][0],y-c[i][1]]);
     }
   }
-  return {vertex:v,fragment:f,edge,power};
+  return {edge:new Float32Array(edge),power:new Float32Array(power)};
 }

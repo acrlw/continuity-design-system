@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_CORNER_PROFILE, HIGH_ORDER_FITS, resolveHighOrderCorner } from '../src/smooth-corner.js';
+import { DEFAULT_CORNER_PROFILE, HIGH_ORDER_FITS, resolveHighOrderCorner, resolveHighOrderCapsule, getCapsuleAngleLimit, resolveSmoothCapsule } from '../src/smooth-corner.js';
 import { measureCornerFit } from 'continuity-design-system/batch';
 import { findHighOrderFit, eachHighOrderPoint, fitHighOrderCap, highOrderQuarter } from '../src/geometry/high-order.js';
 import { toolbarPair, toolbarPath } from '../src/geometry/toolbar.js';
-import { highOrderSurface } from '../src/surfaces/coverage.js';
+import { highOrderSurface, smoothCoverageGrid } from '../src/surfaces/coverage.js';
 import { resolveSmoothLaw } from '../src/geometry/laws.js';
 import { sampleRamp } from '../src/geometry/integrate.js';
 import { readHighOrderTarget, validateHighOrderFits } from '../scripts/lib/high-order.mjs';
@@ -28,10 +28,26 @@ assert.deepEqual(measureCornerFit(),measureCornerFit(DEFAULT_CORNER_PROFILE));
 assert.equal(measureCornerFit().segments,2);
 assert.equal(findHighOrderFit().controls[7].length,2);
 assert.equal(resolveHighOrderCorner(80,64,{capsule:true}),null);
-assert.equal(fitHighOrderCap(80,64,{degree:7,law:'poly-g3',alpha:27}).alpha,12);
-assert.equal(fitHighOrderCap(80,64,{degree:7,alpha:26}),null);
+const compact=resolveHighOrderCapsule(80,64);
+assert.ok(Math.abs(compact.alpha-14.8179195388)<1e-8);
+assert.ok(Math.abs(compact.straight)<1e-8);
+assert.deepEqual([compact.degree,compact.adjusted,compact.source],[7,true,'hermite']);
+assert.equal(fitHighOrderCap(80,64,{degree:7,alpha:26}).alpha,compact.alpha);
+assert.equal(resolveHighOrderCapsule(80,64,{law:'exp-default'}).alpha,12);
+assert.equal(resolveHighOrderCapsule(80,64,{alpha:12}).source,'preset');
+assert.equal(resolveHighOrderCapsule(80,64,{alpha:12}).adjusted,false);
+assert.equal(resolveHighOrderCapsule(80,64,{straight:16}),null);
+assert.equal(resolveHighOrderCapsule(80,64,{degree:3}),null);
+assert.equal(resolveHighOrderCapsule(80,64,{optimize:false}),null);
+assert.equal(resolveHighOrderCapsule(80,64,{law:'poly-g2'}),null);
+assert.equal(getCapsuleAngleLimit(64,64),0);
+assert.throws(()=>getCapsuleAngleLimit(0,34),RangeError);
+assert.throws(()=>getCapsuleAngleLimit(80,64,{straight:17}),RangeError);
+assert.throws(()=>resolveSmoothCapsule(80,64,{strict:true}),RangeError);
 assert.equal(fitHighOrderCap(64,64,{degree:7,alpha:27}),null);
-assert.equal(resolveHighOrderCorner(120,40,{alpha:23.456789}),null);
+assert.equal(resolveHighOrderCorner(120,40,{alpha:23.456789}).source,'hermite');
+assert.equal(resolveHighOrderCorner(120,40,{alpha:23.456789,law:'poly-g4'}),null);
+assert.equal(resolveHighOrderCorner(120,40,{alpha:58}),null);
 for(const patch of [{w:0},{degree:3},{inset:41},{optimize:false},{law:'poly-g2'},{fitMode:'pure'},{d:22},{d:NaN}])
   assert.equal(resolveHighOrderCorner(patch.w??120,40,patch),null);
 
@@ -55,6 +71,38 @@ const points=shape=>{
   });
   return p;
 };
+// Check actual one-sided derivatives at all three contacts. This catches
+// apparent continuity caused by plotting a coarse polyline or smoothing κ.
+for (const degree of [6,7]) {
+  for (const straight of [0, .25, 4, 8, 12, 15]) {
+    const opts={degree,straight};
+    const shape=resolveHighOrderCapsule(80,64,opts);
+    const inner=resolveHighOrderCapsule(72,56,{...opts,inset:4});
+    close(shape.straight,straight,1e-8);
+    close(shape.span-inner.span,4,1e-8);
+    close(shape.radius-inner.radius,4,1e-8);
+    assert.equal(resolveHighOrderCapsule(64,80,opts).vertical,true);
+    assert.equal(resolveHighOrderCapsule(160,128,{degree,straight:2*straight}).alpha,shape.alpha);
+    const max=getCapsuleAngleLimit(80,64,{straight});
+    close(shape.alpha,max,1e-8);
+    assert.equal(resolveHighOrderCorner(80-straight,64,{degree,alpha:max+.0001,capsule:true}),null);
+    for (const segs of [4,8,16]) close(resolveSmoothCapsule(80-straight,64,{segs}).aEff,max,1e-8);
+    points(shape); points(inner);
+  }
+  for (const alpha of [.5, .8, 2.5, 4, 10.99994831, 11.999, 12.001, compact.alpha, 26.999, 27.001, 45, 64, 88]) {
+    const fit=findHighOrderFit('poly-g3',alpha);
+    const [first,last]=fit.controls[degree], angle=alpha*Math.PI/180;
+    const target=sampleRamp(resolveSmoothLaw('poly-g3'),alpha,4096,88);
+    join(endpoint(first,0),[0,0,1,0,0,0]);
+    join(endpoint(first,-1),endpoint(last,0));
+    join(endpoint(last,-1),[target.X1,target.Y1,Math.cos(angle),Math.sin(angle),1,0]);
+    const test=measureCornerFit({degree,alpha,steps:256});
+    assert.ok(test.peak < (degree===7 ? 6e-5 : 6e-4));
+    assert.ok(test.points.every(({k},i,a)=>!i || k>=a[i-1].k-1e-9));
+    if (alpha===compact.alpha && degree===7) assert.ok(test.peak<2.4e-7);
+  }
+}
+
 for (const {law,alpha} of HIGH_ORDER_FITS){
   const target=sampleRamp(resolveSmoothLaw(law),alpha,4096);
   const fit=findHighOrderFit(law,alpha);
@@ -97,6 +145,21 @@ for (const {law,alpha} of HIGH_ORDER_FITS){
       assert.equal(result.segments,segs);assert.ok(result.peak>0&&Number.isFinite(result.rms));
     }
   }
+}
+// With a 21 px inner frame and a 10.5 px setback there is no straight
+// edge left to trim. At 1.25× the raster is 26 px but the shape is 26.25.
+for(const [w,h] of [[176,21],[21,176]]) {
+  const {W,H}=smoothCoverageGrid(w,h,1.25,10.5,false,1,false);
+  close(Math.min(W,H),21);
+  assert.ok(highOrderSurface(W,H,10.5,DEFAULT_CORNER_PROFILE,false,9));
+}
+for(const alpha of [4,14.81792,78,84,88]){
+  const pair=toolbarPair([{w:344,h:144}],4,{...DEFAULT_CORNER_PROFILE,alpha});
+  const {profile}=pair.inner;
+  assert.equal(profile.alpha,alpha);
+  assert.equal(profile.tailAlpha,Math.min(12,alpha,90-alpha));
+  assert.ok(profile.alpha+profile.tailAlpha<=90);
+  points(highOrderQuarter(344,144,pair.inner));
 }
 // The short ramp on the vertical side of a multi-line toolbar must have the
 // same centre as the horizontal one. Probe support lines in all directions,

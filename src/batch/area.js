@@ -44,15 +44,15 @@ function bakeCornerTile(doc, fit, degree, segs, data, i) {
   return canvas;
 }
 
-export function createCornerArea(canvas, fit, degree, segs, limit) {
+export function createCornerArea(canvas, degree, segs, limit) {
   const ctx=canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
   const entries=new Map();
   let bytes=0, hits=0, misses=0;
-  function getTile(data,i) {
+  function getTile(data,i,fit) {
     // Position is deliberately excluded. A moving layer only translates the
     // final bitmap and the cached brush never survives a colour change by mistake.
-    const key=data.subarray(i+2,i+16).join('/');
+    const key=fit.alpha+'/'+data.subarray(i+2,i+16).join('/');
     let tile=entries.get(key);
     if (tile) {
       hits++;
@@ -76,12 +76,12 @@ export function createCornerArea(canvas, fit, degree, segs, limit) {
     return tile;
   }
   return {
-    draw(data,count) {
+    draw(data,count,runs) {
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.imageSmoothingEnabled=true;
-      for (let n=0; n<count; n++) {
+      for (const {first,size,fit} of runs) for (let n=first; n<first+size; n++) {
         const i=n*16;
-        ctx.drawImage(getTile(data,i),data[i]-1,data[i+1]-1);
+        ctx.drawImage(getTile(data,i,fit),data[i]-1,data[i+1]-1);
       }
     },
     info:()=>({bytes,tiles:entries.size,hits,misses}),

@@ -1,4 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
+import { getCapsuleAngleLimit } from './capsule-angle.js';
 import { curveKey, resolveSmoothLaw } from './laws.js';
 import { smoothCornerCubics } from './bezier.js';
 import { getUnit4C1A4C, getUnitCapsuleData } from './unit.js';
@@ -85,15 +86,11 @@ export function resolveSmoothCapsule(w, h, { law = DEFAULT_CORNER_PROFILE.law, a
   const a=fixed?0:Math.max(.5,Math.min(limit,alpha));
   if(strict&&hasAngle&&a!==alpha)throw new RangeError('端帽接入角须在 0.5° 到 '+limit+'° 之间。');
   const wanted=make(a),minimumLength=2*wanted.Dcap;
-  if(W>=minimumLength)return {...wanted,minimumLength,adjusted:hasAngle&&a!==alpha};
+  if(W+1e-10>=minimumLength)return {...wanted,minimumLength,adjusted:hasAngle&&a!==alpha};
   if(strict)throw new RangeError('两端至少需要 '+(Math.ceil(minimumLength*1000)/1000)+' px。');
-  // 只在自适应模式下收小接入角。压扁一条已有的路径会改变曲率。
-  // 窄按钮的端帽可能只容得下半度到三度。沿用胶囊的最小角度。
-  let lo=1,hi=Math.floor(a*2),best=make(0);
-  while(lo<=hi){
-    const mid=(lo+hi)>>1,trial=make(mid/2);
-    if(2*trial.Dcap<=W){best=trial;lo=mid+1;}else hi=mid-1;
-  }
+  // Fit the independent SVG transition at the same geometric limit as
+  // the screen. Avoid quantizing short capsules to a half-degree grid.
+  const best=make(getCapsuleAngleLimit(w,h,{law}));
   return {...best,minimumLength,adjusted:true};
 }
 

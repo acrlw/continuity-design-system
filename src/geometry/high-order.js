@@ -1,4 +1,6 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
+import { getCapsuleAngleLimit } from './capsule-angle.js';
+import { constructG3Ramp } from './g3-hermite.js';
 import highOrderData from './data/high-order.json' with { type: 'json' };
 import { resolveSmoothLaw, curveKey } from './laws.js';
 import { createGeometryCache } from './cache.js';
@@ -11,7 +13,7 @@ const highOrderRamps = createGeometryCache(64);
 const highOrderIndex = new Map(highOrderData.profiles.map(p=>[p.law+'@'+p.alpha,p]));
 export function findHighOrderFit(law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha) {
   if (!Number.isFinite(alpha)) return null;
-  return highOrderIndex.get(law+'@'+Number(alpha.toFixed(8))) ?? null;
+  return highOrderIndex.get(law+'@'+alpha) ?? (law==='poly-g3' ? constructG3Ramp(alpha) : null);
 }
 export const HIGH_ORDER_FITS = Object.freeze(highOrderData.profiles.map(p=>Object.freeze({
   law:p.law, alpha:p.alpha, label:resolveSmoothLaw(p.law).label
@@ -28,7 +30,7 @@ export function resolveHighOrderCorner(w, h, options = {}) {
   if ((degree !== 6 && degree !== 7) || fitMode !== 'arc' || !optimize || quarter ||
       (options.params && curveKey({law,params:options.params}) !== law)) return null;
   const fit = findHighOrderFit(law, alpha);
-  if (!fit) return null;
+  if (!fit || (!capsule && (alpha<4 || alpha>45))) return null;
   if (![w,h,inset].every(Number.isFinite) || w <= 0 || h <= 0 || inset < 0 ||
       (!capsule && !Number.isFinite(d))) return null;
   const [cx, cy] = fit.circleCenter;
@@ -37,22 +39,37 @@ export function resolveHighOrderCorner(w, h, options = {}) {
   const span = capsule ? (1 + cx)*R - inset : d;
   if (!Number.isFinite(R) || R - inset <= 1e-6 || !(span > 0) ||
       2*span > (capsule ? long : short) + 1e-7) return null;
-  return { w,h,degree,law,alpha:fit.alpha,capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
+  return { w,h,degree,law,alpha:fit.alpha,source:fit.source??'preset',capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
 }
 
-// Only the adaptive DOM renderer may reduce the angle. The public geometry
-// query and the shared canvas keep the exact angle requested by the caller.
-export function fitHighOrderCap(w,h,options,inset=0) {
-  if (!(options.degree>3) || !findHighOrderFit(options.law,options.alpha)) return null;
+// The strict query above never changes a requested angle. This adapter solves
+// the original outer box first, including any requested straight run. An inset
+// retains the same circle centre and tangent contacts as the outer capsule.
+export function resolveHighOrderCapsule(w,h,options={}) {
+  const {law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha, inset=0, straight=0}=options;
+  if (![w,h,straight,inset].every(Number.isFinite) || Math.min(w,h)<=0 || inset<0 ||
+      straight<0 || straight>Math.abs(w-h) || !findHighOrderFit(law,alpha)) return null;
   const limits={...options,capsule:true,inset};
-  const preferred=resolveHighOrderCorner(w,h,limits);
-  if (preferred) return preferred;
-  let best=null;
-  for (const {law,alpha} of HIGH_ORDER_FITS) {
-    if (law!==(options.law??DEFAULT_CORNER_PROFILE.law) || alpha>=(options.alpha??DEFAULT_CORNER_PROFILE.alpha) || alpha<=(best?.alpha??0)) continue;
-    best=resolveHighOrderCorner(w,h,{...limits,alpha})??best;
+  let best=resolveHighOrderCorner(w,h,limits);
+  const long=Math.max(w,h);
+  if (!best || 2*best.span+straight>long+1e-9) {
+    const max=getCapsuleAngleLimit(w+2*inset,h+2*inset,{law,straight});
+    const actual=Math.min(alpha,max);
+    best=actual ? resolveHighOrderCorner(w,h,{...limits,alpha:actual}) : null;
+    // Other curvature laws have discrete optimized fits. Do not relabel
+    // a polynomial, or a pair of unvalidated controls, as one of those laws.
+    if (!best) for (const item of HIGH_ORDER_FITS) {
+      if (item.law!==law || item.alpha>actual || item.alpha<=(best?.alpha??0)) continue;
+      best=resolveHighOrderCorner(w,h,{...limits,alpha:item.alpha})??best;
+    }
   }
-  return best;
+  return best && {...best,requestedAlpha:alpha,adjusted:best.alpha!==alpha,
+    straight:Math.max(0,long-2*best.span)};
+}
+
+export function fitHighOrderCap(w,h,options,inset=0) {
+  if (!(options.degree>3)) return null;
+  return resolveHighOrderCapsule(w,h,{...options,inset});
 }
 
 // A wrapped toolbar and its buttons share *one* asymmetric corner. The

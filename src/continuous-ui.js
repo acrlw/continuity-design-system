@@ -18,7 +18,7 @@ function edgeMask(width, height, options, thickness, inset) {
 
 function saveSurface(el) {
   const wasActive = el.classList.contains('sc-active');
-  const wasDegree = el.getAttribute('data-sc-degree');
+  const wasDegree = el.getAttribute('data-sc-degree'), wasAlpha = el.getAttribute('data-sc-alpha');
   const styles = ['clip-path', '-webkit-mask-box-image', 'border-radius', 'border-width', 'position', '--ct-check-edge']
     .map(name => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
   return () => {
@@ -29,6 +29,8 @@ function saveSurface(el) {
     if (!wasActive) el.classList.remove('sc-active');
     if (wasDegree === null) el.removeAttribute('data-sc-degree');
     else el.setAttribute('data-sc-degree',wasDegree);
+    if (wasAlpha === null) el.removeAttribute('data-sc-alpha');
+    else el.setAttribute('data-sc-alpha',wasAlpha);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
   };

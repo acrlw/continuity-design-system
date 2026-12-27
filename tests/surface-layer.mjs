@@ -99,18 +99,56 @@ async function check(dpr) {
       const stat=area.info();
       if(stat.hits!==1||stat.misses!==1||stat.count!==1||stat.tiles!==1||stat.bytes<=0)
         throw Error('Bad tile cache '+JSON.stringify(stat));
-      for (const invalid of [{w:80,h:64,capsule:true},{gap:30},{fill:[1,2,1]},{x:NaN}]){
+      const mixed=[
+        {x:2,y:4,w:72,h:26,d:9,fill:[1,0,0]},
+        {x:84,y:8,w:80,h:64,capsule:true,fill:[0,1,0]},
+        {x:10,y:76,w:128,h:44,fill:[0,0,1]}
+      ];
+      function checkPixels(layer) {
+        const canvas=host.querySelector('canvas');
+        const gpu=layer.info().backend==='webgl2', scale=canvas.height/128;
+        function pixel(x,y) {
+          const u=Math.floor(x*scale),v=Math.floor(y*scale);
+          if(!gpu)return canvas.getContext('2d').getImageData(u,v,1,1).data;
+          const gl=canvas.getContext('webgl2'), out=new Uint8Array(4);
+          gl.readPixels(u,canvas.height-1-v,1,1,gl.RGBA,gl.UNSIGNED_BYTE,out);
+          return out;
+        }
+        const colors=[pixel(38,17),pixel(124,40),pixel(74,98)];
+        if(colors.some((p,i)=>p[i]<250||p[3]<250)||pixel(85,9)[3]!==0||pixel(126,73)[3]!==0)
+          throw Error('Failed to draw separate angle runs '+JSON.stringify(colors));
+      }
+      area.draw(mixed);
+      checkPixels(area);
+      const angles=area.info().angles;
+      if(angles.length!==3||angles[0]!==27||Math.abs(angles[1]-14.817919539)>1e-7||angles[2]!==27)
+        throw Error('Missing adaptive profile in area draw');
+      area.draw([item]);
+      for (const invalid of [{w:64,h:64,capsule:true},{gap:30},{fill:[1,2,1]},{x:NaN}]){
         let rejected=false;
         try{area.draw([{...item,...invalid}]);}catch(e){rejected=e instanceof RangeError;}
         if(!rejected||area.info().count!==1)throw Error('Invalid frame accepted');
       }
       area.destroy();area.destroy();
+      for(const profile of [{strict:true},{alpha:53}]){
+        const limited=createCornerLayer(host,{...profile,backend:'area'});
+        let rejected=false;
+        try { limited.draw(mixed); } catch(e){ rejected=e instanceof RangeError; }
+        if(!rejected || limited.info().count)throw Error('Unsupported frame has been drawn');
+        limited.destroy();
+      }
       const layer=createCornerLayer(host);
       const defaults=layer.info();
       if(defaults.law!=='poly-g3'||defaults.alpha!==27||defaults.degree!==7)
         throw Error('Unexpected default corner layer '+JSON.stringify(defaults));
       layer.draw([item,{...item,w:36,h:116,x:130,capsule:true}]);
       const canvas=host.querySelector('canvas'),backend=layer.info().backend;
+      layer.draw(mixed);
+      checkPixels(layer);
+      if(layer.info().backend!==backend||layer.info().angles.join()!==angles.join()||
+          canvas!==host.querySelector('canvas')) throw Error('Adaptive draw replaced canvas');
+      layer.draw([item,{...item,w:36,h:116,x:130,capsule:true}]);
+      if(layer.info().angles.join()!=='27')throw Error('Profile was not restored');
       if(backend==='area'&&!layer.info().reason.includes('unavailable'))throw Error(layer.info().reason);
       const ext=backend==='webgl2'&&canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
       if(ext){
@@ -132,6 +170,24 @@ async function check(dpr) {
       canvas.getContext=()=>{throw Error('Context re-opened during destroy');};
       layer.destroy();layer.destroy();
       if(host.children.length)throw Error('Leaked drawing surface');
+      // A nested DOM mask must follow the parent's angle, even when its
+      // own aspect ratio would allow a longer transition.
+      const outer=document.createElement('div'),inner=document.createElement('div');
+      outer.style.cssText='width:80px;height:64px';
+      inner.style.cssText='width:72px;height:56px;margin:4px';
+      host.append(outer);outer.append(inner);
+      const style={capsule:true,strokeWidth:1};
+      applyAnalyticSmoothMask(outer,style);
+      applyAnalyticSmoothMask(inner,{...style,inset:4});
+      for(const el of [outer,inner]) {
+        if (el.dataset.scDegree!=='7'||!(Math.abs(Number(el.dataset.scAlpha)-angles[1])<1e-7))
+          throw Error('Incorrect degree or angle for nested DOM capsule');
+      }
+      outer.style.width='93px';
+      applyAnalyticSmoothMask(outer,style);
+      if(outer.dataset.scAlpha!=='27')throw Error('DOM capsule did not restore 27°');
+      applyAnalyticSmoothMask(outer,{...style,degree:3});
+      if('scAlpha' in outer.dataset||'scDegree' in outer.dataset)throw Error('Stale high-order metadata');
       return {backend,recovered:!!ext};
     });
     assert.deepEqual(errors,[]);

@@ -32,7 +32,7 @@
 
 ## 生成与验证
 
-**高阶曲线。** 六种曲率函数各有 $12^\circ$ 与 $27^\circ$ 两组数据。每组保存目标采样的摘要、误差权重、初始分段比例、圆心和两种次数的控制点。执行 `npm run fit:high -- --law poly-g3 --write` 可重算该函数已登记的所有角度，再运行 `npm run build:ui`。详见[计算方法与接入示例](../../../docs/rendering.md)。这份表单独生成，不计入下列 14 份归档表。
+**高阶曲线。** 六种曲率函数各有 $12^\circ$ 与 $27^\circ$ 两组数据。`poly-g3` 的其他角度由 [g3-hermite.js](../g3-hermite.js) 根据积分原式直接构造，无需写入表中。每组保存目标采样的摘要、误差权重、初始分段比例、圆心和两种次数的控制点。执行 `npm run fit:high -- --law poly-g3 --write` 可重算该函数已登记的所有角度，再运行 `npm run build:ui`。详见[计算方法与接入示例](../../../docs/rendering.md)。这份表单独生成，不计入下列 14 份归档表。
 
 **还原旧数据。** [归档脚本](../../../scripts/fit/archive.mjs)读取提交 `26b0759` 中的数值常量。运行 `npm run fit:archive` 检查这里的 14 份表是否与其逐字节相同。附加 `-- --out tmp/original` 可提取到新目录。原版 `pure-double` 每度一行，共 42 行。缓和表按相邻四个角度插值。
 

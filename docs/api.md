@@ -49,11 +49,11 @@ import { resolveSmoothCapsule, buildSmoothCapsulePath } from '../src/smooth-corn
 const options = { alpha: 45 };
 const cap = resolveSmoothCapsule(53, 40, options);
 const outline = buildSmoothCapsulePath(53, 40, options);
-console.log(cap.minimumLength.toFixed(2), cap.adjusted, cap.aEff);
-// 67.04 true 19.5
+console.log(cap.minimumLength.toFixed(2), cap.adjusted, cap.aEff.toFixed(5));
+// 67.04 true 19.53738
 ```
 
-At the requested 45°, the two caps need 67.04 units of width. The resolver searches for the largest angle that fits 53 units, in half-degree increments. At 19.5° each cap occupies 26.48833 units, leaving a straight span of about 0.02334. If 0.5° still exceeds the available length, the resolver uses semicircular caps.
+At the requested 45°, the two caps need 67.04 units of width. The resolver finds the largest angle that fits 53 units by solving for the extent of each cap. At about 19.53738° each cap occupies 26.5 units and the two transitions meet. If 0.5° still exceeds the available length, the resolver uses semicircular caps.
 
 | Field | Meaning |
 | --- | --- |
@@ -263,7 +263,7 @@ const motion = bindSelectionMotion(bar, { outline: ui.outline });
 | `.ds-check`, `input.ds-range` | Checkbox with a 4.5 px setback, or a separate 4 px track under the native range input. |
 | `data-continuous="16"`, `data-continuous="capsule"` | Standalone surface with a 16 px setback or capsule ends. `data-continuous="off"` excludes a subtree from automatic binding. |
 
-The [binding options](../src/continuous-ui.d.ts) extend the curve options with `degree`, `d`, `capsuleAlpha`, `smoothCapsule`, `toolbarCorners` and `pixelCoverage`. The cap angle defaults to 27° independently of `alpha`. DOM controls use the 12° fit for switch tracks and for capsules that cannot fit 27°. If even 12° does not fit, they use the adaptive cubic resolver. The shared layer requires a supported size and angle. Setting `smoothCapsule: false` selects semicircular ends for badges, switches, capsule surfaces and toolbars. The range track uses its own path.
+The [binding options](../src/continuous-ui.d.ts) extend the curve options with `degree`, `d`, `capsuleAlpha`, `smoothCapsule`, `toolbarCorners` and `pixelCoverage`. The cap angle defaults to 27° independently of `alpha`. Switch tracks cap this at 12°. Short `poly-g3` capsules solve for the largest angle that fits, up to the requested angle, and keep the selected degree. Other high-order targets use a smaller installed fit when available. DOM controls fall back to the SVG geometry when no high-order fit is available. Setting `smoothCapsule: false` selects semicircular ends for badges, switches, capsule surfaces and toolbars. The range track uses its own path.
 
 For a text input, put `data-continuous="12" data-continuous-stroke="1"` on a wrapper. The adapter replaces the ordinary border with an inside stroke. Customize its colors through `--ct-stroke` and `--ct-focus`. Place outer shadows and popovers outside the clip.
 
@@ -273,7 +273,24 @@ The binding watches size changes, inserted or removed controls, `<details>` `ope
 
 `HIGH_ORDER_FITS` lists the installed `{ law, alpha, label }` profiles. The six built-in targets at both 27° and 12° cover `poly-g3`, `poly-g4`, `poly-g5`, `exp-default`, `exp-soft` and `exp-steep`. Each transition consists of two degree-six or two degree-seven Béziers, with matching position, tangent, curvature and curvature derivative with respect to arc length. The central arc stays circular.
 
-`resolveHighOrderCorner(w, h, options?)` checks a proposed box without drawing. It defaults to `law: 'poly-g3'`, degree 7, `d: 12` and `alpha: 27`. It returns the fitted geometry including `R` (parent radius), `radius` (after inset), `span` and `vertical`, or `null` if the profile or box cannot be used. Pass the visible dimensions and visible setback after an inset. For a capsule set `capsule: true`. Request a compatible fitted arc with `fitMode: 'arc'` and `optimize: true`. For a short capsule, a DOM mask or UI binding tries the largest smaller angle installed for that law before using the conventional adaptive geometry. The exact query and the shared canvas keep the requested angle. Only elements actually using a high-order fit carry `data-sc-degree="6"` or `"7"`.
+`resolveHighOrderCorner(w, h, options?)` checks a proposed box without drawing. It defaults to `law: 'poly-g3'`, degree 7, `d: 12` and `alpha: 27`. It returns the fitted geometry including `R` (parent radius), `radius` (after inset), `span` and `vertical`, or `null` if the profile or box cannot be used. Pass the visible dimensions and visible setback after an inset. For a capsule set `capsule: true`. Request a compatible fitted arc with `fitMode: 'arc'` and `optimize: true`. This query keeps the requested angle. `resolveHighOrderCorner(80,64,{capsule:true})` returns `null` at 27°.
+
+`getCapsuleAngleLimit(w, h, { law, params, straight }?)` returns the largest supported angle in degrees, computed from the source curve. `straight` gives the minimum length of **each** long straight edge in CSS px. It defaults to zero and must lie in `[0, abs(w-h)]`. The box may be vertical. The result is zero for an angle-independent law or when the smallest supported angle cannot fit.
+
+`resolveHighOrderCapsule(w, h, options?)` adapts the requested angle to the box. It takes the high-order options and `straight`, and returns the geometry above plus `requestedAlpha`, `adjusted` and the achieved `straight`. At a positive `inset` pass the visible, smaller dimensions. The solver adds back both margins before selecting the outer profile.
+
+`source` is `'preset'` for installed fits. Other `poly-g3` angles use `'hermite'`, constructed directly from the integral for 4°–45° rectangles and 0.5°–88° capsules. Each transition has two pieces and G³ contacts in both cases. The other laws use the largest available installed angle at or below the limit for a supported request. If no high-order result fits, the query returns `null`. A DOM binding can then use the conventional path. High-order elements expose the actual `data-sc-alpha` and `data-sc-degree`.
+
+```js
+import { getCapsuleAngleLimit, resolveHighOrderCapsule, buildSmoothCapsulePath } from '../src/smooth-corner.js';
+
+const short = resolveHighOrderCapsule(80, 64);
+// short.alpha ≈ 14.81792, short.span ≈ 40, short.degree === 7
+const withEdge = resolveHighOrderCapsule(80, 64, { straight: 4 });
+// withEdge.alpha ≈ 10.99995, withEdge.span ≈ 38
+const angle = getCapsuleAngleLimit(80, 64, { straight: 4 });
+const svgPath = buildSmoothCapsulePath(80, 64, { alpha: angle, segs: 4 });
+```
 
 ```js
 import { bindContinuousUI } from 'continuity-design-system/ui';
@@ -303,7 +320,7 @@ The host must be a sized, positioned HTML element. One decoration layer shares o
 
 - `degree` defaults to 7. Degrees 6 and 7 select instanced WebGL 2 with automatic same-degree area rendering if the context is unavailable or lost. Explicit `degree: 3` selects cached area tiles with `segs` 4, 8 or 16 for comparisons. `backend: 'area'` forces CPU tiles. `'webgl2'` requests a GPU for a high-order layer and retains the recovery path. Inspect the actual `backend` and `reason` using `info()`.
 - `draw(items, {width, height, dpr}?)` replaces the frame in array order and returns the count intersecting the layer. Dimensions default to host client dimensions in CSS pixels and the window device pixel ratio. `x` and `y` default to 0. `w` and `h` must be positive. A rectangle uses `d`, a capsule uses `capsule: true`. The inward stroke plus gap must stay below the arc radius. Colors are normalized sRGB arrays with an optional fourth opacity component. The default is black fill, or black stroke with a transparent fill when `strokeWidth` is positive.
-- One layer uses one registered law, angle and degree. Unsupported profiles and undersized capsules throw a `RangeError`. A control is limited to 4 Mi device pixels including area padding, and a layer to 8192 pixels per side and 16 Mi device pixels overall. Submit only visible controls. `cacheBytes` bounds retained RGBA tile payloads (default 16 MiB, up to 256 entries). Moving an item reuses the tile. Shape, size, stroke, gap and colors affect the key.
+- One layer uses one law, degree and requested angle. Short capsules adapt as above. Consecutive items with the same effective angle share one draw, in their original paint order. `info().angles` reports the sequence of these angles. Use `strict: true` to reject angle adjustment. Unsupported profiles and capsules with no usable high-order fit throw a `RangeError`. A control is limited to 4 Mi device pixels including area padding, and a layer to 8192 pixels per side and 16 Mi device pixels overall. Submit only visible controls. `cacheBytes` bounds retained RGBA tile payloads (default 16 MiB, up to 256 entries). Moving an item reuses the tile. Shape, size, stroke, gap and colors affect the key.
 - `measureCornerFit({law,alpha,degree,segs,steps})` defaults to degree 7 and 512 integration intervals per piece (32 to 16384). It returns normalized positions, arc length, tangent angle, signed curvature, target and signed error at each sample. `peak` and `rms` are fractions of the target arc curvature. Multiply by 100 for percent. Multiply `at`, `length` and `actualLength` by the physical radius to get lengths in pixels. The calculation samples a single incoming transition. It does not measure pixel coverage.
 
 See [fitting and rendering](rendering.md) for the source equations, generation commands and coverage checks.
@@ -339,7 +356,7 @@ if (panel) {
 | `inset` | `0` | Offset from a parent larger by twice the inset on each axis. Its rectangle setback is `d + inset`. |
 | `grouped` | `false` | Preserve fractional box sizes at fractional device pixel ratios. |
 | `pixelCoverage` | `true` | Request area coverage masks for eligible elements. |
-| `degree` | `3` | Screen fit preference. Choose 6 or 7 for a registered [high-order profile](#high-order-screen-profiles). |
+| `degree` | `7` | Use 6 or 7 for a [high-order profile](#high-order-screen-profiles), or 3 for the SVG geometry. |
 
 **Screen rendering.** With `pixelCoverage: true`, eligible boxes use a shared device-pixel grid for the fill and inside stroke. With `grouped: true`, capsule masks preserve the fractional short side when computing the cap radius. Small masks are cached across elements. Larger stroked panels can use full-size masks without entering the shared cache, up to 8,388,608 device pixels per mask including padding.
 

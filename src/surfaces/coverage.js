@@ -31,9 +31,11 @@ export function smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold) {
   const controlLimit=Math.max(strokeWidth?32000:16000,(bold?16000:10000)*ratio*ratio);
   const cachePixels=!Number.isInteger(ratio)?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
   if(iw2*ih2>220000 || fullW>8192 || fullH>8192 || pixels>(strokeWidth?8*1024*1024:cachePixels))return null;
-  // 胶囊的短边决定端帽半径。只从直边减去整行、整列，保留内外端帽各自的小数尺寸。
-  const W=cap?w-(iw-iw2)/ratio:iw2/ratio;
-  const H=cap?h-(ih-ih2)/ratio:ih2/ratio;
+  // Preserve fractional cap dimensions. For rectangles, rounding a nearly
+  // full corner down past the two contacts would reverse the straight edge
+  // and its inward normal. Remove only whole pixel rows of the straight run.
+  const W=cap||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
+  const H=cap||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
   return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
 }
 

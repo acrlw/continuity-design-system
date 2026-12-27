@@ -1,8 +1,7 @@
 import { DEFAULT_CORNER_PROFILE } from '../geometry/defaults.js';
 import { findHighOrderFit } from '../geometry/high-order.js';
 import { resolveSmoothLaw } from '../geometry/laws.js';
-import { getUnit4C1A4C } from '../geometry/unit.js';
-import { smoothCornerCubics } from '../geometry/bezier.js';
+import { getUnitCapsuleData } from '../geometry/unit.js';
 import { sampleRamp } from '../geometry/integrate.js';
 
 // Independent of rasterization and the Python solver. Arc length and position
@@ -32,11 +31,12 @@ export function measureCornerFit({law=DEFAULT_CORNER_PROFILE.law,alpha=DEFAULT_C
     throw new RangeError('Unknown fitted profile');
   if (!Number.isInteger(steps) || steps<32 || steps>16384) throw new RangeError('Expected 32–16384 intervals per piece');
   const target=resolveSmoothLaw(law);
-  const length=sampleRamp(target,alpha,4096).ell1;
+  const length=sampleRamp(target,alpha,4096,88).ell1;
   let curves=fit.controls[degree];
   if (degree===3) {
-    const unit=getUnit4C1A4C(law,alpha,segs);
-    curves=smoothCornerCubics(unit.cubics).map(c=>[c.p0,c.p1,c.p2,c.p3].map(p=>[p.x/unit.R,p.y/unit.R]));
+    // Unit cap controls are already in radii and cover the full 0.5°–88°
+    // range. A rectangular corner is limited to 4°–45°.
+    curves=getUnitCapsuleData(law,alpha,segs).cubics.map(c=>[c.p0,c.p1,c.p2,c.p3].map(p=>[p.x,p.y]));
   }
   const derivative=p=>p.slice(1).map(([x,y],i)=>[(x-p[i][0])*(p.length-1),(y-p[i][1])*(p.length-1)]);
   const points=[];

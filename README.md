@@ -6,7 +6,7 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 
 以标签栏为例，外框决定转角的形状。选中底色和键盘焦点环沿轮廓向内偏移。切换标签或改变控件宽度时，三层轮廓仍然相互贴合。
 
-[![交互样本第 04 节。左侧为按贝塞尔分段着色的圆角、曲率梳和等距内框，右侧为接入角设置和曲率图。点击打开画布。](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner)
+[![交互样本第 04 节。80 × 64 px 胶囊的实际接入角为 14.81792°，两段七次 Bézier 与曲率梳、曲率图按分段同色显示。](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)
 
 ## 试用交互样本
 
@@ -72,7 +72,7 @@ python3 -B "$READER/site.py" build content public
 
 ### 高阶圆角与批量绘制
 
-在[第 04 节](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关和窄端帽优先用 12°。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
+在[第 04 节](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
 
 用同一条曲率函数预览整页的[两段六次](specimen.html?profile=poly-g3@27&degree=6#surface-proof)和[两段七次](specimen.html?profile=poly-g3@27&degree=7#surface-proof)。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
 

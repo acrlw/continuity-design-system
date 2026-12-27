@@ -53,6 +53,8 @@ export function bindSmoothGroup(group, init = {}) {
     if(!value.active)el.classList.remove('sc-active');
     if(value.degree===null)el.removeAttribute('data-sc-degree');
     else el.setAttribute('data-sc-degree',value.degree);
+    if(value.alpha===null)el.removeAttribute('data-sc-alpha');
+    else el.setAttribute('data-sc-alpha',value.alpha);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
     delete value.shape;
@@ -75,7 +77,7 @@ export function bindSmoothGroup(group, init = {}) {
     const nodes=[group,...group.querySelectorAll(itemSelector)];
     for(const el of saved.keys())if(!nodes.includes(el))restore(el);
     for(const el of nodes)if(!saved.has(el)){
-      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),
+      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),alpha:el.getAttribute('data-sc-alpha'),
         styles:props.map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])});
       observer?.observe(el,{box:'border-box'});
     }

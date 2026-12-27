@@ -1,5 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from './geometry/defaults.js';
-import { findHighOrderFit } from './geometry/high-order.js';
+import { findHighOrderFit, resolveHighOrderCapsule } from './geometry/high-order.js';
 import { createCornerGPU } from './batch/gpu.js';
 import { createCornerArea } from './batch/area.js';
 export { measureCornerFit } from './batch/measure.js';
@@ -16,8 +16,9 @@ const blackCornerInk=[0,0,0,1];
 
 // Transfer the same visible instances, in paint order, to either backend.
 // An invalid item rejects this frame before modifying the displayed image.
-function packCornerFrame(items, fit, out, width, height, ratio) {
-  let count=0;
+function packCornerFrame(items, fit, out, width, height, ratio, strict) {
+  let count=0, run;
+  const runs=[];
   const [cx,cy]=fit.circleCenter;
   for (const item of items) {
     const {x=0,y=0,w,h,capsule=false,strokeWidth=0,gap=0}=item;
@@ -26,13 +27,27 @@ function packCornerFrame(items, fit, out, width, height, ratio) {
         short<=0 || strokeWidth<0 || gap<0 || (!capsule && (!(d>0) || d>short/2))) {
       throw new RangeError('Invalid control dimensions, corner extent, stroke or gap');
     }
-    const R=capsule?short/(2*cy):d/(cx+cy);
-    if (capsule && 2*R*(1+cx)>long+1e-7) throw new RangeError('Capsule too short for '+fit.alpha+'°');
+    if (!capsule && (fit.alpha<4 || fit.alpha>45))
+      throw new RangeError('Rectangular corners require an angle from 4° to 45°');
+    let R=capsule?short/(2*cy):d/(cx+cy), profile=fit;
+    if (capsule && 2*R*(1+cx)>long+1e-7) {
+      const cap=!strict && resolveHighOrderCapsule(w,h,{law:fit.law,alpha:fit.alpha});
+      if (!cap) throw new RangeError('Capsule too short for '+fit.alpha+'°');
+      profile=findHighOrderFit(fit.law,cap.alpha);
+      R=cap.R;
+    }
     if (strokeWidth+gap>=R) throw new RangeError('Stroke and gap must fit inside the arc radius');
     if (x+w<=0 || y+h<=0 || x>=width || y>=height) continue;
     // Bound temporary area allocations even when a device loses its context.
     if ((Math.ceil(w*ratio)+2)*(Math.ceil(h*ratio)+2)>4*1024*1024)
       throw new RangeError('A control exceeds the 4 megapixel fallback limit');
+    // Never sort translucent controls. Adjacent instances at the same
+    // angle share coefficients; the ordinary frame is still one draw.
+    if (run?.fit!==profile) {
+      run={first:count,size:0,fit:profile};
+      runs.push(run);
+    }
+    run.size++;
     const i=16*count++;
     out[i]=x*ratio; out[i+1]=y*ratio; out[i+2]=w*ratio; out[i+3]=h*ratio;
     out[i+4]=R*ratio; out[i+5]=strokeWidth*ratio; out[i+6]=gap*ratio;
@@ -40,7 +55,7 @@ function packCornerFrame(items, fit, out, width, height, ratio) {
     writeCornerColor(out,i+8,item.stroke??blackCornerInk);
     writeCornerColor(out,i+12,item.fill??(strokeWidth?transparentCornerInk:blackCornerInk));
   }
-  return count;
+  return {count,runs};
 }
 
 /**
@@ -49,18 +64,18 @@ function packCornerFrame(items, fit, out, width, height, ratio) {
  * draw after changes to layout, DPR or colours. There is no idle render loop.
  */
 export function createCornerLayer(host, {
-  law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha, degree=DEFAULT_CORNER_PROFILE.degree, segs=DEFAULT_CORNER_PROFILE.segs, backend='auto', cacheBytes=16*1024*1024
+  law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha, degree=DEFAULT_CORNER_PROFILE.degree, segs=DEFAULT_CORNER_PROFILE.segs, backend='auto', strict=false, cacheBytes=16*1024*1024
 }={}) {
   if (!host?.ownerDocument || typeof host.prepend!=='function') throw new TypeError('Expected a layer host');
   if (![3,6,7].includes(degree) || ![4,8,16].includes(segs) ||
       !['auto','webgl2','area'].includes(backend) || (degree===3 && backend==='webgl2') ||
-      !Number.isSafeInteger(cacheBytes) || cacheBytes<0) throw new RangeError('Invalid corner layer options');
+      typeof strict!=='boolean' || !Number.isSafeInteger(cacheBytes) || cacheBytes<0) throw new RangeError('Invalid corner layer options');
   const fit=findHighOrderFit(law,alpha);
   if (!fit) throw new RangeError('No installed corner profile for '+law+' at '+alpha+'°');
   const doc=host.ownerDocument;
   let mounted=null, gpuCanvas=null, areaCanvas=null, gpu=null, area=null;
   let backendName=null, reason=null, disposed=false, lost=false;
-  let current=new Float32Array(0), next=new Float32Array(0), count=0, W=0, H=0;
+  let current=new Float32Array(0), next=new Float32Array(0), count=0, W=0, H=0, runs=[];
   const wantsGPU=degree!==3 && backend!=='area';
   function canvas() {
     const el=doc.createElement('canvas');
@@ -97,9 +112,9 @@ export function createCornerLayer(host, {
         gpuCanvas.addEventListener('webglcontextrestored',onRestored);
       }
       try {
-        gpu??=createCornerGPU(gpuCanvas,degree,fit);
+        gpu??=createCornerGPU(gpuCanvas,degree);
         place(gpuCanvas,'webgl2');
-        gpu.draw(current,count);
+        gpu.draw(current,count,runs);
         if (area) {
           area.dispose();area=null;
           areaCanvas.width=areaCanvas.height=0;
@@ -112,9 +127,9 @@ export function createCornerLayer(host, {
       }
     }
     areaCanvas??=canvas();
-    area??=createCornerArea(areaCanvas,fit,degree,segs,cacheBytes);
+    area??=createCornerArea(areaCanvas,degree,segs,cacheBytes);
     place(areaCanvas,'area');
-    area.draw(current,count);
+    area.draw(current,count,runs);
   }
   return Object.freeze({
     draw(items, {width=host.clientWidth,height=host.clientHeight,dpr=doc.defaultView?.devicePixelRatio||1}={}) {
@@ -124,14 +139,14 @@ export function createCornerLayer(host, {
           width*dpr>8192 || height*dpr>8192 || width*height*dpr*dpr>16*1024*1024)
         throw new RangeError('Invalid size or layer exceeds the drawing budget');
       if (next.length<items.length*16) next=new Float32Array(Math.max(512,items.length*16));
-      count=packCornerFrame(items,fit,next,width,height,dpr);
+      ({count,runs}=packCornerFrame(items,fit,next,width,height,dpr,strict));
       [current,next]=[next,current];
       W=Math.max(1,Math.round(width*dpr));H=Math.max(1,Math.round(height*dpr));
       paint();
       return count;
     },
     info() {
-      return Object.freeze({backend:backendName,reason,law,alpha,degree,count,
+      return Object.freeze({backend:backendName,reason,law,alpha,degree,count,angles:runs.map(r=>r.fit.alpha),
         ...area?.info()??{bytes:0,tiles:0,hits:0,misses:0}});
     },
     destroy() {
@@ -146,7 +161,7 @@ export function createCornerLayer(host, {
       if (gpuCanvas) gpuCanvas.width=gpuCanvas.height=0;
       if (areaCanvas) areaCanvas.width=areaCanvas.height=0;
       gpu=area=mounted=gpuCanvas=areaCanvas=backendName=null;
-      current=next=new Float32Array(0);count=0;
+      current=next=new Float32Array(0);count=0;runs=[];
     }
   });
 }

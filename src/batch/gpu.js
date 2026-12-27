@@ -1,13 +1,13 @@
-import { cornerShaders } from './shaders.js';
+import { cornerShaders, cornerCoefficients } from './shaders.js';
 
 // Each layer owns one context. Never attach a WebGL context to a DOM control.
-export function createCornerGPU(canvas, degree, fit) {
+export function createCornerGPU(canvas, degree) {
   const gl = canvas.getContext('webgl2', {
     alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false,
     preserveDrawingBuffer:false
   });
   if (!gl || gl.isContextLost()) throw new Error('WebGL 2 unavailable');
-  const source = cornerShaders(degree,fit);
+  const source = cornerShaders(degree);
   const program = gl.createProgram(), buffer = gl.createBuffer();
   function dispose(releaseContext=false) {
     gl.deleteBuffer(buffer);
@@ -15,7 +15,8 @@ export function createCornerGPU(canvas, degree, fit) {
     if (releaseContext && !gl.isContextLost())
       gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  let screen;
+  const dataFor=new WeakMap();
+  let screen,center,edge,power,active=null,base=0;
   try {
     for (const [kind,code] of [[gl.VERTEX_SHADER,source.vertex],[gl.FRAGMENT_SHADER,source.fragment]]) {
       const shader = gl.createShader(kind);
@@ -30,8 +31,9 @@ export function createCornerGPU(canvas, degree, fit) {
       throw new Error([gl.getProgramInfoLog(program),...logs].filter(Boolean).join('\n') || 'WebGL program unavailable');
     }
     gl.useProgram(program);
-    gl.uniform4fv(gl.getUniformLocation(program,'edge[0]'),new Float32Array(source.edge));
-    gl.uniform2fv(gl.getUniformLocation(program,'power[0]'),new Float32Array(source.power));
+    center=gl.getUniformLocation(program,'center');
+    edge=gl.getUniformLocation(program,'edge[0]');
+    power=gl.getUniformLocation(program,'power[0]');
     screen = gl.getUniformLocation(program,'screen');
     gl.disable(gl.DITHER);
     gl.enable(gl.BLEND);
@@ -48,7 +50,7 @@ export function createCornerGPU(canvas, degree, fit) {
   }
   let capacity = 0;
   return {
-    draw(data,count) {
+    draw(data,count,runs) {
       if (gl.isContextLost()) throw new Error('WebGL context lost');
       if (gl.drawingBufferWidth !== canvas.width || gl.drawingBufferHeight !== canvas.height)
         throw new RangeError('WebGL drawing buffer is smaller than the requested layer');
@@ -61,7 +63,21 @@ export function createCornerGPU(canvas, degree, fit) {
         gl.bufferData(gl.ARRAY_BUFFER,capacity,gl.DYNAMIC_DRAW);
       }
       gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*16);
-      gl.drawArraysInstanced(gl.TRIANGLES,0,6,count);
+      for(const {first,size,fit} of runs){
+        if(active!==fit){
+          if(!dataFor.has(fit))dataFor.set(fit,cornerCoefficients(degree,fit));
+          const shape=dataFor.get(fit);
+          gl.uniform2f(center,...fit.circleCenter);
+          gl.uniform4fv(edge,shape.edge);
+          gl.uniform2fv(power,shape.power);
+          active=fit;
+        }
+        if (base!==first) {
+          base=first;
+          for (let j=0;j<4;j++) gl.vertexAttribPointer(j,4,gl.FLOAT,false,64,64*base+16*j);
+        }
+        gl.drawArraysInstanced(gl.TRIANGLES,0,6,size);
+      }
     },
     dispose
   };

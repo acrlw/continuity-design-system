@@ -1,6 +1,6 @@
 // Compile with --strict --noEmit and the ES2022 and DOM libraries.
 import { createCornerLayer, measureCornerFit } from 'continuity-design-system/batch';
-import { HIGH_ORDER_FITS, resolveHighOrderCorner } from 'continuity-design-system';
+import { HIGH_ORDER_FITS, resolveHighOrderCorner, resolveHighOrderCapsule, getCapsuleAngleLimit } from 'continuity-design-system';
 import { bindSelectionMotion } from 'continuity-design-system/motion';
 import { bindContinuousUI } from 'continuity-design-system/ui';
 import { getCornerCacheInfo } from 'continuity-design-system/standalone';
@@ -106,6 +106,12 @@ expectType<string | null>(layer.info().backend);
 expectType<number>(measureCornerFit(profile).points[0].delta);
 expectType<number | undefined>(resolveHighOrderCorner(120, 40, profile)?.R);
 expectType<number>(HIGH_ORDER_FITS[0].alpha);
+const adaptive = resolveHighOrderCapsule(80,64,{ ...profile, straight:4 });
+expectType<'preset' | 'hermite' | undefined>(adaptive?.source);
+expectType<number | undefined>(adaptive?.straight);
+expectType<number>(getCapsuleAngleLimit(80,64,{law:'poly-g3',straight:4}));
+expectType<readonly number[]>(layer.info().angles);
+createCornerLayer(element,{...profile,strict:true}).destroy();
 applyAnalyticSmoothMask(element, profile);
 bindContinuousUI(element, profile);
 layer.destroy();

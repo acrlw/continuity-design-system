@@ -262,6 +262,124 @@ function resolveSmoothLaw(key) {
 for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
 Object.freeze(SMOOTH_LAWS);
 
+// src/geometry/integrate.js
+function sampleRamp(law, alphaDeg = 27, steps = 256, maxAlpha = 45) {
+  const angle = Math.max(maxAlpha > 45 ? .5 : 4, Math.min(maxAlpha, alphaDeg));
+  return sourceSamples(law, 'ramp:' + angle + ':' + steps, () => integrateRamp(law, angle, steps));
+}
+
+// F depends on normalized arc length, not the requested turn. Retain one
+// quadrature grid per immutable law, including its half-step Simpson sums.
+const rampGrids = new WeakMap();
+function rampGrid(law, steps) {
+  const previous = rampGrids.get(law);
+  if (previous?.steps === steps) return previous;
+  const du = 1 / steps;
+  const half = new Float64Array(steps);
+  const full = new Float64Array(steps);
+  const end = new Float64Array(steps);
+  let mu = 0;
+  for (let i=0;i<steps;i++) {
+    const u0=i*du, um=(i+0.5)*du, u1=(i+1)*du, f0=law.F(u0), fm=law.F(um), f1=law.F(u1);
+    half[i] = f0 + 4*law.F(u0 + 0.25*du) + fm;
+    full[i] = f0 + 4*fm + f1;
+    end[i] = f1;
+    mu += full[i]*du/6;
+  }
+  const grid = { steps, half, full, end, mu };
+  rampGrids.set(law, grid);
+  return grid;
+}
+
+// Inverse sizing tries many angles exactly once. It only needs the end
+// coordinates. Do not fill the small arc-length cache with trial profiles.
+function measureRamp(law, angle, steps = 256) {
+  return integrateRamp(law, angle, steps, false);
+}
+
+function integrateRamp(law, angle, steps, collect = true) {
+  const { mu, half, full, end } = rampGrid(law, steps);
+  const aRad = angle*Math.PI/180, du = 1/steps;
+  const ell1 = aRad/mu, ds = ell1*du;
+  const ramp = collect ? [{ x:0, y:0, th:0, k:0, s:0 }] : null;
+  let x=0, y=0, th=0;
+  for (let i=0;i<steps;i++) {
+    const thM = th + ds*half[i]/12, thE = th + ds*full[i]/6;
+    x += ds*(Math.cos(th)+4*Math.cos(thM)+Math.cos(thE))/6;
+    y += ds*(Math.sin(th)+4*Math.sin(thM)+Math.sin(thE))/6;
+    th = thE;
+    if (ramp) ramp.push({ x, y, th, k:end[i], s:(i+1)*ds });
+  }
+  if (!ramp) return { X1:x, Y1:y, aRad };
+  // 强制端点曲率与偏转角解析精确（避免浮点累积漂移）
+  ramp[steps].th = aRad;
+  ramp[steps].k = 1;
+  const D1 = x + y + Math.cos(aRad) - Math.sin(aRad);
+  return { ramp, ell1, X1:x, Y1:y, D1, aRad };
+}
+
+// 整角单峰。沿 90° 的整角积分后取前一半。
+function sampleWholeCorner(law, halfSteps = 128) {
+  return sourceSamples(law, 'whole:' + halfSteps, () => integrateWholeCorner(law, halfSteps));
+}
+
+function integrateWholeCorner(law, halfSteps) {
+  const N = halfSteps * 2, dv = 1 / N;
+  let area = 0;
+  for (let i = 0; i < N; i++) area += (law.F(i * dv) + 4 * law.F((i + 0.5) * dv) + law.F((i + 1) * dv)) * dv / 6;
+  const L1 = (Math.PI / 2) / area, ds = L1 * dv;
+  const raw = [{ x: 0, y: 0, th: 0, k: 0, s: 0 }];
+  let x = 0, y = 0, th = 0;
+  for (let i = 0; i < N; i++) {
+    const v0 = i * dv, vm = (i + 0.5) * dv, v1 = (i + 1) * dv;
+    const f0 = law.F(v0), fm = law.F(vm), f1 = law.F(v1);
+    const thM = th + ds * (f0 + 4 * law.F(v0 + 0.25 * dv) + fm) / 12;
+    const thE = th + ds * (f0 + 4 * fm + f1) / 6;
+    x += ds * (Math.cos(th) + 4 * Math.cos(thM) + Math.cos(thE)) / 6;
+    y += ds * (Math.sin(th) + 4 * Math.sin(thM) + Math.sin(thE)) / 6;
+    th = thE;
+    raw.push({ x, y, th, k: f1, s: (i + 1) * ds });
+  }
+  const D1 = x;
+  const half = raw.slice(0, halfSteps + 1);
+  half[halfSteps].th = Math.PI / 4;
+  half[halfSteps].k = law.F(0.5);
+  return { raw, half, D1, L1, maxK: law.F(0.5) };
+}
+
+// 与 G∞ 指数商在 45° 对角等距的 G¹ 等效圆弧半径比 RcPerD
+function getCircleEquivR(alphaDeg = 27) {
+  const key = `rc:${alphaDeg}`;
+  const cached = readUnit(key);
+  if (cached !== undefined) return cached;
+  const { X1, Y1, D1, aRad } = sampleRamp(SMOOTH_LAWS['exp-default'], Math.min(45, alphaDeg), 256);
+  const x45 = X1 + Math.sin(Math.PI / 4) - Math.sin(aRad);
+  const y45 = Y1 + Math.cos(aRad) - Math.cos(Math.PI / 4);
+  const Rc = Math.hypot((D1 - x45) / D1, y45 / D1) / (Math.SQRT2 - 1);
+  cacheUnit(key, Rc);
+  return Rc;
+}
+
+// 用弧长作自变量，在相邻采样点间做三次 Hermite 插值。
+function sourceAtArc(points, s) {
+  let lo = 0, hi = points.length - 1;
+  if (s <= points[0].s) return points[0];
+  if (s >= points[hi].s) return points[hi];
+  while (hi - lo > 1) {
+    const mid = (hi + lo) >> 1;
+    if (points[mid].s <= s) lo = mid; else hi = mid;
+  }
+  const a = points[lo], b = points[hi], h = Math.max(1e-12, b.s - a.s), t = (s - a.s) / h, w = 1 - t;
+  const blend = t * t * (3 - 2 * t), l = h * t * w * w, r = -h * t * t * w;
+  return {
+    x: a.x + (b.x - a.x) * blend + l * Math.cos(a.th) + r * Math.cos(b.th),
+    y: a.y + (b.y - a.y) * blend + l * Math.sin(a.th) + r * Math.sin(b.th),
+    th: a.th + (b.th - a.th) * blend + l * a.k + r * b.k,
+    k: a.k + (b.k - a.k) * t,
+    s
+  };
+}
+
 // src/geometry/bezier.js
 // 三次曲线在参数 t 处的位置、切向、曲率和曲率导数的符号。
 // 局部坐标沿上边向右、向下为正，内法向为 (-sin θ, cos θ)。
@@ -390,10 +508,6 @@ function toRectCubics(cubics, D1) {
   }));
 }
 
-// src/geometry/registered-fits.js
-// Generated by npm run build:ui. Run npm run fit to update data.
-const registeredFits = {};
-
 // src/geometry/single-cubic.js
 function singleCubicData(P0, P1, P2, P3, D1, aRad) {
   const p = q => ({ x: D1 - q.x, y: q.y });
@@ -486,123 +600,53 @@ function buildClosedFormOffsetCornerG3(outerD, T, alphaDeg, shiftK = null) {
   };
 }
 
-// src/geometry/integrate.js
-function sampleRamp(law, alphaDeg = 27, steps = 256, maxAlpha = 45) {
-  const angle = Math.max(maxAlpha > 45 ? .5 : 4, Math.min(maxAlpha, alphaDeg));
-  return sourceSamples(law, 'ramp:' + angle + ':' + steps, () => integrateRamp(law, angle, steps));
-}
+// src/geometry/capsule-angle.js
+// Only the usable aspect ratio matters. Search the source geometry, so that
+// switching the drawing degree or the SVG subdivision cannot change the angle.
+const angleLimits = createGeometryCache(128);
 
-// F depends on normalized arc length, not the requested turn. Retain one
-// quadrature grid per immutable law, including its half-step Simpson sums.
-const rampGrids = new WeakMap();
-function rampGrid(law, steps) {
-  const previous = rampGrids.get(law);
-  if (previous?.steps === steps) return previous;
-  const du = 1 / steps;
-  const half = new Float64Array(steps);
-  const full = new Float64Array(steps);
-  const end = new Float64Array(steps);
-  let mu = 0;
-  for (let i=0;i<steps;i++) {
-    const u0=i*du, um=(i+0.5)*du, u1=(i+1)*du, f0=law.F(u0), fm=law.F(um), f1=law.F(u1);
-    half[i] = f0 + 4*law.F(u0 + 0.25*du) + fm;
-    full[i] = f0 + 4*fm + f1;
-    end[i] = f1;
-    mu += full[i]*du/6;
-  }
-  const grid = { steps, half, full, end, mu };
-  rampGrids.set(law, grid);
-  return grid;
-}
-
-// Inverse sizing tries many angles exactly once. It only needs the end
-// coordinates. Do not fill the small arc-length cache with trial profiles.
-function measureRamp(law, angle, steps = 256) {
-  return integrateRamp(law, angle, steps, false);
-}
-
-function integrateRamp(law, angle, steps, collect = true) {
-  const { mu, half, full, end } = rampGrid(law, steps);
-  const aRad = angle*Math.PI/180, du = 1/steps;
-  const ell1 = aRad/mu, ds = ell1*du;
-  const ramp = collect ? [{ x:0, y:0, th:0, k:0, s:0 }] : null;
-  let x=0, y=0, th=0;
-  for (let i=0;i<steps;i++) {
-    const thM = th + ds*half[i]/12, thE = th + ds*full[i]/6;
-    x += ds*(Math.cos(th)+4*Math.cos(thM)+Math.cos(thE))/6;
-    y += ds*(Math.sin(th)+4*Math.sin(thM)+Math.sin(thE))/6;
-    th = thE;
-    if (ramp) ramp.push({ x, y, th, k:end[i], s:(i+1)*ds });
-  }
-  if (!ramp) return { X1:x, Y1:y, aRad };
-  // 强制端点曲率与偏转角解析精确（避免浮点累积漂移）
-  ramp[steps].th = aRad;
-  ramp[steps].k = 1;
-  const D1 = x + y + Math.cos(aRad) - Math.sin(aRad);
-  return { ramp, ell1, X1:x, Y1:y, D1, aRad };
-}
-
-// 整角单峰。沿 90° 的整角积分后取前一半。
-function sampleWholeCorner(law, halfSteps = 128) {
-  return sourceSamples(law, 'whole:' + halfSteps, () => integrateWholeCorner(law, halfSteps));
-}
-
-function integrateWholeCorner(law, halfSteps) {
-  const N = halfSteps * 2, dv = 1 / N;
-  let area = 0;
-  for (let i = 0; i < N; i++) area += (law.F(i * dv) + 4 * law.F((i + 0.5) * dv) + law.F((i + 1) * dv)) * dv / 6;
-  const L1 = (Math.PI / 2) / area, ds = L1 * dv;
-  const raw = [{ x: 0, y: 0, th: 0, k: 0, s: 0 }];
-  let x = 0, y = 0, th = 0;
-  for (let i = 0; i < N; i++) {
-    const v0 = i * dv, vm = (i + 0.5) * dv, v1 = (i + 1) * dv;
-    const f0 = law.F(v0), fm = law.F(vm), f1 = law.F(v1);
-    const thM = th + ds * (f0 + 4 * law.F(v0 + 0.25 * dv) + fm) / 12;
-    const thE = th + ds * (f0 + 4 * fm + f1) / 6;
-    x += ds * (Math.cos(th) + 4 * Math.cos(thM) + Math.cos(thE)) / 6;
-    y += ds * (Math.sin(th) + 4 * Math.sin(thM) + Math.sin(thE)) / 6;
-    th = thE;
-    raw.push({ x, y, th, k: f1, s: (i + 1) * ds });
-  }
-  const D1 = x;
-  const half = raw.slice(0, halfSteps + 1);
-  half[halfSteps].th = Math.PI / 4;
-  half[halfSteps].k = law.F(0.5);
-  return { raw, half, D1, L1, maxK: law.F(0.5) };
-}
-
-// 与 G∞ 指数商在 45° 对角等距的 G¹ 等效圆弧半径比 RcPerD
-function getCircleEquivR(alphaDeg = 27) {
-  const key = `rc:${alphaDeg}`;
-  const cached = readUnit(key);
+function getCapsuleAngleLimit(w, h, {law = DEFAULT_CORNER_PROFILE.law, params, straight = 0} = {}) {
+  const W = Math.max(w,h), H = Math.min(w,h);
+  if (!(H > 0 && Number.isFinite(W) && Number.isFinite(straight) && straight >= 0 && straight <= W-H))
+    throw new RangeError('Expected a positive box and a straight length between zero and the side difference');
+  const key = curveKey({law, params}), target = resolveSmoothLaw(key);
+  if (!target) throw new RangeError('Unknown capsule curvature law');
+  const ratio = (W-straight)/H;
+  if (ratio <= 1 || !['ramp','cubic_g2','cubic_g3'].includes(target.kind)) return 0;
+  const cacheKey = key + ':' + ratio;
+  const cached = angleLimits.get(cacheKey);
   if (cached !== undefined) return cached;
-  const { X1, Y1, D1, aRad } = sampleRamp(SMOOTH_LAWS['exp-default'], Math.min(45, alphaDeg), 256);
-  const x45 = X1 + Math.sin(Math.PI / 4) - Math.sin(aRad);
-  const y45 = Y1 + Math.cos(aRad) - Math.cos(Math.PI / 4);
-  const Rc = Math.hypot((D1 - x45) / D1, y45 / D1) / (Math.SQRT2 - 1);
-  cacheUnit(key, Rc);
-  return Rc;
+  const limit = target.kind === 'cubic_g3' ? 60 : 88;
+  function excess(angle) {
+    if (target.kind === 'cubic_g2') return 1 + angle/45 - ratio;
+    if (target.kind === 'cubic_g3') {
+      const g = buildSingleCubicG3(angle*Math.PI/180, target.shiftK);
+      return g.spanPerR/g.denom - ratio;
+    }
+    // With unit radius the circle centre is (X - sin α, Y + cos α).
+    // The tip is one radius beyond the centre.
+    const {X1,Y1,aRad} = measureRamp(target, angle);
+    return (1 + X1 - Math.sin(aRad))/(Y1 + Math.cos(aRad)) - ratio;
+  }
+  // Keep a feasible lower bound. A bracketed secant step normally needs
+  // only a few integrations. Bisect if a step would leave the bracket.
+  let lo = .5, hi = limit, a = excess(lo), b = excess(hi);
+  if (a > 1e-14) return angleLimits.set(cacheKey,0);
+  if (a >= -1e-14) return angleLimits.set(cacheKey,lo);
+  if (b <= 0) return angleLimits.set(cacheKey,hi);
+  for (let i=0; i<54 && hi-lo>1e-11 && a < -1e-14; i++) {
+    const next = lo - a*(hi-lo)/(b-a);
+    const mid = next>lo && next<hi && i<10 ? next : (lo+hi)/2;
+    const delta = excess(mid);
+    if (delta <= 0) { lo=mid; a=delta; }
+    else { hi=mid; b=delta; }
+  }
+  return angleLimits.set(cacheKey,lo);
 }
 
-// 用弧长作自变量，在相邻采样点间做三次 Hermite 插值。
-function sourceAtArc(points, s) {
-  let lo = 0, hi = points.length - 1;
-  if (s <= points[0].s) return points[0];
-  if (s >= points[hi].s) return points[hi];
-  while (hi - lo > 1) {
-    const mid = (hi + lo) >> 1;
-    if (points[mid].s <= s) lo = mid; else hi = mid;
-  }
-  const a = points[lo], b = points[hi], h = Math.max(1e-12, b.s - a.s), t = (s - a.s) / h, w = 1 - t;
-  const blend = t * t * (3 - 2 * t), l = h * t * w * w, r = -h * t * t * w;
-  return {
-    x: a.x + (b.x - a.x) * blend + l * Math.cos(a.th) + r * Math.cos(b.th),
-    y: a.y + (b.y - a.y) * blend + l * Math.sin(a.th) + r * Math.sin(b.th),
-    th: a.th + (b.th - a.th) * blend + l * a.k + r * b.k,
-    k: a.k + (b.k - a.k) * t,
-    s
-  };
-}
+// src/geometry/registered-fits.js
+// Generated by npm run build:ui. Run npm run fit to update data.
+const registeredFits = {};
 
 // src/geometry/graph.js
 // Numerical reconstruction shared by the offline optimizer and the runtime.
@@ -3596,15 +3640,11 @@ function resolveSmoothCapsule(w, h, { law = DEFAULT_CORNER_PROFILE.law, alpha = 
   const a=fixed?0:Math.max(.5,Math.min(limit,alpha));
   if(strict&&hasAngle&&a!==alpha)throw new RangeError('端帽接入角须在 0.5° 到 '+limit+'° 之间。');
   const wanted=make(a),minimumLength=2*wanted.Dcap;
-  if(W>=minimumLength)return {...wanted,minimumLength,adjusted:hasAngle&&a!==alpha};
+  if(W+1e-10>=minimumLength)return {...wanted,minimumLength,adjusted:hasAngle&&a!==alpha};
   if(strict)throw new RangeError('两端至少需要 '+(Math.ceil(minimumLength*1000)/1000)+' px。');
-  // 只在自适应模式下收小接入角。压扁一条已有的路径会改变曲率。
-  // 窄按钮的端帽可能只容得下半度到三度。沿用胶囊的最小角度。
-  let lo=1,hi=Math.floor(a*2),best=make(0);
-  while(lo<=hi){
-    const mid=(lo+hi)>>1,trial=make(mid/2);
-    if(2*trial.Dcap<=W){best=trial;lo=mid+1;}else hi=mid-1;
-  }
+  // Fit the independent SVG transition at the same geometric limit as
+  // the screen. Avoid quantizing short capsules to a half-degree grid.
+  const best=make(getCapsuleAngleLimit(w,h,{law}));
   return {...best,minimumLength,adjusted:true};
 }
 
@@ -4000,6 +4040,89 @@ function buildExactOffsetRectPath(w, h, T, outerD, lawKey = DEFAULT_CORNER_PROFI
     return buildSmoothRectPath(wi, hi, { ...opts, d: Math.max(0, D - T*getLawKFactor(lawKey, alpha, n)) });
   }
   return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
+}
+
+// src/geometry/g3-hermite.js
+// Non-tabulated poly-g3 angles. Each segment interpolates the same integral
+// at its ends. Sharing (position, tangent, curvature, dκ/ds) gives G³ even
+// when neighbouring segments use different speeds. Coordinates use R = 1.
+const constructedRamps = createGeometryCache(64);
+function g3Endpoint(row, rate, length) {
+  const x = Math.cos(row.th), y = Math.sin(row.th);
+  const k = row.k, h = length;
+  return {
+    p:[row.x,row.y], T:[x,y], N:[-y,x],
+    // For the local parameter t, ds/dt = h. The Frenet equations give
+    // P'' = h²κ N and P''' = h³(κ' N - κ² T).
+    v:[h*x, h*y],
+    a:[-h*h*k*y, h*h*k*x],
+    j:[-(h**3)*(rate*y+k*k*x), h**3*(rate*x-k*k*y)]
+  };
+}
+
+function boundaryControls({p,v,a,j}, degree, sign) {
+  const r = degree, s = r*(r-1), t = s*(r-2);
+  const q = p.map((x,i)=>x+sign*v[i]/r);
+  const z = p.map((x,i)=>2*q[i]-x+a[i]/s);
+  const b = p.map((x,i)=>3*z[i]-3*q[i]+x+sign*j[i]/t);
+  return [p,q,z,b];
+}
+
+// Each end of a sextic fixes one projection of the same middle control.
+// Intersect its two tangent lines. The free tangential jerk does not affect κ'.
+function sexticControls(start,end) {
+  const a=boundaryControls(start,6,1), b=boundaryControls(end,6,-1);
+  const u=a.pop(), v=b.pop(), [x,y]=start.T, [nx,ny]=end.N;
+  const distance=((v[0]-u[0])*nx+(v[1]-u[1])*ny)/(x*nx+y*ny);
+  return [...a,[u[0]+distance*x,u[1]+distance*y],...b.reverse()];
+}
+
+// Move P3 and P4 only along the endpoint tangents. This leaves both G³
+// conditions intact. Solve the two-variable least-squares problem for
+// the normal position error at the quarter points of this integral span.
+function septicControls(start,end,targets) {
+  const c=[...boundaryControls(start,7,1),...boundaryControls(end,7,-1).reverse()];
+  let aa=0, ab=0, bb=0, ax=0, bx=0;
+  for (let i=0;i<3;i++) {
+    const {x,y,th}=targets[i], t=(i+1)/4, u=1-t;
+    const nx=-Math.sin(th), ny=Math.cos(th);
+    let weight=u**7, error=0;
+    for(let k=0;k<=7;k++) {
+      error+=weight*((x-c[k][0])*nx+(y-c[k][1])*ny);
+      weight*=((7-k)*t)/((k+1)*u);
+    }
+    const a=35*t**3*u**4*(nx*start.T[0]+ny*start.T[1]);
+    const b=35*t**4*u**3*(nx*end.T[0]+ny*end.T[1]);
+    aa+=a*a; ab+=a*b; bb+=b*b; ax+=a*error; bx+=b*error;
+  }
+  const det=aa*bb-ab*ab;
+  if (det>1e-12*aa*bb) {
+    const da=(ax*bb-bx*ab)/det, db=(bx*aa-ax*ab)/det;
+    for (let i=0;i<2;i++) {
+      c[3][i]+=da*start.T[i];
+      c[4][i]+=db*end.T[i];
+    }
+  }
+  return c;
+}
+
+function constructG3Ramp(alpha) {
+  if (!(alpha>=.5 && alpha<=88)) return null;
+  const old=constructedRamps.get(alpha);
+  if (old) return old;
+  const {ramp,X1,Y1,ell1,aRad}=sampleRamp(resolveSmoothLaw('poly-g3'),alpha,256,88);
+  // F(u) = u²(3-2u) gives dκ/ds = 6u(1-u)/ell in unit radius.
+  const ends=[0,.5,1].map(u=>g3Endpoint(ramp[256*u],6*u*(1-u)/ell1,ell1/2));
+  const controls={6:[],7:[]};
+  for (let i=0;i<2;i++) {
+    const a=ends[i], b=ends[i+1];
+    controls[6].push(sexticControls(a,b));
+    controls[7].push(septicControls(a,b,[1,2,3].map(j=>ramp[128*i+32*j])));
+  }
+  return constructedRamps.set(alpha,{
+    law:'poly-g3',alpha,source:'hermite',controls,
+    circleCenter:[X1-Math.sin(aRad),Y1+Math.cos(aRad)]
+  });
 }
 
 // src/geometry/high-order.js
@@ -6246,7 +6369,7 @@ const highOrderRamps = createGeometryCache(64);
 const highOrderIndex = new Map(highOrderData.profiles.map(p=>[p.law+'@'+p.alpha,p]));
 function findHighOrderFit(law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha) {
   if (!Number.isFinite(alpha)) return null;
-  return highOrderIndex.get(law+'@'+Number(alpha.toFixed(8))) ?? null;
+  return highOrderIndex.get(law+'@'+alpha) ?? (law==='poly-g3' ? constructG3Ramp(alpha) : null);
 }
 const HIGH_ORDER_FITS = Object.freeze(highOrderData.profiles.map(p=>Object.freeze({
   law:p.law, alpha:p.alpha, label:resolveSmoothLaw(p.law).label
@@ -6263,7 +6386,7 @@ function resolveHighOrderCorner(w, h, options = {}) {
   if ((degree !== 6 && degree !== 7) || fitMode !== 'arc' || !optimize || quarter ||
       (options.params && curveKey({law,params:options.params}) !== law)) return null;
   const fit = findHighOrderFit(law, alpha);
-  if (!fit) return null;
+  if (!fit || (!capsule && (alpha<4 || alpha>45))) return null;
   if (![w,h,inset].every(Number.isFinite) || w <= 0 || h <= 0 || inset < 0 ||
       (!capsule && !Number.isFinite(d))) return null;
   const [cx, cy] = fit.circleCenter;
@@ -6272,22 +6395,37 @@ function resolveHighOrderCorner(w, h, options = {}) {
   const span = capsule ? (1 + cx)*R - inset : d;
   if (!Number.isFinite(R) || R - inset <= 1e-6 || !(span > 0) ||
       2*span > (capsule ? long : short) + 1e-7) return null;
-  return { w,h,degree,law,alpha:fit.alpha,capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
+  return { w,h,degree,law,alpha:fit.alpha,source:fit.source??'preset',capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
 }
 
-// Only the adaptive DOM renderer may reduce the angle. The public geometry
-// query and the shared canvas keep the exact angle requested by the caller.
-function fitHighOrderCap(w,h,options,inset=0) {
-  if (!(options.degree>3) || !findHighOrderFit(options.law,options.alpha)) return null;
+// The strict query above never changes a requested angle. This adapter solves
+// the original outer box first, including any requested straight run. An inset
+// retains the same circle centre and tangent contacts as the outer capsule.
+function resolveHighOrderCapsule(w,h,options={}) {
+  const {law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha, inset=0, straight=0}=options;
+  if (![w,h,straight,inset].every(Number.isFinite) || Math.min(w,h)<=0 || inset<0 ||
+      straight<0 || straight>Math.abs(w-h) || !findHighOrderFit(law,alpha)) return null;
   const limits={...options,capsule:true,inset};
-  const preferred=resolveHighOrderCorner(w,h,limits);
-  if (preferred) return preferred;
-  let best=null;
-  for (const {law,alpha} of HIGH_ORDER_FITS) {
-    if (law!==(options.law??DEFAULT_CORNER_PROFILE.law) || alpha>=(options.alpha??DEFAULT_CORNER_PROFILE.alpha) || alpha<=(best?.alpha??0)) continue;
-    best=resolveHighOrderCorner(w,h,{...limits,alpha})??best;
+  let best=resolveHighOrderCorner(w,h,limits);
+  const long=Math.max(w,h);
+  if (!best || 2*best.span+straight>long+1e-9) {
+    const max=getCapsuleAngleLimit(w+2*inset,h+2*inset,{law,straight});
+    const actual=Math.min(alpha,max);
+    best=actual ? resolveHighOrderCorner(w,h,{...limits,alpha:actual}) : null;
+    // Other curvature laws have discrete optimized fits. Do not relabel
+    // a polynomial, or a pair of unvalidated controls, as one of those laws.
+    if (!best) for (const item of HIGH_ORDER_FITS) {
+      if (item.law!==law || item.alpha>actual || item.alpha<=(best?.alpha??0)) continue;
+      best=resolveHighOrderCorner(w,h,{...limits,alpha:item.alpha})??best;
+    }
   }
-  return best;
+  return best && {...best,requestedAlpha:alpha,adjusted:best.alpha!==alpha,
+    straight:Math.max(0,long-2*best.span)};
+}
+
+function fitHighOrderCap(w,h,options,inset=0) {
+  if (!(options.degree>3)) return null;
+  return resolveHighOrderCapsule(w,h,{...options,inset});
 }
 
 // A wrapped toolbar and its buttons share *one* asymmetric corner. The
@@ -6498,7 +6636,10 @@ function toolbarPair(items, gap, options, mode = 'continuous') {
     const {degree,law,alpha}=high;
     // Keep the usual horizontal entry. On a vertical side a circular tip
     // would jump from 1/R to zero. Add a shorter reversed G³ ramp there.
-    const tailAlpha=mode==='parallel'?0:alpha>12&&findHighOrderFit(law,12)?12:alpha;
+    // Both turns share a 90° corner. At a large capsule angle, shorten
+    // the tail so the intervening arc cannot reverse direction.
+    const tailLimit=Math.min(12,90-alpha);
+    const tailAlpha=mode==='parallel'?0:alpha>tailLimit&&findHighOrderFit(law,tailLimit)?tailLimit:alpha;
     const key=['high',mode,law,degree,alpha,tailAlpha,h,gap].join(':');
     const cached=toolbarQuarters.get(key);
     if (cached) return cached;
@@ -6583,9 +6724,11 @@ function smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold) {
   const controlLimit=Math.max(strokeWidth?32000:16000,(bold?16000:10000)*ratio*ratio);
   const cachePixels=!Number.isInteger(ratio)?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
   if(iw2*ih2>220000 || fullW>8192 || fullH>8192 || pixels>(strokeWidth?8*1024*1024:cachePixels))return null;
-  // 胶囊的短边决定端帽半径。只从直边减去整行、整列，保留内外端帽各自的小数尺寸。
-  const W=cap?w-(iw-iw2)/ratio:iw2/ratio;
-  const H=cap?h-(ih-ih2)/ratio:ih2/ratio;
+  // Preserve fractional cap dimensions. For rectangles, rounding a nearly
+  // full corner down past the two contacts would reverse the straight edge
+  // and its inward normal. Remove only whole pixel rows of the straight run.
+  const W=cap||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
+  const H=cap||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
   return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
 }
 
@@ -6792,7 +6935,7 @@ function smoothBoxSize(el,cs,grouped=false) {
 
 /**
  * 在实际布局尺寸上裁剪轮廓。strokeWidth 是保留在内部的 CSS 像素数。
- * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时直接使用原始 SVG 路径。
+ * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时用当前屏幕轮廓直接裁剪。
  * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。
  */
 function applyAnalyticSmoothMask(el, {
@@ -6821,8 +6964,13 @@ function applyAnalyticSmoothMask(el, {
   const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree};
   d=smoothRectExtent(w,h,d);
   const shape=highOrderSurface(w,h,d,opts,capsule,inset);
-  if(shape)el.dataset.scDegree=String(shape.degree);
-  else if(el.hasAttribute('data-sc-degree'))el.removeAttribute('data-sc-degree');
+  if(shape){
+    el.dataset.scDegree=String(shape.degree);
+    el.dataset.scAlpha=String(shape.alpha);
+  }else{
+    delete el.dataset.scDegree;
+    delete el.dataset.scAlpha;
+  }
   strokeWidth=Math.max(0,+strokeWidth||0);
   if(strokeWidth && cs.position==='static') el.style.position='relative';
   const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);
@@ -6891,6 +7039,8 @@ function bindSmoothGroup(group, init = {}) {
     if(!value.active)el.classList.remove('sc-active');
     if(value.degree===null)el.removeAttribute('data-sc-degree');
     else el.setAttribute('data-sc-degree',value.degree);
+    if(value.alpha===null)el.removeAttribute('data-sc-alpha');
+    else el.setAttribute('data-sc-alpha',value.alpha);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
     delete value.shape;
@@ -6913,7 +7063,7 @@ function bindSmoothGroup(group, init = {}) {
     const nodes=[group,...group.querySelectorAll(itemSelector)];
     for(const el of saved.keys())if(!nodes.includes(el))restore(el);
     for(const el of nodes)if(!saved.has(el)){
-      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),
+      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),alpha:el.getAttribute('data-sc-alpha'),
         styles:props.map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])});
       observer?.observe(el,{box:'border-box'});
     }
@@ -7045,7 +7195,7 @@ function edgeMask(width, height, options, thickness, inset) {
 
 function saveSurface(el) {
   const wasActive = el.classList.contains('sc-active');
-  const wasDegree = el.getAttribute('data-sc-degree');
+  const wasDegree = el.getAttribute('data-sc-degree'), wasAlpha = el.getAttribute('data-sc-alpha');
   const styles = ['clip-path', '-webkit-mask-box-image', 'border-radius', 'border-width', 'position', '--ct-check-edge']
     .map(name => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
   return () => {
@@ -7056,6 +7206,8 @@ function saveSurface(el) {
     if (!wasActive) el.classList.remove('sc-active');
     if (wasDegree === null) el.removeAttribute('data-sc-degree');
     else el.setAttribute('data-sc-degree',wasDegree);
+    if (wasAlpha === null) el.removeAttribute('data-sc-alpha');
+    else el.setAttribute('data-sc-alpha',wasAlpha);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
   };

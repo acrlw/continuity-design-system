@@ -23,7 +23,7 @@
   "CANVAS_DEFAULTS": {
     "view": "corner",
     "capSize": "compact",
-    "straight": 4,
+    "straight": null,
     "ruler": false,
     "guide": false,
     "d": 54,
