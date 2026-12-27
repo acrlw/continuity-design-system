@@ -24,7 +24,7 @@ export function smoothBoxSize(el,cs,grouped=false) {
  */
 export function applyAnalyticSmoothMask(el, {
   law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
-  strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree
+  strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
 }={}) {
   if(!el || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
   if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))return;
@@ -41,18 +41,20 @@ export function applyAnalyticSmoothMask(el, {
   }
   const {w,h}=smoothBoxSize(el,cs,grouped);
   if(!(w>0 && h>0))return;
-  const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree].join(':');
+  const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces].join(':');
   const hasPaint=el.style.clipPath&&(el.style.clipPath!=='none'||
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url('));
   if(el._scMaskSig===key && hasPaint && (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]')))return;
-  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree};
+  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces};
   d=smoothRectExtent(w,h,d);
   const shape=highOrderSurface(w,h,d,opts,capsule,inset);
   if(shape){
     el.dataset.scDegree=String(shape.degree);
+    el.dataset.scPieces=String(shape.pieces);
     el.dataset.scAlpha=String(shape.alpha);
   }else{
     delete el.dataset.scDegree;
+    delete el.dataset.scPieces;
     delete el.dataset.scAlpha;
   }
   strokeWidth=Math.max(0,+strokeWidth||0);

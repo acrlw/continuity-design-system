@@ -100,6 +100,14 @@ buildSmoothRectPath(100, 60, { fitMode: 'cubic' });
 bindSmoothGroup('.ds-toolbar');
 
 const profile = { degree: 7, law: 'poly-g3', alpha: 27 } as const;
+const quartic = { degree:4, pieces:3, law:'poly-g3', alpha:27 } as const;
+expectType<number>(measureCornerFit(quartic).segments);
+expectType<number | undefined>(resolveHighOrderCapsule(80,64,quartic)?.pieces);
+createCornerLayer(element,quartic).destroy();
+applyAnalyticSmoothMask(element,{degree:5,pieces:2});
+bindContinuousUI(element,quartic);
+// @ts-expect-error Four cubics for SVG use segs, not pieces.
+measureCornerFit({degree:5,pieces:4});
 const layer = createCornerLayer(element, profile);
 expectType<number>(layer.draw([{w: 140, h: 44, stroke: [0.1,0.2,0.9], strokeWidth: 1, gap: 4}]));
 expectType<string | null>(layer.info().backend);

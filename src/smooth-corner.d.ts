@@ -38,7 +38,7 @@ export type FitMode = 'arc' | 'pure';
 
 /** Shared target. degree selects the display fit and segs counts cubics per SVG transition. */
 export const DEFAULT_CORNER_PROFILE: Readonly<{
-  law: 'poly-g3'; alpha: 27; degree: 7; segs: 4;
+  law: 'poly-g3'; alpha: 27; degree: 7; pieces: 2; segs: 4;
 }>;
 
 export interface CurveOptions {
@@ -249,9 +249,10 @@ export function solveCriticalG3K(s: number, fOverR?: number): number;
 export function buildSingleCubicG3(alphaRad: number, shiftK?: number | null): SingleCubicG3;
 
 export interface GroupOptions extends CurveOptions {
-  /** Display profile (default 7). 6 and 7 use two G³ segments per transition for the
-   *  poly-g3 target and for the law and angle pairs in HIGH_ORDER_FITS. */
-  degree?: 3 | 6 | 7;
+  /** Display profile (default 7). Degrees 4–7 use G³ joins for available profiles. */
+  degree?: 3 | 4 | 5 | 6 | 7;
+  /** Polynomial pieces per high-order transition. Defaults to two. SVG uses segs. */
+  pieces?: 1 | 2 | 3;
   d?: number;
   /** Multirow frames. The default adds a short terminal transition before offsetting. */
   toolbarCorners?: 'continuous' | 'parallel' | 'balanced';
@@ -283,7 +284,8 @@ export interface HighOrderCorner {
   readonly alpha: number;
   readonly w: number;
   readonly h: number;
-  readonly degree: 6 | 7;
+  readonly degree: 4 | 5 | 6 | 7;
+  readonly pieces: 1 | 2 | 3;
   readonly capsule: boolean;
   readonly vertical: boolean;
   readonly inset: number;

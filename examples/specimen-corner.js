@@ -1,11 +1,134 @@
 // Geometry adapters for the single-file corner studio. SVG is fitted to the
 // same law and angle on demand. It is never used to measure a high-order fit.
+// A shared link selects one installed model for the studio and both renderers.
+function scLinkedProfile() {
+  const query=new URLSearchParams(location.search);
+  const row=HIGH_ORDER_FITS.find(p=>p.law+'@'+p.alpha===query.get('profile'));
+  const degree=Number(query.get('degree')), pieces=Number(query.get('pieces')??2);
+  if(!row || !highOrderControls(findHighOrderFit(row.law,row.alpha),degree,pieces))return null;
+  return {law:row.law,alpha:row.alpha,capsuleAlpha:row.alpha,degree,pieces};
+}
+const scPreviewProfile=scLinkedProfile();
+if (scPreviewProfile) Object.assign(scState,scPreviewProfile);
 if (new URLSearchParams(location.search).get('capsule')==='80x64') {
   Object.assign(scState,{view:'capsule',capSize:'compact',colorMode:'pieces',colored:true});
 }
 function scNumber(value, digits=5) { return String(+value.toFixed(digits)); }
 function scAngle(value) {return scNumber(value)+'°';}
-function scDegreeLabel(degree) {return degree===7?'两段七次':degree===6?'两段六次':'SVG';}
+function scDegreeName(degree) {return '零一二三四五六七'[degree]+'次';}
+function scDegreeLabel(degree,pieces=2) {
+  return degree===3?'SVG':['','一段','两段','三段'][pieces]+scDegreeName(degree);
+}
+const scFitChoices=[4,5,6,7].flatMap(degree=>[1,2,3].map(pieces=>({
+  value:pieces+'x'+degree,label:scDegreeLabel(degree,pieces),degree,pieces
+})));
+function scSelectableFits(law,alpha) {
+  const fit=findHighOrderFit(law,alpha);
+  return scFitChoices.filter(({degree,pieces})=>highOrderControls(fit,degree,pieces));
+}
+function scModelSelector(host,id,value,customLabel,onChange) {
+  const options=[];
+  const custom=customLabel?[{value:'custom',label:customLabel}]:[];
+  function refresh({law,alpha,degree,pieces=2}) {
+    const fits=scSelectableFits(law,alpha);
+    const list=fits.length?fits:scSelectableFits('poly-g3',27);
+    options.splice(0,options.length,...list,...custom);
+    return degree===3?'custom':pieces+'x'+degree;
+  }
+  const api=createCustomSelect(host,{
+    id,options,value:refresh(value),size:'sm',full:true,
+    onChange:key=>{
+      if(key==='custom')return onChange(3,2);
+      const [pieces,degree]=key.split('x').map(Number);
+      onChange(degree,pieces);
+    }
+  });
+  return cfg=>api.setValue(refresh(cfg));
+}
+
+// Each column changes the degree. Each row changes the number of actual
+// Bézier pieces per transition. Compute the table only while it is visible.
+const scFitGridCache=createGeometryCache(192);
+function scPercent(error) {
+  const value=error*100;
+  if (!value) return '0';
+  if (value>=.001) return String(+value.toPrecision(3));
+  return value.toExponential(2).replace(/e-(\d+)/,(_,digits)=>
+    '×10⁻'+digits.replace(/\d/g,n=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[n]));
+}
+function scFitError(law,alpha,degree,pieces) {
+  const value=pieces+'x'+degree,key=law+'@'+alpha+'/'+value,hit=scFitGridCache.get(key);
+  if(hit!==undefined)return hit;
+  const fit=findHighOrderFit(law,alpha);
+  if(!highOrderControls(fit,degree,pieces))return null;
+  const stats=pieces===2&&degree>=6?fit.metrics?.[degree]:fit.variants?.[value]?.metrics;
+  return scFitGridCache.set(key,stats?.maxK??measureCornerFit({law,alpha,degree,pieces,steps:384}).peak);
+}
+function scUpdateGrid({degree,screen,options,cap,compact},valid) {
+  const toggle=$('#sc-models-toggle'),panel=$('#sc-fit-grid');
+  const current=screen?scDegreeLabel(degree,screen.shape.pieces):'高阶拟合';
+  if(toggle.firstElementChild.textContent!==current)toggle.firstElementChild.textContent=current;
+  scSelectButton(toggle,!!screen);
+  scSelectButton($('#sc-svg-choice'),!screen);
+  toggle.disabled=!valid;
+  if(!valid)toggle.setAttribute('aria-expanded','false');
+  panel.hidden=toggle.getAttribute('aria-expanded')!=='true';
+  if(panel.hidden)return;
+  const {law}=options;
+  let {alpha}=options;
+  if(law!=='poly-g3'&&!findHighOrderFit(law,alpha)) {
+    const max=cap?scLimits(law,compact).max:45;
+    const candidates=scAvailableAngles(law).filter(x=>x<=max);
+    if(candidates.length)alpha=candidates.reduce((a,b)=>Math.abs(b-alpha)<Math.abs(a-alpha)?b:a);
+  }
+  const errors=scFitChoices.map(({degree,pieces})=>scFitError(law,alpha,degree,pieces));
+  $('#sc-grid-angle').textContent=scAngle(alpha)+' · '+(findHighOrderFit(law,alpha)?.source==='hermite'?'按接点构造':'预先拟合');
+  const details=alpha>45?'超过 45° 时，仅提供两段六次和两段七次。':
+    errors.includes(null)?'只开放通过曲率单调性检查的组合。':'横向比较次数，纵向比较每侧段数。';
+  $('#sc-grid-guide').textContent=details;
+  $('#sc-grid-guide').classList.toggle('sc-restricted',errors.includes(null));
+  for (const [i,{value,degree:n,pieces,label}] of scFitChoices.entries()) {
+    const b=panel.querySelector('[data-model="'+value+'"]'),err=errors[i];
+    const number=err==null?'—':scPercent(err);
+    if(b.firstElementChild.textContent!==number)b.firstElementChild.textContent=number;
+    b.title=label+(err==null?' · 暂不可用':' · '+number+'%');
+    b.setAttribute('aria-label',b.title);
+    b.disabled=err==null;
+    scSelectButton(b,n===degree&&pieces===screen?.shape.pieces);
+  }
+}
+function scMountGrid() {
+  const toggle=$('#sc-models-toggle'),matrix=$('#sc-fit-matrix');
+  for(const heading of ['每侧','四次','五次','六次','七次']) {
+    const node=document.createElement('span');
+    node.textContent=heading;matrix.append(node);
+  }
+  for(const pieces of [1,2,3]) {
+    const title=document.createElement('span');
+    title.textContent=['','一段','两段','三段'][pieces];matrix.append(title);
+    for(const option of scFitChoices.filter(o=>o.pieces===pieces)) {
+      const b=document.createElement('button');
+      b.type='button';b.className='ds-btn ds-btn-sm sc-metric num';
+      b.dataset.model=option.value;
+      b.append(document.createElement('span'));matrix.append(b);
+      b.addEventListener('click',()=>scShowMethod(option.degree,pieces));
+    }
+  }
+  function expand(open) {
+    toggle.setAttribute('aria-expanded',String(open));
+    scUpdateGrid(scCurrentOutline(),true);
+    if(open)requestAnimationFrame(()=>matrix.querySelectorAll('button').forEach(b=>updateSingleSmoothSurface(b)));
+  }
+  toggle.addEventListener('click',()=>expand(toggle.getAttribute('aria-expanded')!=='true'));
+  $('#sc-grid-close').addEventListener('click',()=>{expand(false);toggle.focus({preventScroll:true});});
+  $('#sc-fit-grid').addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.stopPropagation();expand(false);toggle.focus({preventScroll:true});}
+  });
+  if(new URLSearchParams(location.search).get('compare')==='fits') {
+    toggle.setAttribute('aria-expanded','true');
+    Object.assign(scState,{colored:true,colorMode:'pieces'});
+  }
+}
 function scCapSize(compact) {
   const [w,h]=SC_EXAMPLE_SIZES.compact;
   return compact?[scState.compactWidth??w,h]:SC_EXAMPLE_SIZES.wide;
@@ -23,7 +146,8 @@ function scSetWidth(width) {
 }
 function scLimits(law,compact) {
   const [w,h]=scCapSize(compact);
-  return {min:.5,max:getCapsuleAngleLimit(w,h,{law})};
+  const ceiling=law==='poly-g3'&&scState.degree>3?g3CapLimit(scState.degree,scState.pieces):88;
+  return {min:.5,max:Math.min(ceiling,getCapsuleAngleLimit(w,h,{law}))};
 }
 function scRequest(law,cap,compact) {
   if (!cap) return scState.alpha;
@@ -42,7 +166,7 @@ function scScreenModel(w,h,cap,options,degree) {
   const {alpha,R,span}=shape;
   const fit=findHighOrderFit(options.law,alpha);
   const aRad=alpha*Math.PI/180, ratio=R/span;
-  const controls=fit.controls[degree];
+  const controls=highOrderControls(fit,degree,shape.pieces);
   const [X1,Y1]=controls.at(-1).at(-1);
   const unit=cap ? {
     kind:'smooth', X1,Y1,aRad,betaFull:Math.PI-2*aRad,
@@ -58,7 +182,7 @@ function scScreenPath(screen, inset=0, innerD=null) {
   const {shape}=screen, {w,h,degree,alpha,capsule,law,span}=shape;
   const inner=innerD!=null;
   const current=inset ? resolveHighOrderCorner(w-2*inset,h-2*inset,{
-    law,alpha,degree,capsule,d:inner?innerD:span-inset,inset:inner?0:inset
+    law,alpha,degree,pieces:shape.pieces,capsule,d:inner?innerD:span-inset,inset:inner?0:inset
   }) : shape;
   if (!current) return smoothRoundRect(w-2*inset,h-2*inset,0);
   const points=[];
@@ -129,7 +253,7 @@ function scInspectFit(current) {
   panel.hidden=!comparable;
   if(!comparable || $('#sc-pieces').hidden)return;
   const {law,alpha,segs,d}=options;
-  const signature=[cap,degree,law,alpha,segs,d].join('/');
+  const signature=[cap,w,degree,options.pieces,law,alpha,segs,d].join('/');
   if(panel.dataset.fit===signature)return;
   panel.dataset.fit=signature;
   const R=screen?.shape.R ?? (cap ? end.R : d*getUnit4C1A4C(law,alpha,segs).R);
@@ -141,11 +265,12 @@ function scInspectFit(current) {
   }
   for(const c of cs){join(scBoundary(c,false));previous=scBoundary(c,true);}
   join([1,0]);
-  const error=measureCornerFit({law,alpha,degree,segs,steps:384}).peak;
+  const error=screen?scFitError(law,alpha,degree,screen.shape.pieces):
+    measureCornerFit({law,alpha,degree,segs,steps:384}).peak;
   const format=x=>x===0?'0':x<1e-10?'< 10⁻¹⁰':x.toPrecision(3);
   $('#sc-fit-explain').textContent=(screen?.source==='hermite'
-    ?'沿原式的弧长平分缓和段，在起点、中点和终点匹配位置、切线、曲率与曲率变化率。'
-    :screen?'使用这个角度预先优化的控制点。两段曲线在中间接点共享位置、切线、曲率与曲率变化率。'
+    ?'按弧长等分缓和段，在各接点匹配原式的位置、切线、曲率与曲率变化率。'
+    :screen?'固定直边与圆弧的接点，用积分原式拟合每一侧。相接处的位置、切线、曲率与曲率变化率一致。'
     :'SVG 从积分原式独立拟合。各段在接点匹配位置、切线和曲率。')+
     '从直边到圆弧，分别核对每个接点两侧的数值，取最大差。';
   $('#sc-join-metrics').replaceChildren(...[
@@ -212,11 +337,7 @@ function scUpdateMethods(current) {
   const choices=scAvailableAngles(law);
   const valid=continuous||choices.some(a=>a>=min && a<=max);
   const fixed=screen&&!continuous;
-  for(const btn of $$('#sc-method button')){
-    const n=+btn.dataset.sdegree;
-    scSelectButton(btn,n===degree);
-    btn.disabled=n>3&&!valid;
-  }
+  scUpdateGrid(current,valid);
   const note=$('#sc-method-note');
   note.textContent=screen?(screen.source==='hermite'?'按当前角度构造':'预先拟合')+' · G³ 连续':
     (!valid?'仅支持 SVG · ':'SVG · ')+current.topology;
@@ -279,6 +400,7 @@ function scUpdateMethods(current) {
     $('#sc-a-row label').textContent=adjusted?'实际角':'接入角';
   }else $('#sc-a-row label').textContent='接入角';
   $('#corner-svg').dataset.degree=String(degree);
+  $('#corner-svg').dataset.pieces=String(screen?.shape.pieces??options.segs);
   $('#corner-svg').dataset.fitSource=screen?.source??'svg';
   $('#corner-svg').dataset.alpha=String(alpha);
   scInspectFit(current);
@@ -290,7 +412,8 @@ function scSetAngle(angle) {
   else scState.capsuleAlpha=angle;
   renderSmoothCorner();
 }
-function scShowMethod(degree) {
+function scShowMethod(degree,pieces=scState.pieces??2) {
+  scState.pieces=pieces;
   const angles=scAvailableAngles(scState.law);
   scState.degree=angles.length?degree:3;
   scPinnedId=null;scHeldProbe=null;
@@ -298,6 +421,11 @@ function scShowMethod(degree) {
     scState.fitMode='arc';scState.optimize=true;
     const cap=scState.view==='capsule', compact=cap&&scState.capSize==='compact';
     const wanted=scRequest(scState.law,cap,compact);
+    const selectedFit=findHighOrderFit(scState.law,wanted);
+    if(selectedFit && !highOrderControls(selectedFit,degree,pieces)){
+      scState.degree=7;scState.pieces=2;
+      showToast('该组合不可用，已切换为两段七次');
+    }
     if(scState.law!=='poly-g3' && angles.length && !angles.includes(wanted)){
       const max=cap?scLimits(scState.law,compact).max:45;
       const available=angles.filter(a=>a<=max);
@@ -306,9 +434,8 @@ function scShowMethod(degree) {
   }
   renderSmoothCorner();
 }
-for (const button of $$('#sc-method button')) {
-  button.addEventListener('click',()=>scShowMethod(+button.dataset.sdegree));
-}
+scMountGrid();
+$('#sc-svg-choice').addEventListener('click',()=>scShowMethod(3));
 for (const button of $$('#sc-fast button')) {
   button.addEventListener('click',()=>{
     applySurfaceSettings(scState,{segs:+button.dataset.previewSegs});

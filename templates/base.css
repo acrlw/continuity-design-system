@@ -333,6 +333,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 }
 .ds-toolbar {
   --sc-balance:1;
+  --border-toolbar:color-mix(in srgb,var(--border-hairline) 55%,var(--border-strong));
   display:inline-flex; min-inline-size:0; max-inline-size:100%; vertical-align:middle;
   align-items:center; gap:3px; padding:var(--tool-inset,4px); border-radius:999px;
 }
@@ -460,6 +461,14 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 }
 /* 外框和内描边使用相同的平滑采样，避免分数倍率下最近邻采样重复整行像素。 */
 :where(.sc-active:has(> [data-sc-grid])) {image-rendering:auto}
+/* WebKit 在分数倍率下会分别插值外框和内描边。换行工具栏的两张图
+   已经包含像素面积，只对这一对蒙版使用相同的采样点，内容仍平滑缩放。 */
+@supports (image-rendering:crisp-edges) and (-webkit-mask-box-image:none) {
+  @media (1dppx < resolution < 2dppx) {
+    :where(.ds-toolbar[data-sc-wrapped]:has(> [data-sc-grid])) {image-rendering:crisp-edges}
+    :where(.ds-toolbar[data-sc-wrapped] > :not([data-sc-grid])) {image-rendering:auto}
+  }
+}
 /* 标签要保留省略号。给外延描边留出余量，避免和整张蒙版重复裁切。 */
 @supports (overflow-clip-margin: 4px) {
   :is(.ds-badge,.ds-tab,.ds-btn,.ds-toolbar>button,.ds-option-list>button,

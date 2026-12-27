@@ -130,6 +130,46 @@ async function check(dpr) {
         if(!rejected||area.info().count!==1)throw Error('Invalid frame accepted');
       }
       area.destroy();area.destroy();
+      // Use the same stroke and nested gap for the one-, two- and
+      // three-piece shader programs. Compare premultiplied coverage
+      // with the independently rasterized area tile, in drawing order.
+      function coverage(profile,backend) {
+        const candidate=createCornerLayer(host,{...profile,backend});
+        try {
+          candidate.draw(mixed);
+          checkPixels(candidate);
+          const info=candidate.info();
+          if(info.degree!==profile.degree||info.pieces!==profile.pieces||
+              info.angles.join()!==angles.join())throw Error('Wrong polynomial profile');
+          const el=host.querySelector('canvas'),w=el.width,h=el.height;
+          const dpr=h/128;
+          const frame=[{...item,x:2+.5/dpr,y:3+.5/dpr},
+            {x:5,y:55,w:80,h:64,capsule:true,strokeWidth:1,gap:4,fill:[0,0,1]}];
+          candidate.draw(frame);
+          if(backend==='area')return el.getContext('2d').getImageData(0,0,w,h).data;
+          const gl=el.getContext('webgl2'),pixels=new Uint8Array(w*h*4),flipped=new Uint8Array(w*h*4);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+          for(let y=0;y<h;y++)flipped.set(pixels.subarray(y*w*4,(y+1)*w*4),(h-1-y)*w*4);
+          return flipped;
+        } finally {candidate.destroy();}
+      }
+      if(devicePixelRatio===1){
+        const gpu=!!document.createElement('canvas').getContext('webgl2');
+        for(const [pieces,degree] of [[1,4],[3,4],[2,5],[3,5],[3,6],[3,7]]) {
+          const profile={pieces,degree};
+          const reference=coverage(profile,'area');
+          if(!gpu)continue;
+          const actual=coverage(profile,'webgl2');
+          let sum=0,error=0,mass=0;
+          for(let i=3;i<actual.length;i+=4) {
+            const row=i/(4*170);
+            if(row<50)sum+=actual[i];
+            error+=Math.abs(actual[i]-reference[i]);
+            mass+=reference[i];
+          }
+          if(!sum||error/mass>.035)throw Error('Coverage mismatch '+pieces+'×'+degree+': '+error/mass);
+        }
+      }
       for(const profile of [{strict:true},{alpha:53}]){
         const limited=createCornerLayer(host,{...profile,backend:'area'});
         let rejected=false;

@@ -53,6 +53,8 @@ export function bindSmoothGroup(group, init = {}) {
     if(!value.active)el.classList.remove('sc-active');
     if(value.degree===null)el.removeAttribute('data-sc-degree');
     else el.setAttribute('data-sc-degree',value.degree);
+    if(value.pieces===null)el.removeAttribute('data-sc-pieces');
+    else el.setAttribute('data-sc-pieces',value.pieces);
     if(value.alpha===null)el.removeAttribute('data-sc-alpha');
     else el.setAttribute('data-sc-alpha',value.alpha);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
@@ -77,7 +79,7 @@ export function bindSmoothGroup(group, init = {}) {
     const nodes=[group,...group.querySelectorAll(itemSelector)];
     for(const el of saved.keys())if(!nodes.includes(el))restore(el);
     for(const el of nodes)if(!saved.has(el)){
-      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),alpha:el.getAttribute('data-sc-alpha'),
+      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),pieces:el.getAttribute('data-sc-pieces'),alpha:el.getAttribute('data-sc-alpha'),
         styles:props.map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])});
       observer?.observe(el,{box:'border-box'});
     }
@@ -92,7 +94,8 @@ export function bindSmoothGroup(group, init = {}) {
     const {w,h,gap}=frame, items=buttons.filter(b=>b.visible&&b.w>0&&b.h>0);
     for(const b of buttons)if(!b.visible||!b.w||!b.h)delete saved.get(b.el).shape;
     if(!frame.visible||!w||!h)return;
-    let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,stroke='var(--border-hairline,currentColor)'}=options;
+    let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,
+      stroke=toolbar?'var(--border-toolbar,color-mix(in srgb,var(--border-hairline,currentColor) 55%,var(--border-strong,currentColor)))':'var(--border-hairline,currentColor)'}=options;
     if(options.params)law=curveKey(options);
     // 工具栏换行后由边缘选项向外推导外框。选项列表仍按外框的法线内缩。
     const wrapped=toolbar&&items.length>1&&
@@ -112,7 +115,7 @@ export function bindSmoothGroup(group, init = {}) {
         if(button.w<=button.h+.001)alpha=Math.min(alpha,12);
         else span=Math.min(span,button.w+h-button.h);
       }
-      const effective=fitHighOrderCap(span,h,{law,alpha,fitMode,optimize,degree:options.degree})?.alpha
+      const effective=fitHighOrderCap(span,h,{law,alpha,fitMode,optimize,degree:options.degree,pieces:options.pieces})?.alpha
         ??resolveSmoothCapsule(span,h,{law,alpha,n,segs,fitMode,optimize}).aEff;
       if(effective)alpha=effective;
       d=h/2;
@@ -120,7 +123,7 @@ export function bindSmoothGroup(group, init = {}) {
       d??=law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n);
       d=smoothRectExtent(w,h,Math.min(d,...items.map(b=>gap+Math.min(b.w,b.h)/2)));
     }
-    const opts={law,alpha,n,segs,fitMode,optimize,capsule,grouped:true,pixelCoverage:options.pixelCoverage,degree:options.degree};
+    const opts={law,alpha,n,segs,fitMode,optimize,capsule,grouped:true,pixelCoverage:options.pixelCoverage,degree:options.degree,pieces:options.pieces};
     const inner=wrapped?{...opts,capsule:true,alpha:options.capsuleAlpha??alpha,
       law:options.smoothCapsule===false?'circle':law}:opts;
     if(wrapped){

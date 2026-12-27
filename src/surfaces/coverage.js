@@ -21,7 +21,7 @@ function smoothCoveragePad(ratio,strokeWidth) {
 }
 
 // 面积积分只需覆盖四角和相邻的直边。整图按设备像素计，外框和内描边共用这张网格。
-export function smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold) {
+export function smoothCoverageGrid(w,h,ratio,span,keepSize,strokeWidth,bold) {
   const iw=Math.round(w*ratio),ih=Math.round(h*ratio);
   const pad=smoothCoveragePad(ratio,strokeWidth);
   const depth=(Math.ceil(span+2)+1)*Math.ceil(ratio);
@@ -34,8 +34,8 @@ export function smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold) {
   // Preserve fractional cap dimensions. For rectangles, rounding a nearly
   // full corner down past the two contacts would reverse the straight edge
   // and its inward normal. Remove only whole pixel rows of the straight run.
-  const W=cap||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
-  const H=cap||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
+  const W=keepSize||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
+  const H=keepSize||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
   return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
 }
 
@@ -152,18 +152,18 @@ export function highOrderSurface(w,h,d,opts,cap,inset) {
   if (!(opts.degree>3)) return null;
   return cap ? fitHighOrderCap(w,h,opts,inset) : resolveHighOrderCorner(w,h,{...opts,d,capsule:false,inset});
 }
-export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0) {
-  const ratio=window.devicePixelRatio||1;
-  if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
-  // A fixed pixel grid would round the nested widths independently.
-  if (opts.quarter && (![w,h].every(v=>Number.isInteger(v*ratio)))) return null;
+export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0,ratio=window.devicePixelRatio||1) {
+  if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth&&!opts.quarter) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :
     cap ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts).Dcap-inset : d;
-  const grid=smoothCoverageGrid(w,h,ratio,span,cap,strokeWidth,bold||strokeWidth===1.5);
+  // For a wrapped toolbar the item and the outer frame share a quarter.
+  // Only the texture has integer dimensions. The paths retain their layout
+  // dimensions, including the fraction left over at either tip.
+  const grid=smoothCoverageGrid(w,h,ratio,span,cap||!!opts.quarter,strokeWidth,bold||strokeWidth===1.5);
   if(!grid)return null;
   const {W,H,iw2,ih2,pad,fullW,fullH,cacheable}=grid;
-  const key=[fullW,fullH,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
+  const key=[fullW,fullH,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,shape?.pieces,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
   if(smoothTileCache.has(key)){
     const tile=smoothTileCache.get(key);
     smoothTileCache.delete(key);

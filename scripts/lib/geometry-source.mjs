@@ -34,8 +34,9 @@ export function assembleGeometry(read) {
       return '';
     }).replace(jsonImport, (_, name, path) => {
       const file = relative(id, path);
-      const values = read(file).trim();
-      JSON.parse(values);
+      const source = read(file).trim();
+      const json = JSON.parse(source);
+      const values = name==='highOrderData' ? JSON.stringify(json) : source;
       return '// ' + file + '\nconst ' + name + ' = ' + values + ';\n';
     }).replace(exported, (line, declaration, name) => {
       names.add(name);

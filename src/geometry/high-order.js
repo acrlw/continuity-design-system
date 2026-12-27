@@ -1,6 +1,6 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
 import { getCapsuleAngleLimit } from './capsule-angle.js';
-import { constructG3Ramp } from './g3-hermite.js';
+import { constructG3Ramp, constructG3Variant, g3CapLimit } from './g3-hermite.js';
 import highOrderData from './data/high-order.json' with { type: 'json' };
 import { resolveSmoothLaw, curveKey } from './laws.js';
 import { createGeometryCache } from './cache.js';
@@ -15,6 +15,12 @@ export function findHighOrderFit(law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_C
   if (!Number.isFinite(alpha)) return null;
   return highOrderIndex.get(law+'@'+alpha) ?? (law==='poly-g3' ? constructG3Ramp(alpha) : null);
 }
+export function highOrderControls(fit,degree,pieces=2) {
+  if (!fit || ![4,5,6,7].includes(degree) || ![1,2,3].includes(pieces)) return null;
+  if (pieces===2 && degree>=6) return fit.controls[degree];
+  return fit.source==='hermite' ? constructG3Variant(fit.alpha,degree,pieces)
+    : fit.variants?.[pieces+'x'+degree]?.controls??null;
+}
 export const HIGH_ORDER_FITS = Object.freeze(highOrderData.profiles.map(p=>Object.freeze({
   law:p.law, alpha:p.alpha, label:resolveSmoothLaw(p.law).label
 })));
@@ -25,12 +31,12 @@ export const HIGH_ORDER_FITS = Object.freeze(highOrderData.profiles.map(p=>Objec
  * Return null rather than changing the requested angle or clipping a short cap.
  */
 export function resolveHighOrderCorner(w, h, options = {}) {
-  const { degree = DEFAULT_CORNER_PROFILE.degree, d = 12, capsule = false, inset = 0, law = DEFAULT_CORNER_PROFILE.law,
+  const { degree = DEFAULT_CORNER_PROFILE.degree, pieces = DEFAULT_CORNER_PROFILE.pieces, d = 12, capsule = false, inset = 0, law = DEFAULT_CORNER_PROFILE.law,
     alpha = DEFAULT_CORNER_PROFILE.alpha, fitMode = 'arc', optimize = true, quarter } = options;
-  if ((degree !== 6 && degree !== 7) || fitMode !== 'arc' || !optimize || quarter ||
+  if (fitMode !== 'arc' || !optimize || quarter ||
       (options.params && curveKey({law,params:options.params}) !== law)) return null;
   const fit = findHighOrderFit(law, alpha);
-  if (!fit || (!capsule && (alpha<4 || alpha>45))) return null;
+  if (!highOrderControls(fit,degree,pieces) || (!capsule && (alpha<4 || alpha>45))) return null;
   if (![w,h,inset].every(Number.isFinite) || w <= 0 || h <= 0 || inset < 0 ||
       (!capsule && !Number.isFinite(d))) return null;
   const [cx, cy] = fit.circleCenter;
@@ -39,7 +45,7 @@ export function resolveHighOrderCorner(w, h, options = {}) {
   const span = capsule ? (1 + cx)*R - inset : d;
   if (!Number.isFinite(R) || R - inset <= 1e-6 || !(span > 0) ||
       2*span > (capsule ? long : short) + 1e-7) return null;
-  return { w,h,degree,law,alpha:fit.alpha,source:fit.source??'preset',capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
+  return { w,h,degree,pieces,law,alpha:fit.alpha,source:fit.source??'preset',capsule,vertical:capsule && h>w,inset,span,R,radius:R-inset };
 }
 
 // The strict query above never changes a requested angle. This adapter solves
@@ -54,7 +60,7 @@ export function resolveHighOrderCapsule(w,h,options={}) {
   const long=Math.max(w,h);
   if (!best || 2*best.span+straight>long+1e-9) {
     const max=getCapsuleAngleLimit(w+2*inset,h+2*inset,{law,straight});
-    const actual=Math.min(alpha,max);
+    const actual=Math.min(alpha,max,law==='poly-g3'?g3CapLimit(options.degree,options.pieces):Infinity);
     best=actual ? resolveHighOrderCorner(w,h,{...limits,alpha:actual}) : null;
     // Other curvature laws have discrete optimized fits. Do not relabel
     // a polynomial, or a pair of unvalidated controls, as one of those laws.
@@ -76,10 +82,10 @@ export function fitHighOrderCap(w,h,options,inset=0) {
 // signed offset is measured from the button. Negative moves outwards.
 export function highOrderQuarter(w,h,q,t=0) {
   if (!q?.profile) return null;
-  const {law,degree,alpha,tailAlpha,R}=q.profile;
+  const {law,degree,pieces,alpha,tailAlpha,R}=q.profile;
   const inset=q.offset+t, span=q.D-t, rise=q.V-t, radius=R-inset;
   if (w<2*span-1e-6||h<2*rise-1e-6||Math.min(span,rise,radius)<=0) return null;
-  return {w,h,law,degree,alpha,tailAlpha,R,inset,span,rise,radius};
+  return {w,h,law,degree,pieces,alpha,tailAlpha,R,inset,span,rise,radius};
 }
 
 // Recursively split the actual polynomial. At a parallel offset, the endpoint
@@ -87,7 +93,7 @@ export function highOrderQuarter(w,h,q,t=0) {
 // offset below the curvature radius has a shorter projection on every chord.
 function highOrderRamp(shape, tolerance) {
   const {degree,R,inset} = shape;
-  const key = [shape.law,shape.alpha,degree,R,inset,tolerance].join('/');
+  const key = [shape.law,shape.alpha,degree,shape.pieces,R,inset,tolerance].join('/');
   const old = highOrderRamps.get(key);
   if (old) return old;
   const out = [[0,0]];
@@ -118,7 +124,7 @@ function highOrderRamp(shape, tolerance) {
     const t = inset ? inset/Math.hypot(u-a,v-b) : 0;
     out.push([R*u - t*(v-b), R*v + t*(u-a) - inset]);
   }
-  for (const p of findHighOrderFit(shape.law,shape.alpha).controls[degree]) visit(p,0);
+  for (const p of highOrderControls(findHighOrderFit(shape.law,shape.alpha),degree,shape.pieces)) visit(p,0);
   return highOrderRamps.set(key,out);
 }
 

@@ -43,6 +43,8 @@ try {
     'tokens',
     'standalone',
     'examples/specimen-data',
+    'examples/specimen-corner.js',
+    'examples/specimen-inspection.js',
     'examples/specimen-surface.js',
     'templates/base.css',
     'templates/motion.js',
@@ -90,6 +92,10 @@ try {
       const previous=old.find(p=>p.alpha===fit.alpha);
       assert.notEqual(fit.hash,previous.hash);
       for(const degree of [6,7])assert.notDeepEqual(fit.controls[degree],previous.controls[degree]);
+      for(const name of ['3x4','2x5','3x5']){
+        assert.ok(fit.variants[name]);
+        assert.notDeepEqual(fit.variants[name].controls,previous.variants[name].controls);
+      }
     }
   }
   assert.match(cli(['--check'], false), /curve definition changed/);

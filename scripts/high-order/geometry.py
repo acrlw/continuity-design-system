@@ -71,6 +71,68 @@ class Target:
         return End(p, float(angle), float(k), float(d))
 
 
+def quartic(target,joint=None):
+    # One side from a straight line. The first four points lie on the x axis.
+    # P3 follows from tangency, P2 from k=1 at B, P1 from k'=0 at B.
+    A,B=target.A,joint if joint is not None else target.B
+    v=4*B.p[1]/sin(B.angle)
+    p3=B.p-B.T*v/4
+    p2=np.array([p3[0]-v*v*B.k/(12*sin(B.angle)),0.])
+    acc=12*((B.p-2*p3+p2)@B.T)
+    # 24 N·(B-3P3+3P2-P1) = 3 k v a + v^3 k_s
+    x1=((B.p-3*p3+3*p2)@B.N-(3*B.k*v*acc+v**3*B.dk)/24)/B.N[0]
+    return np.array([A.p,[x1,0],p2,p3,B.p])
+
+def quintic(A,B,v,w):
+    p=A.p+v*A.T/5
+    q=B.p-w*B.T/5
+    a=2*p-A.p+A.N*(v*v*A.k/20)
+    b=2*q-B.p+B.N*(w*w*B.k/20)
+    # Exact linear system for the two tangential accelerations.
+    left=v**3*A.dk/3-20*((b-3*a+3*p-A.p)@A.N)
+    right=w**3*B.dk/3-20*((B.p-3*q+3*b-a)@B.N)
+    g=sin(B.angle-A.angle)
+    x,y=-v*A.k,-w*B.k
+    den=x*y-g*g
+    if abs(den)<1e-14*max(g*g, abs(x*y)): raise ValueError("Singular endpoint system")
+    acc0=(y*left-g*right)/den
+    acc1=(x*right-g*left)/den
+    return np.array([A.p,p,a+acc0*A.T/20,b+acc1*B.T/20,q,B.p])
+
+def quartic_chain(target,x):
+    """Assemble from the circle backwards, with five variables per inner join.
+
+    At each join, choose position in a normal chart, tangent direction, and the
+    speed and tangential acceleration at the far end of the piece. This gives the
+    start curvature and its derivative, to be shared with the preceding piece.
+    """
+    B=target.B
+    previous=target.L
+    result=[]
+    for z in reversed(x.reshape(-1,5)):
+        s=target.L*z[0]
+        J=target.jet(s)
+        M=J.p+target.L*.001*z[1]*J.N
+        gamma=J.angle+target.alpha*.01*z[2]
+        T=np.array([cos(gamma),sin(gamma)])
+        v=(previous-s)*z[3]
+        acc=(previous-s)*z[4]
+        p3=B.p-v*B.T/4
+        p2=2*p3-B.p+(acc*B.T+v*v*B.k*B.N)/12
+        lhs=(B.p-3*p3+3*p2-M)@B.N
+        h=(lhs-(3*B.k*v*acc+B.dk*v**3)/24)/(T@B.N)
+        p1=M+h*T
+        result.insert(0,np.array([M,p1,p2,p3,B.p]))
+        # Signed h permits trial steps. Reject negative speeds by the constraints.
+        k=12*cross(T,p2-M)/(4*h)**2
+        a=12*((p2-M)@T-2*h)
+        j=24*(p3-3*p2+3*p1-M)
+        dk=(cross(T,j)-3*k*4*h*a)/(4*h)**3
+        B=End(M,gamma,k,dk)
+        previous=s
+    return [quartic(target,B)]+result
+
+
 def septic(A,B,params,L):
     def end(J,sign,d):
         # v = ds/dt, a = d²s/dt², b = d³s/dt³ in the forward direction.

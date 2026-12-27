@@ -23,6 +23,10 @@ async function check(page) {
   assert.deepEqual(modes.map(m => m.value).sort(), ids, '菜单有重复或遗漏的曲线');
   assert.equal(await page.locator('#open-corners').textContent(), '全局圆角 · ' + ids.length + ' 种');
   const click = selector => page.locator(selector).click();
+  const globalModel=async name=>{
+    await click('#set-degree button');
+    await page.locator('#ds-select-scroll [role="option"]').filter({hasText:name}).click();
+  };
   async function choose(menu, law) {
     await click('#' + menu + '-host button');
     const rows = page.locator('#ds-select-scroll [role="option"]');
@@ -40,7 +44,7 @@ async function check(page) {
   const display = () => page.evaluate(() => {
     const {law,degree,alpha,capsuleAlpha}=pageCornerCfg;
     return [law,degree,alpha,capsuleAlpha,document.documentElement.dataset.corner,
-      document.querySelector('#set-degree [aria-pressed="true"]').dataset.degree,
+      SELECT_INSTANCES.get('set-model').getValue().split('x').at(-1),
       SELECT_INSTANCES.get('set-high-law').getValue()];
   });
   const baseline=['poly-g3',7,27,27,'poly-g3','7','poly-g3@27'];
@@ -100,7 +104,17 @@ async function check(page) {
   checkAngle(four.alpha,resolveHighOrderCapsule(80,64,{straight:4}).alpha);
   checkAngle(four.run,4);
   assert.match(await page.locator('#sc-cap-solution').textContent(),/保留 4 px · 上限 10\.99995°/);
-  await click('[data-sdegree="6"]');
+  await click('#sc-models-toggle');
+  assert.equal(await page.locator('#sc-fit-matrix button:enabled').count(),12);
+  for(const [n,d] of [[3,4],[2,5],[3,5],[1,6],[3,7]]){
+    await click('[data-model="'+n+'x'+d+'"]');
+    const shape=await model();
+    checkAngle(shape.alpha,four.alpha);
+    assert.deepEqual(shape.controls,Array(2).fill([...Array(n).fill(d+1),0,...Array(n).fill(d+1)]).flat());
+    assert.equal(shape.svg,four.svg);
+  }
+  await click('[data-model="2x6"]');
+  await click('#sc-models-toggle');
   const sixth=await model();
   assert.deepEqual(sixth.controls,[7,7,0,7,7,7,7,0,7,7]);
   assert.equal(sixth.svg,four.svg);
@@ -119,7 +133,9 @@ async function check(page) {
     assert.equal(svg.controls.length,4*segs+2);
     assert.equal(svg.svg.match(/d="([^"]+)"/)[1],buildSmoothCapsulePath(80,64,{segs,alpha:start.alpha}));
   }
-  await click('[data-sdegree="7"]');
+  await click('#sc-models-toggle');
+  await click('[data-model="2x7"]');
+  await click('#sc-models-toggle');
   await click('#btn-apply-sc-global');
   assert.deepEqual(await display(),baseline,'automatic clamping must stay local to the capsule');
   await click('[data-sview="corner"]');
@@ -154,7 +170,7 @@ async function check(page) {
   assert.deepEqual(await display(),baseline);
   assert.equal(await page.evaluate(()=>exportState().shape.segs),8);
   await settings();
-  await click('#set-degree [data-degree="6"]');
+  await globalModel('两段六次');
   await click('#btn-set-reset-corners');
   assert.deepEqual(await display(),baseline);
   assert.deepEqual(await page.evaluate(()=>[scState.segs,pageCornerCfg.segs]),[4,4]);
@@ -162,7 +178,7 @@ async function check(page) {
   await choose('sc-law', 'exp-default');
   assert.deepEqual(await current(), ['exp-default', 'poly-g3']);
   await settings();
-  await click('#set-degree [data-degree="3"]');
+  await globalModel('自定义');
   await choose('set-corner', 'exp-soft');
   assert.deepEqual(await current(), ['exp-soft', 'exp-soft']);
 
@@ -196,7 +212,7 @@ async function check(page) {
   for (const law of custom) {
     const curve = SMOOTH_LAWS[law];
     assert.equal(modes.find(m => m.value === law).label, curve.label);
-    if (await page.locator('#set-tuning').isHidden()) await click('#set-degree [data-degree="3"]');
+    if (await page.locator('#set-tuning').isHidden()) await globalModel('自定义');
     await choose('set-corner', law);
     assert.equal(await page.locator('#set-calpha-row').isVisible(), curve.kind === 'ramp');
     const values = await drag('set', curve);
@@ -251,11 +267,30 @@ async function check(page) {
     }
     const state=await page.evaluate(()=>[
       pageCornerCfg.law,pageCornerCfg.degree,
-      document.querySelector('#proof-method [aria-pressed="true"]').dataset.proof,
+      SELECT_INSTANCES.get('proof-model').getValue().split('x').at(-1),
       document.querySelector('#proof-check').open
     ]);
     assert.deepEqual(state,[expected,degree,String(degree),valid]);
   }
+  // A deep link should select the same *piece count* in the studio, DOM,
+  // batch renderer, exported settings and the wrapped toolbar's two masks.
+  await page.goto(preview+'?profile=poly-g3@27&degree=4&pieces=3#proof-inspection');
+  await page.waitForSelector('html[data-page-ready]');
+  await click('#proof-zoom button[data-ratio="1.25"]');
+  await page.waitForFunction(()=>document.querySelector('#proof-inspection').dataset.sample==='3x4@1.25');
+  const areas=await page.locator('#proof-measures strong').allTextContents();
+  assert.equal(areas.length,3);
+  for(const area of areas)assert.ok(Math.abs(parseFloat(area)-100)<.5,area);
+  assert.equal(await page.locator('#proof-boundary path[d^="M"]').count(),3);
+  assert.deepEqual(await page.evaluate(()=>{
+    const tag=document.querySelector('#demo-adaptive-bar');
+    return [scCurrentOutline().degree,scCurrentOutline().screen.shape.pieces,
+      SELECT_INSTANCES.get('proof-model').getValue(),SELECT_INSTANCES.get('set-model').getValue(),
+      tag.dataset.scDegree,tag.dataset.scPieces,exportSettings(exportState()).shape.displayPiecesPerRamp.$value];
+  }),[4,3,'3x4','3x4','4','3',3]);
+  await click('#proof-check summary');
+  await page.waitForFunction(()=>document.querySelector('#proof-matched').textContent.includes('/'));
+  assert.match(await page.locator('#proof-matched').textContent(),/^(\d+) \/ \1 个控件/);
   assert.deepEqual(errors, []);
   console.log('圆角菜单通过，注册 ' + ids.length + ' 条曲线，校验 ' + custom.length + ' 条自定义曲线。');
 }

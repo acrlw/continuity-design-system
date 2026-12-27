@@ -24,8 +24,10 @@ export interface CornerLayerOptions {
   /** Use poly-g3 or a law and angle in HIGH_ORDER_FITS. */
   law?: SmoothLaw;
   alpha?: number;
-  /** Defaults to 7. Degree 3 uses area tiles. 6 and 7 use a shared WebGL 2 draw with area fallback. */
-  degree?: 3 | 6 | 7;
+  /** Defaults to 7. Degree 3 uses area tiles. 4–7 use a shared WebGL 2 draw with area fallback. */
+  degree?: 3 | 4 | 5 | 6 | 7;
+  /** Polynomial pieces per high-order transition. Defaults to two. SVG uses segs. */
+  pieces?: 1 | 2 | 3;
   /** Segments per transition for degree 3 only. */
   segs?: 4 | 8 | 16;
   /** Reject insufficient capsule length instead of adjusting the angle. */
@@ -41,7 +43,8 @@ export interface CornerLayer {
   info(): Readonly<{
     backend: 'webgl2' | 'area' | null;
     reason: string | null;
-    degree: 3 | 6 | 7;
+    degree: 3 | 4 | 5 | 6 | 7;
+    pieces: 1 | 2 | 3 | 4 | 8 | 16;
     law: SmoothLaw;
     alpha: number;
     count: number;
@@ -60,10 +63,10 @@ export function createCornerLayer(host: HTMLElement, options?: CornerLayerOption
 
 /** One transition only. Lengths are in radii, k is curvature times R.
  * Each side of a shared knot is sampled. Angles are in radians. */
-export function measureCornerFit(options?: Pick<CornerLayerOptions,'law'|'alpha'|'degree'|'segs'> & {
+export function measureCornerFit(options?: Pick<CornerLayerOptions,'law'|'alpha'|'degree'|'pieces'|'segs'> & {
   steps?: number;
 }): {
-  law: SmoothLaw; alpha: number; degree: 3 | 6 | 7; segments: number;
+  law: SmoothLaw; alpha: number; degree: 3 | 4 | 5 | 6 | 7; segments: number;
   length: number; actualLength: number; peak: number; at: number; rms: number;
   points: Array<{s:number; x:number; y:number; k:number; reference:number; delta:number; piece:number; angle:number}>;
 };

@@ -6,7 +6,7 @@ import { eachHighOrderPoint } from '../geometry/high-order.js';
 // Bake the *result* of the outer, stroke and inset masks in one pass. A
 // transparent pixel on either side leaves room for translation filtering.
 // No DOM mounts, PNG round trips, GPU readbacks or independent mask layers.
-function bakeCornerTile(doc, fit, degree, segs, data, i) {
+function bakeCornerTile(doc, fit, degree, segs, data, i, pieces) {
   const w=data[i+2], h=data[i+3], R=data[i+4], line=data[i+5], gap=data[i+6];
   const capsule=data[i+7]>=3, vertical=data[i+7]>=6;
   const [cx,cy]=fit.circleCenter, span=R*(cx+(capsule?1:cy));
@@ -20,7 +20,7 @@ function bakeCornerTile(doc, fit, degree, segs, data, i) {
     const path=capsule?buildSmoothCapsulePath(w,h,options):buildSmoothRectPath(w,h,options);
     if (!eachSmoothPoint(path,.00125,add)) throw new Error('Unexpected surface path');
   } else {
-    eachHighOrderPoint({w,h,law:fit.law,alpha:fit.alpha,capsule,vertical,degree,span,R,radius:R,inset:0},.00125,add);
+    eachHighOrderPoint({w,h,law:fit.law,alpha:fit.alpha,capsule,vertical,degree,pieces,span,R,radius:R,inset:0},.00125,add);
   }
   const [x,y]=points[0], last=points.at(-1);
   if (Math.hypot(x-last[0],y-last[1])<1e-6) points.pop();
@@ -44,7 +44,7 @@ function bakeCornerTile(doc, fit, degree, segs, data, i) {
   return canvas;
 }
 
-export function createCornerArea(canvas, degree, segs, limit) {
+export function createCornerArea(canvas, degree, segs, limit, pieces=2) {
   const ctx=canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
   const entries=new Map();
@@ -61,7 +61,7 @@ export function createCornerArea(canvas, degree, segs, limit) {
       return tile;
     }
     misses++;
-    tile=bakeCornerTile(canvas.ownerDocument,fit,degree,segs,data,i);
+    tile=bakeCornerTile(canvas.ownerDocument,fit,degree,segs,data,i,pieces);
     const size=tile.width*tile.height*4;
     if (size<=limit) {
       while (entries.size && (bytes+size>limit || entries.size>=256)) {

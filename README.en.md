@@ -74,7 +74,7 @@ Include [the base styles](templates/base.css) and [the browser build](src/contin
 
 [Section 04](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
 
-Preview the same curvature law across the specimen with [two degree-six pieces](specimen.html?profile=poly-g3@27&degree=6#surface-proof) or [two degree-seven pieces](specimen.html?profile=poly-g3@27&degree=7#surface-proof). The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
+[Compare fits](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) with one to three pieces of degree four through seven per transition. [Inspect the toolbar corner](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection) to measure stroke coverage on the straight, transition and circular portions. The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
 
 ### Generate SVG paths
 

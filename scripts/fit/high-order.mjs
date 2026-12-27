@@ -7,11 +7,11 @@ import { readHighOrderTarget, validateHighOrderFits } from '../lib/high-order.mj
 
 const {values:args}=parseArgs({options:{
   law:{type:'string',default:'poly-g3'}, angle:{type:'string'},
-  weights:{type:'string'}, starts:{type:'string'}, write:{type:'boolean'},
+  weights:{type:'string'}, starts:{type:'string'}, write:{type:'boolean'}, 'variants-only':{type:'boolean'},
   help:{type:'boolean'}, python:{type:'string',default:process.env.PYTHON||'python3'}
 }});
 if (args.help) {
-  console.log('npm run fit:high -- --law poly-g3[,poly-g4] [--angle 27,12] [--weights 0.08,9] [--starts 0.45,0.5] [--python python3] [--write]');
+  console.log('npm run fit:high -- --law poly-g3[,poly-g4] [--angle 27,12] [--weights 0.08,9] [--starts 0.45,0.5] [--variants-only] [--python python3] [--write]');
   process.exit(0);
 }
 const specifiedWeights=args.weights?.split(',').map(Number), specifiedSplits=args.starts?.split(',').map(Number);
@@ -32,14 +32,22 @@ for (const {law,alpha,hash,samples} of tasks) {
   // Recompute the same experiment unless its weights or initial splits were overridden.
   const previous=data.profiles.find(p=>p.law===law && p.alpha===alpha);
   const weights=specifiedWeights??previous?.weights??[.08,9],splits=specifiedSplits??previous?.splits;
+  const variantsOnly=args['variants-only'];
+  if (variantsOnly && (previous?.hash!==hash || specifiedSplits || specifiedWeights))
+    throw new Error('--variants-only needs an unchanged installed target and weights');
   const processFit=spawnSync(args.python,[worker],{
     env:{...process.env,PYTHONDONTWRITEBYTECODE:'1',OMP_NUM_THREADS:'1',OPENBLAS_NUM_THREADS:'1',
       VECLIB_MAXIMUM_THREADS:'1',MKL_NUM_THREADS:'1'},
-    input:JSON.stringify({samples,alpha,weights,splits}),encoding:'utf8',stdio:['pipe','pipe','inherit']
+    input:JSON.stringify({samples,alpha,weights,splits,variantsOnly}),encoding:'utf8',stdio:['pipe','pipe','inherit']
   });
   if (processFit.error) throw processFit.error;
   if (processFit.status!==0) throw new Error('Fit failed for '+law+'. No data were written.');
-  const fit={law,alpha,hash,weights,splits,...JSON.parse(processFit.stdout)};
+  const fit={...(variantsOnly?previous:{law,alpha,hash,weights,splits}),...JSON.parse(processFit.stdout)};
+  for (const [key,value] of Object.entries(fit.variants)) {
+    console.log(law,alpha+'°',key,'max |RΔκ|',value.metrics.maxK.toPrecision(6));
+  }
+  const missing=Object.keys(previous?.variants??{}).filter(k=>!fit.variants[k]);
+  if (missing.length) throw new Error('Lost previously validated fits '+missing.join(', ')+'. No data were written.');
   const i=data.profiles.findIndex(p=>p.law===law && p.alpha===alpha);
   if (i>=0) data.profiles[i]=fit;else data.profiles.push(fit);
   for (const degree of [6,7]) {

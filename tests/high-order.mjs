@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DEFAULT_CORNER_PROFILE, HIGH_ORDER_FITS, resolveHighOrderCorner, resolveHighOrderCapsule, getCapsuleAngleLimit, resolveSmoothCapsule } from '../src/smooth-corner.js';
 import { measureCornerFit } from 'continuity-design-system/batch';
-import { findHighOrderFit, eachHighOrderPoint, fitHighOrderCap, highOrderQuarter } from '../src/geometry/high-order.js';
+import { findHighOrderFit, highOrderControls, eachHighOrderPoint, fitHighOrderCap, highOrderQuarter } from '../src/geometry/high-order.js';
 import { toolbarPair, toolbarPath } from '../src/geometry/toolbar.js';
 import { highOrderSurface, smoothCoverageGrid } from '../src/surfaces/coverage.js';
 import { resolveSmoothLaw } from '../src/geometry/laws.js';
@@ -20,7 +20,9 @@ assert.throws(()=>readHighOrderTarget('poly-g2',27),/endpoint slope/);
 assert.throws(()=>readHighOrderTarget('bump',27),/ramp/);
 assert.throws(()=>readHighOrderTarget('poly-g3',45),/angle/);
 assert.throws(()=>readHighOrderTarget('poly-g3',26.000000001),/decimal/);
-assert.throws(()=>measureCornerFit({degree:5}),/Unknown/);
+assert.throws(()=>measureCornerFit({degree:8}),/Unknown/);
+assert.throws(()=>measureCornerFit({degree:4,pieces:4}),/Unknown/);
+assert.throws(()=>measureCornerFit({degree:4,pieces:1,law:'exp-steep'}),/Unknown/);
 assert.throws(()=>measureCornerFit({steps:0}),/interval/);
 const baseline=resolveHighOrderCorner(120,40);
 assert.deepEqual([baseline.law,baseline.alpha,baseline.degree],['poly-g3',27,7]);
@@ -103,19 +105,60 @@ for (const degree of [6,7]) {
   }
 }
 
+// A limited model on a long capsule should reach its angle ceiling, not
+// silently fall back to the next entry in the 12° / 27° preset table.
+assert.equal(resolveHighOrderCapsule(320,64,{degree:4,pieces:3,alpha:70}).alpha,45);
+assert.equal(resolveHighOrderCapsule(320,64,{degree:7,pieces:2,alpha:70}).alpha,70);
+
+// Exercise all direct constructions, including a compact cap and the lower
+// numerical limit. Recheck both ends of every piece from its control net.
+for (const alpha of [.5,4,compact.alpha,20.1,39.4,45]) {
+  const fit=findHighOrderFit('poly-g3',alpha);
+  for(const degree of [4,5,6,7])for(const pieces of [1,2,3]) {
+    const curves=highOrderControls(fit,degree,pieces);
+    assert.equal(curves?.length,pieces);
+    const target=sampleRamp(resolveSmoothLaw('poly-g3'),alpha,4096,88);
+    let prev=[0,0,1,0,0,0];
+    for(const c of curves){
+      join(prev,endpoint(c,0));
+      prev=endpoint(c,-1);
+    }
+    join(prev,[target.X1,target.Y1,Math.cos(target.aRad),Math.sin(target.aRad),1,0]);
+    const audit=measureCornerFit({degree,pieces,alpha,steps:128});
+    assert.equal(audit.segments,pieces);
+    assert.ok(audit.points.every(({k},i,a)=>!i || k>=a[i-1].k-1e-9));
+    if(alpha===compact.alpha){
+      const shape=resolveHighOrderCapsule(80,64,{degree,pieces});
+      assert.deepEqual([shape.source,shape.degree,shape.pieces],['hermite',degree,pieces]);
+      close(shape.alpha,alpha);
+      points(shape);
+    }
+  }
+}
+let validated=0;
 for (const {law,alpha} of HIGH_ORDER_FITS){
   const target=sampleRamp(resolveSmoothLaw(law),alpha,4096);
   const fit=findHighOrderFit(law,alpha);
   const angle=alpha*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
   const [cx,cy]=fit.circleCenter;
   close(cx+s,target.X1,1e-8); close(cy-c,target.Y1,1e-8);
-  for(const degree of [6,7]) {
-    const [first,last]=fit.controls[degree];
-    join(endpoint(first,0),[0,0,1,0,0,0]);
-    join(endpoint(first,-1),endpoint(last,0));
-    join(endpoint(last,-1),[cx+s,cy-c,c,s,1,0]);
-    const options={degree,law,alpha,d:18}, metrics=measureCornerFit({...options,steps:1024});
-    const saved=fit.metrics[degree];
+  for(const degree of [4,5,6,7])for(const pieces of [1,2,3]) {
+    const curves=highOrderControls(fit,degree,pieces);
+    if(!curves && resolveSmoothLaw(law).custom)continue;
+    if(law==='exp-steep' && degree===4 && pieces===1) {
+      assert.equal(curves,null);
+      continue;
+    }
+    assert.equal(curves.length,pieces);
+    validated++;
+    let previous=[0,0,1,0,0,0];
+    for(const curve of curves){
+      join(previous,endpoint(curve,0));
+      previous=endpoint(curve,-1);
+    }
+    join(previous,[cx+s,cy-c,c,s,1,0]);
+    const options={degree,pieces,law,alpha,d:18}, metrics=measureCornerFit({...options,steps:1024});
+    const saved=pieces===2&&degree>=6?fit.metrics[degree]:fit.variants[pieces+'x'+degree].metrics;
     close(metrics.length,target.ell1,1e-10);
     close(metrics.peak,saved.maxK,Math.max(2e-11,saved.maxK*.001));
     close(metrics.rms,saved.rms,Math.max(2e-11,saved.rms*.001));
@@ -129,7 +172,7 @@ for (const {law,alpha} of HIGH_ORDER_FITS){
       const p=points(shape),q=points(inner);
       // Check the actual internal knot and the endpoint against their unit
       // normals. No sample indices or arm lengths are assumed.
-      for(const ctrl of [first,last]){
+      for(const ctrl of curves){
         const [x,y,tx,ty]=endpoint(ctrl,-1);
         const u=Math.max(w,h)-shape.span+shape.R*x,v=shape.R*y;
         const near=(samples,a,b)=>samples.some(([X,Y])=>Math.hypot(X-a,Y-b)<1e-7);
@@ -164,11 +207,12 @@ for(const alpha of [4,14.81792,78,84,88]){
 // The short ramp on the vertical side of a multi-line toolbar must have the
 // same centre as the horizontal one. Probe support lines in all directions,
 // including the join to the vertical extension of the outside frame.
-for (const law of ['poly-g3','exp-default']) for (const degree of [6,7]) {
-  const opts=law==='poly-g3'&&degree===7?DEFAULT_CORNER_PROFILE:{law,alpha:27,degree};
+for (const law of ['poly-g3','exp-default']) for (const degree of [4,5,6,7]) for (const pieces of [1,2,3]) {
+  const opts=law==='poly-g3'&&degree===7&&pieces===2?DEFAULT_CORNER_PROFILE:{law,alpha:27,degree,pieces};
   const item={w:93.25,h:32}, gap=4, w=386.5,h=78;
   const {inner,outer}=toolbarPair([item],gap,opts);
   assert.equal(inner.profile.degree,degree);
+  assert.equal(inner.profile.pieces,pieces);
   assert.equal(inner.profile.tailAlpha,12);
   assert.equal(inner.profile,outer.profile);
   const {R}=inner.profile, [x,y]=findHighOrderFit(law,27).circleCenter;
@@ -189,4 +233,4 @@ for (const law of ['poly-g3','exp-default']) for (const degree of [6,7]) {
     }
   }
 }
-console.log('Checked '+HIGH_ORDER_FITS.length+' high-order targets, derivatives, fit metrics and normal offsets. Max join residual',worst);
+console.log('Checked '+validated+' fitted models across '+HIGH_ORDER_FITS.length+' targets, derivatives, fit metrics and normal offsets. Max join residual',worst);

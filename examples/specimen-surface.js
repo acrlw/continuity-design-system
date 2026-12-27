@@ -2,23 +2,27 @@
 (function mountSurfaceComparison() {
   const demo=$('#surface-proof'), dom=$('#proof-dom'), batch=$('#proof-batch');
   const phase=$('#proof-phase'), apply=$('#proof-apply'), translate=$('#proof-translate');
-  const choices=$$('#proof-method [data-proof]');
   // A preview link never writes preferences. Apply both fields together and
   // accept only profiles that actually shipped with this build.
-  const query=new URLSearchParams(location.search);
-  const preset=['6','7'].includes(query.get('degree')) &&
-    HIGH_ORDER_FITS.find(p=>p.law+'@'+p.alpha===query.get('profile'));
-  let method=preset?Number(query.get('degree')):CORNER_DEFAULTS.degree;
+  const preset=scPreviewProfile;
+  let pieces=preset?.pieces??CORNER_DEFAULTS.pieces;
+  let method=preset?.degree??CORNER_DEFAULTS.degree;
   let layer=null, samples=[], geometry='', visible=false, scheduled=0;
   let previousShift=null;
   let law=preset?.law??CORNER_DEFAULTS.law, alpha=preset?.alpha??CORNER_DEFAULTS.alpha;
-  const cfg=()=>({degree:method,law,alpha,capsuleAlpha:alpha,fitMode:'arc',optimize:true,
+  const cfg=()=>({degree:method,pieces,law,alpha,capsuleAlpha:alpha,fitMode:'arc',optimize:true,
     smoothCapsule:true,pixelCoverage:true,nest:'offset'});
+  const inspectStroke=mountStrokeInspection(cfg);
   createCustomSelect('#proof-target-host',{
     id:'proof-target',options:highOrderOptions,value:law+'@'+alpha,size:'sm',full:true,
     onChange:key=>{
       const [id,angle]=key.split('@');
       law=id;alpha=Number(angle);
+      if(!highOrderControls(findHighOrderFit(law,alpha),method,pieces)){
+        method=7;pieces=2;
+        showToast('该组合不可用，已切换为两段七次');
+      }
+      markMethod(cfg());
       release();schedule();
     }
   });
@@ -43,7 +47,14 @@
   function configure(width,height,ratio) {
     const opts=cfg();
     const step=x=>Math.round(x*ratio)/ratio;
-    const [cw,ch]=SC_EXAMPLE_SIZES.compact;
+    let [cw,ch]=SC_EXAMPLE_SIZES.compact;
+    let short=resolveHighOrderCapsule(cw,ch,opts);
+    // A custom law with just one fitted angle may need a wider example.
+    if(!short) {
+      const [cx,cy]=findHighOrderFit(law,alpha).circleCenter;
+      cw=Math.ceil(ch*(1+cx)/cy);
+      short=resolveHighOrderCapsule(cw,ch,opts);
+    }
     const gap=step(14), h=step(40), n=width>=320?2:1;
     const w=step(Math.min(132,(width-cw-24)/n-gap)),d=step(18);
     const left=step((width-n*(w+gap)-cw)/2);
@@ -53,7 +64,6 @@
       return {x:step(left+i*(w+gap)),y:step((height-H)/2),w:short?cw:w,h:H,
         d,capsule:i>0,strokeWidth:1,gap:4,stroke,fill:[...stroke,.12]};
     });
-    const short=resolveHighOrderCapsule(cw,ch,opts);
     $('#proof-compact').textContent='短胶囊 '+cw+' × '+ch+' px · '+scAngle(short.alpha);
     let area=true;
     dom.replaceChildren();
@@ -64,6 +74,7 @@
       box.style.cssText='left:'+item.x+'px;top:'+item.y+'px;width:'+w+'px;height:'+h+'px';
       box.dataset.scAlpha=String(item===items.at(-1)?short.alpha:alpha);
       box.dataset.scDegree=String(method);
+      box.dataset.scPieces=String(pieces);
       child.style.inset='5px';
       box.append(child);dom.append(box);
       area=mask(box,item,opts,0,1)&&area;
@@ -82,9 +93,10 @@
   function show() {
     scheduled=0;
     if (!visible) return;
+    inspectStroke();
     const width=Math.min(dom.clientWidth,batch.clientWidth), height=batch.clientHeight, dpr=window.devicePixelRatio||1;
     if (width<160 || !height) return;
-    const key=[width,height,dpr,method,law,alpha,getComputedStyle(dom).color].join('/');
+    const key=[width,height,dpr,method,pieces,law,alpha,getComputedStyle(dom).color].join('/');
     if (geometry!==key) {
       configure(width,height,dpr);
       geometry=key;
@@ -110,17 +122,8 @@
   function release() {
     layer?.destroy();layer=null;geometry='';
   }
-  function markMethod(){
-    for (const choice of choices) {
-      const selected=+choice.dataset.proof===method;
-      choice.classList.toggle('active',selected);
-      choice.setAttribute('aria-pressed',String(selected));
-    }
-  }
-  for (const button of choices) button.addEventListener('click',()=>{
-    if (method===+button.dataset.proof) return;
-    method=+button.dataset.proof;
-    markMethod();
+  const markMethod=scModelSelector('#proof-method','proof-model',cfg(),null,(degree,count)=>{
+    method=degree;pieces=count;
     release();schedule();
   });
   phase.addEventListener('input',()=>{
@@ -144,7 +147,7 @@
   function requestedProfile() {
     const {law,degree}=pageCornerCfg;
     const title=highOrderLabels[law]??cornerMenuLabels[law]??SMOOTH_LAWS[law].label;
-    const method=degree===7?'两段七次':degree===6?'两段六次':surfaceTopology(pageCornerCfg);
+    const method=degree>3?scDegreeLabel(degree,pageCornerCfg.pieces):surfaceTopology(pageCornerCfg);
     const angle=degree===3?'':pageCornerCfg.alpha===pageCornerCfg.capsuleAlpha?
       ' · '+scAngle(pageCornerCfg.alpha):' · 矩形 '+scAngle(pageCornerCfg.alpha)+' · 胶囊上限 '+scAngle(pageCornerCfg.capsuleAlpha);
     $('#proof-active').textContent=title+angle+' · '+method;
@@ -174,7 +177,7 @@
       total++;
       if(area)mask++;
       else if(path)vector++;
-      const matchesFit=degree>3 || shape?.segs===pageCornerCfg.segs &&
+      const matchesFit=degree>3 ? shape?.pieces===pageCornerCfg.pieces : shape?.segs===pageCornerCfg.segs &&
         shape?.fitMode===pageCornerCfg.fitMode && shape?.optimize===pageCornerCfg.optimize;
       if(shape&&matchesFit&&shape.law===selected&&shape.degree===degree&&(area||path)){
         same++;
@@ -208,15 +211,15 @@
     {kind:'JSON',name:'corner-profile.json',mime:'application/json'});
   demo.addEventListener('cornerprofilechange',event=>{
     if(event.detail?.reset){
-      ({law,alpha,degree:method}=CORNER_DEFAULTS);
+      ({law,alpha,pieces,degree:method}=CORNER_DEFAULTS);
       SELECT_INSTANCES.get('proof-target').setValue(law+'@'+alpha);
-      markMethod();
+      markMethod(cfg());
       release();schedule();
     }
     updateStatus();requestedProfile();queueInspection();
   });
   window.addEventListener('resize',queueInspection);
-  markMethod();
+  markMethod(cfg());
   if(preset){
     setPageCorner(cfg(),{fromLab:true});
     if(location.hash==='#surface-proof')check.open=true;

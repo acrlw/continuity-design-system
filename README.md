@@ -74,7 +74,7 @@ python3 -B "$READER/site.py" build content public
 
 在[第 04 节](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
 
-用同一条曲率函数预览整页的[两段六次](specimen.html?profile=poly-g3@27&degree=6#surface-proof)和[两段七次](specimen.html?profile=poly-g3@27&degree=7#surface-proof)。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
+在[拟合对比](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner)选择每侧一至三段、每段四至七次。放大[多行工具栏的左下角](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection)，核对直边、缓和段与圆弧的描边覆盖面积。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
 
 ### 生成 SVG 路径
 
@@ -91,7 +91,7 @@ const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 
 ## 曲线与拟合
 
-界面绘制和 SVG 导出共享曲率随弧长变化的目标函数，分别拟合。界面用每侧两段七次曲线，接点同时匹配位置、切向、曲率及曲率对弧长的导数（G³）。SVG 保留中间圆弧，每侧默认用 4 段三次曲线（G²），也可在第 04、18 节选择 8C 或 16C。
+界面绘制和 SVG 导出共享曲率随弧长变化的目标函数，分别拟合。界面默认用每侧两段七次曲线，接点同时匹配位置、切向、曲率及曲率对弧长的导数（G³）。SVG 保留中间圆弧，每侧默认用 4 段三次曲线（G²），也可在第 04、18 节选择 8C 或 16C。
 
 **为什么还要检查段内的曲率？** 在 [20° 接入角的对照试验](docs/join-analysis.md)中，两种拟合都满足 G²，但等弧长分段的曲率在 6.826 px 处达到局部峰值，到 6.948 px 的接点时回落了 **2.18%**。优化拟合将接点移至 5.975 px，重新求解控制柄，四段缓入曲线的曲率全程单调不减。
 

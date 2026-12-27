@@ -1,36 +1,67 @@
-"""Two polynomial segments per transition. Keep endpoints and the arc fixed."""
+"""One to three polynomial segments per transition. Keep endpoints and the arc fixed."""
 from functools import lru_cache
 from math import comb, cos, sin
 import numpy as np
 from scipy.optimize import least_squares, minimize
 from scipy.integrate import cumulative_simpson
 from geometry import (End, derivatives, differential, quadrature, speed,
-                      septic, sextic)
+                      septic, sextic, quintic, quartic_chain)
 
 
-def build(tar, degree, x):
-    # Share position (two coordinates), tangent, curvature and its rate.
-    # The four scales only condition the nonlinear solve, not the objective.
-    s = tar.L * x[0]
-    base = tar.jet(s)
-    mid = End(base.p + .008 * tar.L * x[1] * base.N,
-              base.angle + .025 * tar.alpha * x[2],
-              base.k + .05 * x[3], base.dk + .2 * x[4]/tar.L)
-    f, count = (sextic, 4) if degree == 6 else (septic, 6)
-    return [f(tar.A, mid, x[5:5+count], s), f(mid, tar.B, x[5+count:], tar.L-s)]
+def build(tar, degree, x, pieces=2):
+    # The quartic has no free handle at a fixed pair of end conditions.
+    # Construct backwards so the following segment supplies the missing jet.
+    if degree == 4:
+        return quartic_chain(tar, x)
+    offset = 5 * (pieces - 1)
+    params = x[offset:].reshape(pieces, -1)
+    knots = x[:offset].reshape(-1, 5)
+    lengths = tar.L * np.diff(np.r_[0, knots[:, 0], 1])
+    nodes = [tar.A]
+    for z in knots:
+        base = tar.jet(tar.L * z[0])
+        # Normal displacement, tangent, curvature and curvature rate.
+        # These four scales only condition the solve, not the objective.
+        p, a, k, dk = (.008, .025, .05, .2) if pieces == 2 else (.0002, .002, .005, .08)
+        nodes.append(End(base.p + p*tar.L*z[1]*base.N,
+                         base.angle + a*tar.alpha*z[2],
+                         base.k + k*z[3], base.dk + dk*z[4]/tar.L))
+    nodes.append(tar.B)
+    if degree == 5:
+        return [quintic(a, b, v*h, w*h) for a,b,(v,w),h in zip(nodes,nodes[1:],params,lengths)]
+    f = sextic if degree == 6 else septic
+    return [f(a,b,p,h) for a,b,p,h in zip(nodes,nodes[1:],params,lengths)]
 
 
-def defaults(degree):
-    x = [.5, 0, 0, 0, 0]
-    low, high = [.24, -1.5, -1.5, -2., -4.], [.76, 1.5, 1.5, 2., 4.]
-    if degree == 6:
-        x += [1., 0.]*4
-        low += [.2, -14]*4
-        high += [2.5, 14]*4
-    else:
-        x += [1., 0., 0.]*4
-        low += [.2, -15., -120.]*4
-        high += [2.6, 15., 120.]*4
+def defaults(degree, pieces=2):
+    x, low, high = [], [], []
+    for i in range(1,pieces):
+        u = i/pieces
+        if degree == 4:
+            span = .29 if pieces == 2 else .45/pieces
+            x.extend([u,0.,0.,1.,0.])
+            low.extend([u-span,-4.,-4.,.25,-7.])
+            high.extend([u+span,4.,4.,2.5,7.])
+        elif pieces == 2:
+            x.extend([u,0.,0.,0.,0.])
+            low.extend([.24,-1.5,-1.5,-2.,-4.])
+            high.extend([.76,1.5,1.5,2.,4.])
+        else:
+            x.extend([u,0.,0.,0.,0.])
+            low.extend([u-.43/pieces,-6.,-6.,-6.,-6.])
+            high.extend([u+.43/pieces,6.,6.,6.,6.])
+    if degree == 5:
+        x += [1.,1.]*pieces
+        low += [.25,.25]*pieces
+        high += [2.3,2.3]*pieces
+    elif degree == 6:
+        x += [1.,0.]*2*pieces
+        low += [.2,-14]*2*pieces
+        high += [2.5,14]*2*pieces
+    elif degree == 7:
+        x += [1.,0.,0.]*2*pieces
+        low += [.2,-15.,-120.]*2*pieces
+        high += [2.6,15.,120.]*2*pieces
     return np.array(x), np.array(low), np.array(high)
 
 
@@ -139,9 +170,9 @@ def constraints(cs,tar,depth=3,margin=2e-8):
         out.append(coeff[aa:bb]*tar.L/d**6-margin)
     return np.concatenate(out)
 
-def refine(g,d,x,depth=3,steps=85,fac=None,margin=2e-8,verbose=False):
-    x0,lo,hi=defaults(d)
-    def pack(x): return build(g,d,x)
+def refine(g,d,x,depth=3,steps=85,fac=None,margin=2e-8,verbose=False,pieces=2):
+    x0,lo,hi=defaults(d,pieces)
+    def pack(x): return build(g,d,x,pieces)
     def r(x): return residual(pack(x),g,0,32)
     def cost(x):
         z=r(x)
@@ -165,19 +196,19 @@ def refine(g,d,x,depth=3,steps=85,fac=None,margin=2e-8,verbose=False):
     if verbose: print(res.message,'n',res.nit,'min %.2g'%con(u).min(),flush=True)
     return u,pack(u)
 
-def restore(g,degree,x,margin=2e-8):
+def restore(g,degree,x,margin=2e-8,pieces=2):
     """Small local correction for nearly-active sign constraints.
 
     A constrained least-squares solve seeks the smallest change of parameters
     satisfying the linearized inequalities. Always recheck the nonlinear step.
     """
-    _,lo,hi=defaults(degree)
+    _,lo,hi=defaults(degree,pieces)
     scale=np.maximum(.05,np.abs(x))
     def con(z):
-        return constraints(build(g,degree,z),g,3,0)
+        return constraints(build(g,degree,z,pieces),g,3,0)
     for _ in range(10):
         c=con(x)
-        if c.min()>=margin*.5:return x,build(g,degree,x)
+        if c.min()>=margin*.5:return x,build(g,degree,x,pieces)
         keep=c<.001
         h=2.e-7
         J=np.array([((con(x+v*h)-con(x-v*h))/(2*h))[keep]
@@ -191,17 +222,22 @@ def restore(g,degree,x,margin=2e-8):
              bounds=list(zip(lower,upper)),options=dict(ftol=5e-15,maxiter=65))
         x=x+amp*res.x*scale
     if con(x).min()<=0:raise ValueError('No feasible result')
-    return x,build(g,degree,x)
+    return x,build(g,degree,x,pieces)
 
 
-def solve(target, degree, split=None, seed=None):
-    x, low, high = defaults(degree)
-    x[0] = split if split is not None else (.49 if degree == 7 else .5)
+def solve(target, degree, split=None, seed=None, count=2):
+    x, low, high = defaults(degree, count)
+    if not len(x):
+        return x, build(target, degree, x, count)
+    if count == 3 and degree != 4:
+        x[0], x[5] = .25, .75
+    if count == 2:
+        x[0] = split if split is not None else (.49 if degree == 7 else .5)
     if seed is not None:
         x = np.clip(seed, low, high)
     for weight in (0, .01, .18):
         def cost(z):
-            return residual(build(target, degree, z), target, weight)
+            return residual(build(target, degree, z, count), target, weight)
         result = least_squares(cost, x, bounds=(low, high), x_scale='jac',
                                max_nfev=60 if degree == 6 else 100,
                                ftol=5e-11, xtol=1e-10, gtol=1e-12)
@@ -210,7 +246,7 @@ def solve(target, degree, split=None, seed=None):
     # stop several digits too early. Refine symmetrically before enforcing
     # any active inequalities, and keep the better feasible candidate.
     def polish(z):
-        return 1e4 * residual(build(target, degree, z), target, 0, 48)
+        return 1e4 * residual(build(target, degree, z, count), target, 0, 48)
 
     def jac(z):
         h = 2.e-5*np.maximum(1, np.abs(z))
@@ -219,14 +255,14 @@ def solve(target, degree, split=None, seed=None):
 
     result = least_squares(polish, x, jac=jac, bounds=(low, high), x_scale="jac",
                            max_nfev=140, ftol=1e-12, xtol=2e-12, gtol=1e-13)
-    pieces = build(target, degree, result.x)
+    pieces = build(target, degree, result.x, count)
     if constraints(pieces, target, 3, 0).min() > 0:
         return result.x, pieces
     margin = 1e-7 if degree == 6 else 1e-8
-    x, _ = refine(target, degree, x, steps=100 if degree == 6 else 180,
+    x, _ = refine(target, degree, x, pieces=count, steps=100 if degree == 6 else 180,
                   margin=margin if degree == 6 else 2e-8)
-    x, _ = refine(target, degree, x, steps=100, fac=1e6, margin=margin)
-    return restore(target, degree, x)
+    x, _ = refine(target, degree, x, pieces=count, steps=100, fac=1e6, margin=margin)
+    return restore(target, degree, x, pieces=count)
 
 
 def elevate_start(target, x, curves):

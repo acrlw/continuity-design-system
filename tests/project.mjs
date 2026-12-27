@@ -69,7 +69,7 @@ const options = {
   alpha: shape.entryAngleDeg, optimize: shape.optimize,
 };
 assert.deepEqual(options, { law: 'poly-g3', fitMode: 'arc', segs: 4, alpha: 27, optimize: true });
-assert.deepEqual(corners.DEFAULT_CORNER_PROFILE, {law:shape.cornerLaw,alpha:shape.entryAngleDeg,degree:7,segs:shape.fitSegments});
+assert.deepEqual(corners.DEFAULT_CORNER_PROFILE, {law:shape.cornerLaw,alpha:shape.entryAngleDeg,degree:7,pieces:shape.displayPiecesPerRamp,segs:shape.fitSegments});
 assert.ok(Object.isFrozen(corners.DEFAULT_CORNER_PROFILE));
 assert.equal(shape.displayDegree,7);
 assert.equal(shape.displayTopology,'两段七次（接点 G³）');

@@ -85,6 +85,7 @@ async function check(dir) {
       assert.equal(target.law,'poly-g3');
       assert.equal(target.alpha,27);
       assert.equal(target.degree,7);
+      assert.equal(target.pieces,2);
       assert.equal(target.segs,4);
     }
     assert.ok(out.rules.length && out.start.length && out.checks.length, key);
@@ -102,6 +103,7 @@ async function check(dir) {
   const legacy=structuredClone(spec.defaults);
   delete legacy.shape.displayTopology;
   delete legacy.shape.displayDegree;
+  delete legacy.shape.displayPiecesPerRamp;
   legacy.shape.cornerLaw='exp-default';
   fs.writeFileSync(path.join(dir,'legacy.json'),JSON.stringify(legacy));
   const restored=brief('ui','--settings','legacy.json');

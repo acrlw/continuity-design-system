@@ -8,6 +8,8 @@
     "law": "poly-g3",
     "degree": 7,
     "piecesPerRamp": 2,
+    "displayPieceOptions": [1, 2, 3],
+    "displayDegreeOptions": [4, 5, 6, 7],
     "fitMode": "arc-ramp",
     "segsPerCorner": 8,
     "alphaRectDeg": 27,
@@ -22,14 +24,14 @@
     "svgSegs": 4,
     "svgOptions": [4, 8, 16],
     "printSegs": 16,
-    "runtime": { "law": "poly-g3", "degree": 7, "fitMode": "arc", "optimize": true, "segs": 4, "alpha": 27, "capsuleAlpha": 27, "scale": 1.0, "nest": "offset", "smoothCapsule": true }
+    "runtime": { "law": "poly-g3", "degree": 7, "pieces": 2, "fitMode": "arc", "optimize": true, "segs": 4, "alpha": 27, "capsuleAlpha": 27, "scale": 1.0, "nest": "offset", "smoothCapsule": true }
   },
   "groups": {
     "toolbar": {"selector":".ds-toolbar","insetPx":4,"heightPx":32,"touchHeightPx":40,"iconShape":"circle","buttonShape":"capsule"},
     "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"insetAxis":"horizontal-and-vertical","maxEntryAngleDeg":12,"track":"continuous"},
     "optionList": {"selector":".ds-option-list","insetPx":4,"gapPx":2,"minHeightPx":34,"touchMinHeightPx":42},
     "insetOrigin":"最外沿，包含内描边。取组件当前内边距。",
-    "capsuleAngle":"先求首、末两项能同时容纳的端帽。默认上限为 27°。放不下时按宽高反求接入角。poly-g3 在表外角度仍用两段高阶曲线。其他高阶目标选可用的预拟合角度。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
+    "capsuleAngle":"先求首、末两项能同时容纳的端帽。默认上限为 27°。放不下时按宽高反求接入角。poly-g3 在表外角度按当前段数求接点。超过 45° 时可用两段六次和两段七次。其他高阶目标选可用的预拟合角度。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
   },
   "fitModes": {
     "arc-ramp": {

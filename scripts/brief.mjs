@@ -61,8 +61,12 @@ function run([key,flag,file,...rest]){
       current.shape.displayDegree=3;
       current.shape.displayTopology=current.shape.topology;
     }
+    if(current?.shape && typeof current.shape==='object' && !own(current.shape,'displayPiecesPerRamp'))
+      current.shape.displayPiecesPerRamp=current.shape.displayDegree===3?current.shape.fitSegments:2;
     validate(current);
-    if(![3,6,7].includes(current.shape.displayDegree))throw Error('shape.displayDegree 仅支持 3、6 或 7。');
+    if(![3,4,5,6,7].includes(current.shape.displayDegree))throw Error('shape.displayDegree 需要三至七次的整数。');
+    if(current.shape.displayDegree>3&&![1,2,3].includes(current.shape.displayPiecesPerRamp))
+      throw Error('高阶曲线的 shape.displayPiecesPerRamp 需要一至三段的整数。');
     validateCurve(current.shape);
     const {cornerLaw,exponent:n}=current.shape;
     if(cornerLaw==='squircle-4'&&(!Number.isFinite(n)||n<2||n>8))
@@ -74,6 +78,7 @@ function run([key,flag,file,...rest]){
   const chosen=current??{...d,color:spec.themes[theme].color,meta:{...d.meta,theme,themeName:spec.themes[theme].name}};
   const {cornerLaw:law,entryAngleDeg:alpha,capsuleAngleDeg,fitMode,fitSegments:segs,optimize,exponent,params}=chosen.shape;
   const rect={law,alpha,fitMode,segs,degree:chosen.shape.displayDegree,optimize,n:exponent,params};
+  if(rect.degree>3)rect.pieces=chosen.shape.displayPiecesPerRamp;
   const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
   console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
     rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,

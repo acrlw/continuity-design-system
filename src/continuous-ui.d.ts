@@ -1,8 +1,10 @@
 import type { CurveOptions } from './smooth-corner.js';
 
 export interface ContinuousUIOptions extends CurveOptions {
-  /** Defaults to 7. Degrees 6 and 7 support poly-g3 angles and installed high-order profiles. */
-  degree?: 3 | 6 | 7;
+  /** Defaults to 7. Degrees 4–7 use the selected profile when available. */
+  degree?: 3 | 4 | 5 | 6 | 7;
+  /** Polynomial pieces per high-order transition. Defaults to two. SVG uses segs. */
+  pieces?: 1 | 2 | 3;
   /** Standalone rectangle extent in CSS pixels. Defaults to 12. */
   d?: number;
   /** Independent cap angle in degrees. Defaults to 27. Switch tracks stop at 12. */

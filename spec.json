@@ -137,7 +137,8 @@
       "nestingMode": "offset",
       "buttonShape": "rect",
       "smoothCapsule": true,
-      "displayDegree": 7
+      "displayDegree": 7,
+      "displayPiecesPerRamp": 2
     },
     "motion": {
       "duration": {

@@ -1,13 +1,13 @@
 import { cornerShaders, cornerCoefficients } from './shaders.js';
 
 // Each layer owns one context. Never attach a WebGL context to a DOM control.
-export function createCornerGPU(canvas, degree) {
+export function createCornerGPU(canvas, degree, pieces=2) {
   const gl = canvas.getContext('webgl2', {
     alpha:true, premultipliedAlpha:true, antialias:false, depth:false, stencil:false,
     preserveDrawingBuffer:false
   });
   if (!gl || gl.isContextLost()) throw new Error('WebGL 2 unavailable');
-  const source = cornerShaders(degree);
+  const source = cornerShaders(degree,pieces);
   const program = gl.createProgram(), buffer = gl.createBuffer();
   function dispose(releaseContext=false) {
     gl.deleteBuffer(buffer);
@@ -65,7 +65,7 @@ export function createCornerGPU(canvas, degree) {
       gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*16);
       for(const {first,size,fit} of runs){
         if(active!==fit){
-          if(!dataFor.has(fit))dataFor.set(fit,cornerCoefficients(degree,fit));
+          if(!dataFor.has(fit))dataFor.set(fit,cornerCoefficients(degree,fit,pieces));
           const shape=dataFor.get(fit);
           gl.uniform2f(center,...fit.circleCenter);
           gl.uniform4fv(edge,shape.edge);

@@ -173,7 +173,8 @@ async function checkPagesEntry(page) {
   const target = page.locator('#settings-popover[data-view=corners] #set-high-host .ds-select-btn');
   assert.ok(await target.isVisible() && await target.evaluate(el => el === document.activeElement));
   assert.match(await target.textContent(),/G³ 三次多项式.*27°/);
-  await page.locator('#set-degree [data-degree="3"]').click();
+  await page.locator('#set-degree button').click();
+  await page.locator('#ds-select-scroll [role="option"]').filter({hasText:'自定义'}).click();
   const menu = page.locator('#settings-popover[data-view=corners] #set-corner-host .ds-select-btn');
   assert.ok(await menu.isVisible());
 

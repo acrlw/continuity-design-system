@@ -333,7 +333,7 @@ async function check(browser, width, height, dpr) {
     await page.evaluate(()=>setPageCorner({smoothCapsule:false,pixelCoverage:false,nest:'scaled'},{fromLab:true}));
     await frame();
     await chooseTarget('#proof-target-host','G³ 三次多项式');
-    await click('#proof-method [data-proof="7"]');
+    await chooseTarget('#proof-method','两段七次');
     await set('#proof-phase',.5);
     const translated=()=>at('#proof-batch').evaluate(el=>
       new DOMMatrixReadOnly(getComputedStyle(el).transform==='none'?'':getComputedStyle(el).transform).e*devicePixelRatio);
@@ -413,10 +413,10 @@ async function check(browser, width, height, dpr) {
     await click('#proof-check summary');
     await click('#btn-toggle-settings');
     await click('[data-set-goto="corners"]');
-    await click('#set-degree [data-degree="6"]');
+    await chooseTarget('#set-degree','两段六次');
     await chooseTarget('#set-high-host',/G⁴.*12°/);
     assert.deepEqual(await page.evaluate(()=>[pageCornerCfg.degree,pageCornerCfg.law,pageCornerCfg.alpha]),[6,'poly-g4',12]);
-    await click('#set-degree [data-degree="3"]');
+    await chooseTarget('#set-degree','自定义');
     await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
     assert.equal(await page.evaluate(()=>pageCornerCfg.degree),3);
     assert.equal(await outline(),pathBefore);

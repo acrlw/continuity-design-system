@@ -168,6 +168,94 @@ async function checkPanel(page, dpr) {
   }
 }
 
+// Regression for a 620 × 78 two-row toolbar. A fractional device height
+// used to bypass coverage masks. A straight-edge test alone missed it.
+async function checkWrappedToolbar(page,dpr) {
+  const bar=page.locator('#demo-adaptive-bar');
+  await page.locator('[data-tb-w="wrap"]').click();
+  await bar.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.waitForFunction(()=>{
+    const el=document.getElementById('demo-adaptive-bar');
+    return el._scGeometry?.quarter && el._scGeometry.h===78;
+  },null,{timeout:4000});
+  await page.addStyleTag({content:`
+    .ui-tb-stage,#demo-tb-host,#demo-adaptive-bar{background:white!important}
+    #demo-adaptive-bar>:not([data-smooth-outline]){visibility:hidden!important}
+    #demo-adaptive-bar>[data-smooth-outline]{--sc-ink:black!important;transition:none!important}
+  `});
+  for(const phase of [0,.5]){
+    const box=await bar.evaluate(async(el,px)=>{
+      el.style.transform='translate('+px+'px,'+px+'px)';
+      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+      if(!el.querySelector(':scope > [data-area-line]'))throw Error('Missing wrapped toolbar coverage');
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return {x,y,width,height};
+    },phase/dpr);
+    const png=await page.screenshot({animations:'disabled'});
+    const widths=await bar.evaluate(async(el,{data,box,dpr})=>{
+      const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
+      const c=document.createElement('canvas'),pad=5;
+      c.width=Math.round((box.width+2*pad)*dpr);
+      c.height=Math.round((box.height+2*pad)*dpr);
+      const ctx=c.getContext('2d');
+      ctx.drawImage(img,-Math.round((box.x-pad)*dpr),-Math.round((box.y-pad)*dpr));
+      const {width:w,height:h}=c, rgba=ctx.getImageData(0,0,w,h).data;
+      const g=el._scGeometry, opts=highOrderSurface(g.w,g.h,g.d,g,g.cap,g.t);
+      // Independent reference. Offset the polynomial analytically along its
+      // normal. The DOM instead offsets a polygon and composites two masks.
+      const quarter=t=>{
+        const points=[];
+        const shape=highOrderQuarter(g.w-2*t,g.h-2*t,g.quarter,t);
+        eachHighOrderPoint(shape,.00004,(x,y)=>points.push([shape.w-x+t,y+t]));
+        return points.slice(0,points.length/4);
+      };
+      const outer=quarter(0),inner=quarter(1),result=[];
+      for(const right of [false,true])for(const bottom of [false,true]) {
+        const ink=(x,y)=>1-rgba[4*((bottom?h-1-y:y)*w+(right?w-1-x:x))]/255;
+        // Locate the raster grid by the first moment of each straight edge.
+        // Layout coordinates can differ from the composited origin by a pixel.
+        function origin(horizontal) {
+          let area=0,moment=0;
+          for(let i=0;i<(pad+4)*dpr;i++) {
+            const coverage=horizontal?ink(w>>1,i):ink(i,h>>1);
+            area+=coverage;moment+=(i+.5)*coverage;
+          }
+          result.push(area/dpr);
+          return moment/area-.5*dpr;
+        }
+        const offsets=[origin(false),origin(true)];
+        for(const axis of [0,1]){
+          const edge=points=>points.map(p=>[p[axis],p[1-axis]]).sort((a,b)=>a[0]-b[0]);
+          const a=edge(outer),b=edge(inner);
+          const sample=(p,x)=>{
+            let l=0,r=p.length-1;
+            if(x>=p[r][0])return p[r][1];
+            while(r-l>1){const m=(l+r)>>1;if(p[m][0]>x)r=m;else l=m;}
+            return p[l][1]+(x-p[l][0])*(p[r][1]-p[l][1])/(p[r][0]-p[l][0]);
+          };
+          // Scan along the more nearly normal axis. Integrate the projected
+          // width of a 1 px ring over the entire pixel, including oblique arcs.
+          for(let i=0;i<offsets[axis]+(axis?opts.rise:opts.span)*dpr;i++){
+            const x=(i+.5-offsets[axis])/dpr;
+            if(x<1||sample(a,x-.01)-sample(a,x+.01)>.0201)continue;
+            let projected=0,actual=0;
+            for(let k=0;k<16;k++){
+              const u=x+((k+.5)/16-.5)/dpr;
+              projected+=dpr*(sample(b,u)-sample(a,u))/16;
+            }
+            const stop=offsets[1-axis]+(sample(b,x)+5)*dpr;
+            for(let j=0;j<stop;j++)actual+=axis?ink(j,i):ink(i,j);
+            result.push(actual/projected);
+          }
+        }
+      }
+      return [result.length,Math.min(...result),Math.max(...result)];
+    },{data:png.toString('base64'),box,dpr});
+    const [n,min,max]=widths;
+    assert.ok(n>40 && min>.88 && max<1.12,'toolbar '+dpr+'× shift '+phase+' '+JSON.stringify(widths));
+  }
+}
+
 async function check(browser, dpr) {
   const page = await browser.newPage({
     viewport: { width: 1142, height: 840 }, deviceScaleFactor: dpr, reducedMotion: 'reduce'
@@ -205,6 +293,7 @@ async function check(browser, dpr) {
       await checkFractionalCaps(page, dpr);
       await checkFractionalEdges(page, dpr);
     }
+    if([1,1.25,1.5,2].includes(dpr))await checkWrappedToolbar(page,dpr);
     await checkPanel(page, dpr);
     console.log(browser.browserType().name(), dpr+'× 描边通过');
   } finally {

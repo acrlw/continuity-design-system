@@ -3,7 +3,7 @@ import { createGeometryCache } from './cache.js';
 import { offsetSmoothCubics } from './offset.js';
 import { resolveSmoothCapsule, smoothArc, smoothCubicCommands, smoothXY } from './path.js';
 import { buildSingleCubicG3 } from './single-cubic.js';
-import { findHighOrderFit, fitHighOrderCap, highOrderQuarter, highOrderClip } from './high-order.js';
+import { findHighOrderFit, highOrderControls, fitHighOrderCap, highOrderQuarter, highOrderClip } from './high-order.js';
 
 // One quarter starts on the horizontal edge and ends at the vertical tangent.
 // Its horizontal reach D and vertical reach V are independent. Forcing D = V
@@ -94,14 +94,14 @@ export function toolbarPair(items, gap, options, mode = 'continuous') {
   if (w <= h + .001 && items.some(item => item.w > h + .001)) return null;
   const high=fitHighOrderCap(w,h,options);
   if (high) {
-    const {degree,law,alpha}=high;
+    const {degree,pieces,law,alpha}=high;
     // Keep the usual horizontal entry. On a vertical side a circular tip
     // would jump from 1/R to zero. Add a shorter reversed G³ ramp there.
     // Both turns share a 90° corner. At a large capsule angle, shorten
     // the tail so the intervening arc cannot reverse direction.
     const tailLimit=Math.min(12,90-alpha);
-    const tailAlpha=mode==='parallel'?0:alpha>tailLimit&&findHighOrderFit(law,tailLimit)?tailLimit:alpha;
-    const key=['high',mode,law,degree,alpha,tailAlpha,h,gap].join(':');
+    const tailAlpha=mode==='parallel'?0:alpha>tailLimit&&highOrderControls(findHighOrderFit(law,tailLimit),degree,pieces)?tailLimit:alpha;
+    const key=['high',mode,law,degree,pieces,alpha,tailAlpha,h,gap].join(':');
     const cached=toolbarQuarters.get(key);
     if (cached) return cached;
     const [x,y]=findHighOrderFit(law,alpha).circleCenter;
@@ -110,7 +110,7 @@ export function toolbarPair(items, gap, options, mode = 'continuous') {
     // must agree. V is fixed by the row height.
     const V=h/2,R=V/(y+u),D=R*(x+v);
     if (2*D<=w+1e-8) {
-      const profile={law,degree,alpha,tailAlpha,R};
+      const profile={law,degree,pieces,alpha,tailAlpha,R};
       const inner={D,V,R,profile,offset:0,key:key+':item'};
       const outer={D:D+gap,V:V+gap,R:R+gap,profile,offset:-gap,key:key+':frame'};
       return toolbarQuarters.set(key,{inner,outer});

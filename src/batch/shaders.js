@@ -1,8 +1,9 @@
+import { highOrderControls } from '../geometry/high-order.js';
+
 // One instanced quad per shape, in physical pixels. Mirror into a single
-// transition, classify the two spans by their endpoint normals, then project
+// transition, classify the spans by their endpoint normals, then project
 // onto the actual high-degree polynomial. The circular part is analytic.
-export function cornerShaders(n) {
-  const count=2;
+export function cornerShaders(n,count=2) {
   const v=`#version 300 es
 precision highp float;
 precision highp int;
@@ -107,8 +108,8 @@ void main(){
 
 // A new angle only changes coefficients. In particular, resizing a short
 // capsule must never compile a new shader or allocate another GL context.
-export function cornerCoefficients(n,fit) {
-  const controls=fit.controls[n], count=controls.length;
+export function cornerCoefficients(n,fit,pieces=2) {
+  const controls=highOrderControls(fit,n,pieces), count=controls.length;
   const edge=[],power=[];
   const knot=(p,i,j,dir)=>{
     const x=(p[j][0]-p[i][0])*dir,y=(p[j][1]-p[i][1])*dir,l=Math.hypot(x,y);

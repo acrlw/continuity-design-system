@@ -1,5 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from '../geometry/defaults.js';
-import { findHighOrderFit } from '../geometry/high-order.js';
+import { findHighOrderFit, highOrderControls } from '../geometry/high-order.js';
 import { resolveSmoothLaw } from '../geometry/laws.js';
 import { getUnitCapsuleData } from '../geometry/unit.js';
 import { sampleRamp } from '../geometry/integrate.js';
@@ -25,14 +25,14 @@ function cornerEvaluator(points) {
   };
 }
 
-export function measureCornerFit({law=DEFAULT_CORNER_PROFILE.law,alpha=DEFAULT_CORNER_PROFILE.alpha,degree=DEFAULT_CORNER_PROFILE.degree,segs=DEFAULT_CORNER_PROFILE.segs,steps=512}={}) {
+export function measureCornerFit({law=DEFAULT_CORNER_PROFILE.law,alpha=DEFAULT_CORNER_PROFILE.alpha,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces,segs=DEFAULT_CORNER_PROFILE.segs,steps=512}={}) {
   const fit=findHighOrderFit(law,alpha);
-  if (!fit || ![3,6,7].includes(degree) || ![4,8,16].includes(segs))
+  let curves=highOrderControls(fit,degree,pieces);
+  if (!fit || (!curves && degree!==3) || ![4,8,16].includes(segs))
     throw new RangeError('Unknown fitted profile');
   if (!Number.isInteger(steps) || steps<32 || steps>16384) throw new RangeError('Expected 32–16384 intervals per piece');
   const target=resolveSmoothLaw(law);
   const length=sampleRamp(target,alpha,4096,88).ell1;
-  let curves=fit.controls[degree];
   if (degree===3) {
     // Unit cap controls are already in radii and cover the full 0.5°–88°
     // range. A rectangular corner is limited to 4°–45°.

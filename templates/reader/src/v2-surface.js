@@ -6,7 +6,7 @@
   function makeCorners(ds = window.NoteDesignShapes) {
     const options=typeof document==='undefined'?{}:document.documentElement.dataset;
     const laws = ds?.SMOOTH_LAWS || { 'cubic-g3': { kind:'cubic_g3' } };
-    const preset=ds?.DEFAULT_CORNER_PROFILE ?? {law:'cubic-g3',alpha:27,degree:3,segs:4};
+    const preset=ds?.DEFAULT_CORNER_PROFILE ?? {law:'cubic-g3',alpha:27,degree:3,pieces:2,segs:4};
     const baseLaw=Object.hasOwn(laws,options.defaultLaw)?options.defaultLaw:preset.law;
     const defaults = Object.freeze({
       ...preset, law:baseLaw, capsuleAlpha:preset.alpha, capsule:true,
@@ -39,7 +39,8 @@
       const squircle=laws[law].kind==='squircle', group=squircle?'squircle':'normal';
       fits[group]=fit({...fits[group],...changes},squircle);
       const checked={
-        degree:[3,6,7].includes(next.degree)?next.degree:defaults.degree,
+        degree:[3,4,5,6,7].includes(next.degree)?next.degree:defaults.degree,
+        pieces:[1,2,3].includes(next.pieces)?next.pieces:defaults.pieces,
         law, alpha:bounded('alpha',4,45), capsuleAlpha:bounded('capsuleAlpha',.5,laws[law].kind==='cubic_g3'?60:88),
         capsule:next.capsule!==false, ...fits[group], n:bounded('n',2,8),
         optimize:next.optimize!==false, antialias:next.antialias!==false

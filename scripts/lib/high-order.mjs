@@ -37,13 +37,19 @@ export function validateHighOrderFits(data) {
       throw new Error('Changed target '+key+'. Run npm run fit:high -- --law '+fit.law+' --write');
     if (fit.circleCenter.length!==2 || !fit.circleCenter.every(Number.isFinite))
       throw new Error('Invalid arc centre for '+key);
-    for (const degree of [6,7]) {
-      const curves=fit.controls[degree], stats=fit.metrics[degree];
-      if (curves.length!==2 || !curves.every(c=>c.length===degree+1 &&
+    const entries=[6,7].map(n=>['2x'+n,{controls:fit.controls[n],metrics:fit.metrics[n]}]);
+    for (const [name,item] of Object.entries(fit.variants??{})) {
+      if (!/^[123]x[4567]$/.test(name) || /^2x[67]$/.test(name))
+        throw new Error('Invalid variant '+name+' for '+key);
+      entries.push([name,item]);
+    }
+    for (const [name,{controls:curves,metrics:stats}] of entries) {
+      const [count,degree]=name.split('x').map(Number);
+      if (curves.length!==count || !curves.every(c=>c.length===degree+1 &&
           c.every(p=>p.length===2 && p.every(Number.isFinite))) ||
           !(stats.minSpeed>.001 && stats.minRate>-1e-8 && Math.max(...stats.maxJump)<2e-8) ||
           ![stats.rms,stats.maxK,stats.pos,stats.slope].every(Number.isFinite))
-        throw new Error('Invalid degree '+degree+' data for '+key);
+        throw new Error('Invalid '+name+' data for '+key);
     }
   }
   if (!keys.has('exp-default@27')) throw new Error('Missing default high-order profile');
