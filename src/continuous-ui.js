@@ -1,4 +1,6 @@
-import { applyAnalyticSmoothMask, bindSmoothGroup, buildSmoothCapsulePath, buildSmoothRectPath } from './smooth-corner.js';
+import { DEFAULT_CORNER_PROFILE, applyAnalyticSmoothMask, bindSmoothGroup } from './smooth-corner.js';
+import { controlSurfacePath } from './surfaces/coverage.js';
+import { curveKey } from './geometry/laws.js';
 
 // Pair with templates/base.css. Only the documented controls and explicitly marked
 // surfaces are owned here. Keep popovers and outer shadows outside clipped elements.
@@ -7,7 +9,7 @@ const uiGroups = '.ds-toolbar,.ds-option-list';
 const uiTargets = uiGroups + ',.ds-check,.ds-range,.ds-switch,.ds-badge,.ds-tab,.ds-btn,.ds-card,[role="tablist"],[role="tab"],[data-continuous]';
 
 function edgeMask(width, height, options, thickness, inset) {
-  const d = buildSmoothRectPath(width - 2 * inset, height - 2 * inset, options);
+  const d = controlSurfacePath(width - 2 * inset, height - 2 * inset, options.d, { ...options, law: curveKey(options) }, false, 0);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height +
     '"><path transform="translate(' + inset + ' ' + inset + ')" fill="none" stroke="white" stroke-width="' +
     thickness + '" d="' + d + '"/></svg>';
@@ -16,6 +18,7 @@ function edgeMask(width, height, options, thickness, inset) {
 
 function saveSurface(el) {
   const wasActive = el.classList.contains('sc-active');
+  const wasDegree = el.getAttribute('data-sc-degree');
   const styles = ['clip-path', '-webkit-mask-box-image', 'border-radius', 'border-width', 'position', '--ct-check-edge']
     .map(name => [name, el.style.getPropertyValue(name), el.style.getPropertyPriority(name)]);
   return () => {
@@ -24,6 +27,8 @@ function saveSurface(el) {
       else el.style.removeProperty(name);
     }
     if (!wasActive) el.classList.remove('sc-active');
+    if (wasDegree === null) el.removeAttribute('data-sc-degree');
+    else el.setAttribute('data-sc-degree',wasDegree);
     el.querySelector(':scope > [data-smooth-outline]')?.remove();
     delete el._scMaskSig;
   };
@@ -50,7 +55,7 @@ function mountRail(input, win) {
       sync();
       const width = parseFloat(win.getComputedStyle(input).width);
       if (width > 0) {
-        const path = buildSmoothCapsulePath(width, 4, { ...options, alpha: options.capsuleAlpha });
+        const path = controlSurfacePath(width, 4, 2, { ...options, law: curveKey(options), alpha: options.capsuleAlpha }, true, 0);
         rail.style.setProperty('--ct-rail', 'path("' + path + '")');
         if (input.matches(':focus-visible')) {
           rail.style.setProperty('--ct-focus-ring', edgeMask(width, 26, { ...options, d: 8 }, 2, 1));
@@ -104,7 +109,7 @@ export function bindContinuousUI(root = document, init = {}) {
   uiRoots.get(root)?.destroy();
   const doc = root.ownerDocument || root;
   const win = doc.defaultView;
-  const options = { law: 'exp-default', alpha: 27, capsuleAlpha: 27, ...init };
+  const options = { ...DEFAULT_CORNER_PROFILE, capsuleAlpha: DEFAULT_CORNER_PROFILE.alpha, ...init };
   const managed = new Map();
   const forced = win.matchMedia('(forced-colors: active)');
   const supported = win.CSS?.supports('clip-path', 'path("M0 0L1 0L0 1Z")');
@@ -137,11 +142,9 @@ export function bindContinuousUI(root = document, init = {}) {
     }
     for (const el of nodes) {
       if (el.matches(uiGroups)) {
-        const toolbar = el.matches('.ds-toolbar');
-        const params = { ...options, alpha: toolbar ? options.capsuleAlpha : options.alpha };
-        if (toolbar && options.smoothCapsule === false) params.law = 'circle';
-        if (managed.has(el)) managed.get(el).refresh(params);
-        else managed.set(el, bindSmoothGroup(el, params));
+        // A resize can change the shape without a new root scan.
+        if (managed.has(el)) managed.get(el).refresh(options);
+        else managed.set(el, bindSmoothGroup(el, options));
       } else {
         if (!managed.has(el)) {
           managed.set(el, mountSurface(el, win));
@@ -185,6 +188,7 @@ export function bindContinuousUI(root = document, init = {}) {
   doc.fonts?.addEventListener?.('loadingdone', schedule);
   const api = {
     refresh,
+    outline: (button, w, h) => managed.get(button.parentElement)?.outline?.(button, w, h) || '',
     destroy() {
       if (disposed) return;
       disposed = true;

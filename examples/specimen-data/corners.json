@@ -1,0 +1,203 @@
+{
+  "highOrderLabels": {
+    "exp-default": "G∞ 指数 · √3/2",
+    "exp-soft": "G∞ 指数 · 0.45",
+    "exp-steep": "G∞ 指数 · 2",
+    "poly-g3": "G³ 三次多项式",
+    "poly-g4": "G⁴ 五次多项式",
+    "poly-g5": "G⁵ 七次多项式"
+  },
+  "cornerMenuLabels": {
+    "exp-default": "G∞ 指数缓和（a = √3/2）",
+    "exp-soft": "G∞ 指数缓和（a = 0.45，增长率双峰）",
+    "exp-steep": "G∞ 指数缓和（a = 2）",
+    "bump": "G∞ 整角单峰（无圆弧平台）",
+    "poly-g5": "G⁵ 七次多项式平滑（order = 5）",
+    "poly-g4": "G⁴ 五次多项式平滑（order = 4）",
+    "poly-g3": "G³ 三次多项式",
+    "poly-g2": "G² 欧拉回旋曲线（Clothoid）",
+    "cubic-g3": "直边 G²、圆弧端 G³（单段贝塞尔）",
+    "cubic-g3-k5": "两端 G²（圆心内移系数 1/5）",
+    "cubic-g2": "两端 G²（固定圆心）",
+    "squircle-4": "超椭圆 Squircle（Lamé）",
+    "circle": "G¹ 传统 1/4 圆弧（标准 CSS 对照）",
+    "micro": "纸感微圆角（5px，出版/报告）"
+  },
+  "SC_PRESETS": {
+    "join20": {
+      "view": "corner",
+      "law": "exp-default",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 20,
+      "optimize": true,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "card": {
+      "view": "corner",
+      "law": "exp-default",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "hi16": {
+      "view": "corner",
+      "law": "exp-default",
+      "fitMode": "arc",
+      "segs": 16,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "pure8": {
+      "view": "corner",
+      "law": "exp-default",
+      "fitMode": "pure",
+      "segs": 8,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "g3single": {
+      "view": "corner",
+      "law": "cubic-g3",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "g3k5": {
+      "view": "corner",
+      "law": "cubic-g3-k5",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "g2single": {
+      "view": "corner",
+      "law": "cubic-g2",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "bump": {
+      "view": "corner",
+      "law": "bump",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "alpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    },
+    "capsule": {
+      "view": "capsule",
+      "law": "exp-default",
+      "fitMode": "arc",
+      "segs": 4,
+      "nest": "offset",
+      "d": 54,
+      "t": 16,
+      "capsuleAlpha": 27,
+      "colored": true,
+      "knots": true,
+      "comb": true,
+      "overlay": true
+    }
+  },
+  "paperCorners": [
+    [
+      "页面卡片",
+      54,
+      16
+    ],
+    [
+      "模态弹窗",
+      64,
+      20
+    ],
+    [
+      "控件面板",
+      32,
+      8
+    ],
+    [
+      "输入框",
+      18,
+      6
+    ]
+  ],
+  "SC_PHASE_NAMES": {
+    "entry": "缓入",
+    "middle": "中段",
+    "arc": "圆弧",
+    "exit": "缓出"
+  },
+  "SC_ROLE_COLORS": {
+    "straight": "#697481",
+    "entry": "#087c77",
+    "arc": "var(--accent)",
+    "exit": "#7c52a8"
+  },
+  "SC_EXAMPLE_SIZES": {
+    "rect": [
+      316,
+      198
+    ],
+    "compact": [
+      80,
+      64
+    ],
+    "wide": [
+      344,
+      144
+    ]
+  }
+}

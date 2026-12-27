@@ -7,7 +7,7 @@ const d = 54, alpha = 20, gap = 16, w = 316, h = 198;
 const base = inspectJoin({ d, alpha, optimize: false });
 const fit = inspectJoin({ d, alpha });
 const radius = d * getFittedCornerSamples('exp-default', alpha).RPerD;
-const outer = buildSmoothRectPath(w, h, { d, alpha });
+const outer = buildSmoothRectPath(w, h, { d, alpha, law: 'exp-default' });
 const inner = buildExactOffsetRectPath(w, h, gap, d, 'exp-default', alpha);
 const ink = '#12283a', gray = '#42596b', blue = '#005ba8', red = '#b34319';
 const round = v => +v.toFixed(2);

@@ -6,10 +6,11 @@
   function makeCorners(ds = window.NoteDesignShapes) {
     const options=typeof document==='undefined'?{}:document.documentElement.dataset;
     const laws = ds?.SMOOTH_LAWS || { 'cubic-g3': { kind:'cubic_g3' } };
-    const baseLaw=Object.hasOwn(laws,options.defaultLaw)?options.defaultLaw:'cubic-g3';
+    const preset=ds?.DEFAULT_CORNER_PROFILE ?? {law:'cubic-g3',alpha:27,degree:3,segs:4};
+    const baseLaw=Object.hasOwn(laws,options.defaultLaw)?options.defaultLaw:preset.law;
     const defaults = Object.freeze({
-      law:baseLaw, alpha:27, capsuleAlpha:27, capsule:true,
-      segs:4, fitMode:laws[baseLaw].kind==='squircle'?'pure':'arc', n:4, optimize:true, antialias:true
+      ...preset, law:baseLaw, capsuleAlpha:preset.alpha, capsule:true,
+      fitMode:laws[baseLaw].kind==='squircle'?'pure':'arc', n:4, optimize:true, antialias:true
     });
     const paths = new Map();
     let profile=defaults, cap=defaults, frame=0, unit;
@@ -20,7 +21,7 @@
     function fit(values,squircle) {
       const fitMode=values.fitMode==='pure'?'pure':'arc';
       const counts=squircle&&fitMode==='pure'?[2,3,4,8,16]:[4,8,16];
-      return {fitMode,segs:counts.includes(values.segs)?values.segs:4};
+      return {fitMode,segs:counts.includes(values.segs)?values.segs:preset.segs};
     }
     function resetProfile() {
       fits.normal=fit({},false);
@@ -38,6 +39,7 @@
       const squircle=laws[law].kind==='squircle', group=squircle?'squircle':'normal';
       fits[group]=fit({...fits[group],...changes},squircle);
       const checked={
+        degree:[3,6,7].includes(next.degree)?next.degree:defaults.degree,
         law, alpha:bounded('alpha',4,45), capsuleAlpha:bounded('capsuleAlpha',.5,laws[law].kind==='cubic_g3'?60:88),
         capsule:next.capsule!==false, ...fits[group], n:bounded('n',2,8),
         optimize:next.optimize!==false, antialias:next.antialias!==false
@@ -65,7 +67,8 @@
         try { saved=JSON.parse(localStorage.getItem(key)); } catch (_) { return; }
         fits.normal=fit(saved?.fits?.normal||{},false);
         fits.squircle=fit(saved?.fits?.squircle||{fitMode:'pure'},true);
-        setProfile({...defaults,...saved},false);
+        // Old saved preferences described the cubic controls alone.
+        setProfile(saved?{...defaults,degree:3,...saved}:defaults,false);
       }
       restore();
       window.addEventListener('storage',event=>{
@@ -91,8 +94,18 @@
     // axes draws all four corners without parsing SVG on each animation frame.
     function traceProfile(ctx,w,h,d) {
       const {law,alpha,segs,fitMode,optimize,n}=profile;
-      unit ||= ds.getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n);
       d=Math.max(0,Math.min(d,w/2,h/2,law==='micro'?5:Infinity));
+      const high=ds.highOrderSurface(w,h,d,profile,false,0);
+      if(high){
+        let first=true;
+        ds.eachHighOrderPoint(high,.002,(x,y)=>{
+          if(first)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+          first=false;
+        });
+        ctx.closePath();
+        return;
+      }
+      unit ||= ds.getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n);
       const r=d*unit.R, curves=unit.quadrant||unit.cubics;
       if (!curves.length || !d) {
         ctx.roundRect(0,0,w,h,r);
@@ -363,6 +376,8 @@
     }
     const menuItem=(w,h)=>inset(w,h,16,4);
     return Object.freeze({path, canvasPath, inset, menuItem, k:delta/(phi*phi), makeCorners,
+      get highOrder(){return profile.degree>3&&profile.fitMode==='arc'&&profile.optimize&&
+        !!ds?.findHighOrderFit(profile.law,profile.alpha);},
       laws, defaults, setProfile, resetProfile, get profile(){return profile;}, get capsuleProfile(){return cap;}
     });
   }
@@ -415,7 +430,7 @@
           if (end.w<=end.h+.001) opts.alpha=Math.min(opts.alpha,12);
           else span=Math.min(span,end.w+box.h-end.h);
         }
-        opts.alpha=ds.resolveSmoothCapsule(span,box.h,opts).aEff;
+        opts.alpha=ds.fitHighOrderCap(span,box.h,opts)?.alpha??ds.resolveSmoothCapsule(span,box.h,opts).aEff;
         if (!opts.alpha) opts.law='circle';
         ds.applyAnalyticSmoothMask(group,opts);
       } else if (group.classList.contains('sc-active')) clear(group);

@@ -43,7 +43,7 @@ python3 -B "$READER/site.py" build content public
 | --- | --- |
 | `locale` | 页面语言，默认 `zh-CN`。阅读菜单使用简体中文。 |
 | `defaultFlow` | 默认 `margin` 启用宽边注释，`linear` 只显示正文。 |
-| `defaultLaw` | 初始圆角曲线，默认 `cubic-g3`。可用 `exp-default`、`squircle-4` 等注册表中的值。 |
+| `defaultLaw` | 初始圆角曲线，默认 `poly-g3`。界面以 27° 接入，每侧两段七次。可用 `cubic-g3`、`exp-default`、`squircle-4` 等注册表中的值。 |
 | `site.css` | 内容根目录中的可选样式表。最后加载，按内容更新缓存版本。 |
 | `media/` | 使用相对路径引用 PNG、JPEG、WebP、GIF、AVIF 或 SVG。仅包含要公开的图片。 |
 

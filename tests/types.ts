@@ -1,4 +1,9 @@
 // Compile with --strict --noEmit and the ES2022 and DOM libraries.
+import { createCornerLayer, measureCornerFit } from 'continuity-design-system/batch';
+import { HIGH_ORDER_FITS, resolveHighOrderCorner } from 'continuity-design-system';
+import { bindSelectionMotion } from 'continuity-design-system/motion';
+import { bindContinuousUI } from 'continuity-design-system/ui';
+import { getCornerCacheInfo } from 'continuity-design-system/standalone';
 import {
   SMOOTH_LAWS,
   applyAnalyticSmoothMask,
@@ -24,6 +29,15 @@ import {
 } from '../src/smooth-corner.js';
 
 function expectType<T>(_value: T): void {}
+
+const binding = bindContinuousUI(document, { toolbarCorners: 'continuous' });
+const motion = bindSelectionMotion(document.createElement('nav'), { outline: binding.outline });
+motion.finish();
+motion.destroy();
+binding.destroy();
+expectType<number>(getCornerCacheInfo().sources.hits);
+// @ts-expect-error Public snapshots are immutable.
+getCornerCacheInfo().units.hits++;
 
 const curve = { law: 'squircle-4', n: 3.5, segs: 8, fitMode: 'pure' } satisfies CurveOptions;
 const rect = { ...curve, d: 32, strict: true } satisfies RectOptions;
@@ -84,3 +98,16 @@ getUnit4C1A4C('invalid/id');
 buildSmoothRectPath(100, 60, { fitMode: 'cubic' });
 // @ts-expect-error The group adapter needs a mounted element.
 bindSmoothGroup('.ds-toolbar');
+
+const profile = { degree: 7, law: 'poly-g3', alpha: 27 } as const;
+const layer = createCornerLayer(element, profile);
+expectType<number>(layer.draw([{w: 140, h: 44, stroke: [0.1,0.2,0.9], strokeWidth: 1, gap: 4}]));
+expectType<string | null>(layer.info().backend);
+expectType<number>(measureCornerFit(profile).points[0].delta);
+expectType<number | undefined>(resolveHighOrderCorner(120, 40, profile)?.R);
+expectType<number>(HIGH_ORDER_FITS[0].alpha);
+applyAnalyticSmoothMask(element, profile);
+bindContinuousUI(element, profile);
+layer.destroy();
+// @ts-expect-error Degree and cubic segment count are separate settings.
+createCornerLayer(element, { degree: 16 });

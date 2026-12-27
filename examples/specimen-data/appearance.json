@@ -1,0 +1,153 @@
+{
+  "THEMES": [
+    {
+      "id": "apple-porcelain",
+      "name": "瓷白清透",
+      "mood": "白底蓝色",
+      "chips": [
+        "#f6f7f9",
+        "#ffffff",
+        "#1d1d1f",
+        "#0066cc"
+      ]
+    },
+    {
+      "id": "swiss-editorial",
+      "name": "纸感出版",
+      "mood": "暖白朱红",
+      "chips": [
+        "#f5f2eb",
+        "#fcfbf8",
+        "#1c1a17",
+        "#b8331e"
+      ]
+    },
+    {
+      "id": "muted-stone",
+      "name": "石膏浅灰",
+      "mood": "灰绿低彩度",
+      "chips": [
+        "#efede9",
+        "#f9f8f5",
+        "#2b2a28",
+        "#4a6b68"
+      ]
+    },
+    {
+      "id": "botanical-moss",
+      "name": "松烟青苔",
+      "mood": "浅灰松绿",
+      "chips": [
+        "#f2f4ee",
+        "#fbfcf8",
+        "#1f2620",
+        "#2d5f47"
+      ]
+    },
+    {
+      "id": "humanist-ink",
+      "name": "宣纸黛青",
+      "mood": "米白靛青",
+      "chips": [
+        "#f5f0e6",
+        "#fdfaf4",
+        "#23201c",
+        "#2c4c6b"
+      ]
+    },
+    {
+      "id": "tech-humanist",
+      "name": "钛灰青蓝",
+      "mood": "冷灰青蓝",
+      "chips": [
+        "#f2f4f6",
+        "#ffffff",
+        "#1c232b",
+        "#0e7490"
+      ]
+    },
+    {
+      "id": "studio-dark",
+      "name": "深空暗色",
+      "mood": "深底亮蓝",
+      "chips": [
+        "#161a22",
+        "#1e232e",
+        "#eff1f5",
+        "#3b9eff"
+      ]
+    },
+    {
+      "id": "vivid-bauhaus",
+      "name": "克莱因锐白",
+      "mood": "亮白纯蓝",
+      "chips": [
+        "#f4f5f8",
+        "#ffffff",
+        "#11131a",
+        "#1d4ed8"
+      ]
+    }
+  ],
+  "FONT_OPTS": [
+    {
+      "value": "misans-fira",
+      "label": "MiSans + Fira Sans（现代几何）"
+    },
+    {
+      "value": "ibm-plex",
+      "label": "IBM Plex + 冬青黑体（工程）"
+    },
+    {
+      "value": "source-serif",
+      "label": "Source Serif 4 + 宋体（出版）"
+    },
+    {
+      "value": "garamond",
+      "label": "EB Garamond + 宋体（古典）"
+    },
+    {
+      "value": "inter-noto",
+      "label": "Inter + 思源黑体（通用）"
+    },
+    {
+      "value": "hiragino-apple",
+      "label": "冬青黑体 / 苹方（温润）"
+    }
+  ],
+  "MATH_OPTS": [
+    {
+      "value": "fira-math",
+      "label": "Fira Math（默认无衬线）"
+    },
+    {
+      "value": "stix-math",
+      "label": "STIX Two Math（学术衬线）"
+    },
+    {
+      "value": "euler-math",
+      "label": "Euler Math（人文直立）"
+    }
+  ],
+  "VISION_OPTS": [
+    {
+      "value": "normal",
+      "label": "正常视觉"
+    },
+    {
+      "value": "grayscale",
+      "label": "黑白打印模拟"
+    },
+    {
+      "value": "deuteranopia",
+      "label": "红绿色弱模拟"
+    }
+  ],
+  "SET_VIEW_TITLES": {
+    "root": "外观与规范",
+    "corners": "圆角与轮廓",
+    "type": "排版与数学字体",
+    "density": "密度、质感与动效",
+    "color": "色彩细节与无障碍"
+  }
+}

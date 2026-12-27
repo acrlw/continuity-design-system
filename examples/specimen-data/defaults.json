@@ -1,0 +1,42 @@
+{
+  "UI_DEFAULTS": {
+    "arch": "craft",
+    "density": "standard",
+    "surface": "standard",
+    "motion": "normal",
+    "contrast": "normal",
+    "vision": "normal",
+    "mono": "ibm"
+  },
+  "SHARED_CORNER_SETTINGS": {
+    "n": 4,
+    "optimize": true,
+    "fitMode": "arc",
+    "nest": "offset"
+  },
+  "CONTROL_DEFAULTS": {
+    "pixelCoverage": true,
+    "scale": 1,
+    "buttonShape": "rect",
+    "smoothCapsule": true
+  },
+  "CANVAS_DEFAULTS": {
+    "view": "corner",
+    "capSize": "compact",
+    "straight": 4,
+    "ruler": false,
+    "guide": false,
+    "d": 54,
+    "t": 16,
+    "compactAlpha": null,
+    "colored": false,
+    "colorMode": "mono",
+    "knots": true,
+    "comb": true,
+    "overlay": true,
+    "combGain": 1,
+    "combDensity": 80,
+    "bg": "plain",
+    "ctrlAlways": false
+  }
+}

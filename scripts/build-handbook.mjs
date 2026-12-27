@@ -113,41 +113,40 @@ ${nav([[3,'矩形路径','局部坐标、起弯距离与 SVG 输出'],[4,'曲率
 // 03
 const contour=(d,fill,stroke,width=2)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
 const outline=(x,w,h,d,options={})=>`<g transform="translate(${x} 6)">${contour(buildSmoothRectPath(w,h,{d,...options}),'#edf4fd',blue)}</g>`;
-page('01　/　Continuous Corners','矩形路径与 SVG 坐标','几何模块返回 SVG 路径字符串。下例将相同的起弯距离用于圆弧和指数缓和曲线，比较两者在直边附近的轮廓。',`
-${svg(640,196,'同样的起弯距离，左边为圆弧，右边为指数缓和',
+page('01　/　Continuous Corners','矩形路径与 SVG 坐标','几何模块返回 SVG 路径字符串。下例将相同的起弯距离用于圆弧和三次多项式缓和曲线，比较两者在直边附近的轮廓。',`
+${svg(640,196,'同样的起弯距离，左边为圆弧，右边为三次多项式缓和',
   [0,1].map(i=>{const x=4+334*i;return outline(x,296,145,54,i?{}:{law:'squircle-4',n:2})+dot(x+242,6,4)+
-   txt(x+148,86,i?'4C + 1A + 4C':'1A',24,ink,'middle',600)+txt(x+148,181,i?'指数缓和　α = 27°':'圆弧对照　r = d',16,ink,'middle',600)}).join(''))}
+   txt(x+148,86,i?'4C + 1A + 4C':'1A',24,ink,'middle',600)+txt(x+148,181,i?'三次多项式　α = 27°':'圆弧对照　r = d',16,ink,'middle',600)}).join(''))}
 <figcaption>两者从同一位置离开直边。起弯距离 d = 54。圆弧对照显式传入 n = 2，避免混入等对角半径换算。</figcaption>
 <div class="block"><h2>从仓库根目录运行</h2>
-<pre>import { buildSmoothRectPath } from './src/smooth-corner.js'
+<pre>import { buildSmoothRectPath } from './standalone/smooth-corner.js'
 
 const d = buildSmoothRectPath(296, 145, {
   d: 54, alpha: 27, fitMode: 'arc', segs: 4
 })
 console.log(d)</pre>
 <p class="gap">将代码保存为 demo.mjs，执行 <code>node demo.mjs</code>。在 SVG 中指定 <code>viewBox="0 0 296 145"</code>，把返回值赋给路径。要加外描边，记得给描边留出空间。</p></div>
-<div class="block">${cols(para('独立路径','复制 src/smooth-corner.js 即可。函数按实际宽高求路径。若宽高改变，重新生成。非等比拉伸会改变曲率。'),para('界面集成','加载 templates/base.css 与 src/continuous-ui.global.js，调用 ContinuityUI.bindContinuousUI(document)。标签页、卡片和开关按尺寸重算轮廓。'))}</div>
+<div class="block">${cols(para('独立路径','复制 standalone/smooth-corner.js 即可。函数按实际宽高求路径。若宽高改变，重新生成。非等比拉伸会改变曲率。'),para('界面集成','加载 templates/base.css 与 src/continuous-ui.global.js，调用 ContinuityUI.bindContinuousUI(document)。标签页、卡片和开关按尺寸重算轮廓。'))}</div>
 ${tail('<div class="lined"><b>对齐四条边</b>　使用同一个闭合轮廓。边框、内容裁切与焦点环共用宽高和起弯点。</div>')}`,'src/smooth-corner.js　/　docs/api.md');
 // 04
 const profile=(law,alpha=27,n)=>getFittedCornerSamples(law,alpha,220,4,law==='squircle-4'?'pure':'arc',true,n);
-const ramp=profile('exp-default');
+const ramp=profile(D.shape.cornerLaw,D.shape.entryAngleDeg);
 const fixed=v=>v.toFixed(2);
 const graph=(series,height=198)=>svg(640,height,'上升段、圆弧平台与下降段的曲率变化，横轴为归一化弧长',
   line(41,26,41,height-35)+line(41,height-35,627,height-35)+txt(10,28,'κ',17)+
   txt(42,height-10,'0',13)+txt(625,height-10,'s / L = 1',14,ink,'end')+
   series.map(([curve,color,label],i)=>path(curve.pts.map(({k},j)=>(j?'L':'M')+fixed(41+586*j/(curve.pts.length-1))+' '+fixed(height-35-(height-77)*k/curve.maxKPerD)).join(' '),color,2.6)+dot(135+i*162,13,4,color)+txt(145+i*162,18,label,14)).join(''));
 page('01　/　曲率与弧长','切向连续与曲率连续','直线与四分之一圆在接点处具有相同的切向，曲率却从 0 跳到 1/R。在二者之间插入缓和段，可使曲率连续过渡至圆弧的常值。',`
-<figure>${graph([[profile('squircle-4',27,2),'#a95320','圆弧'],[ramp,blue,'指数缓和']])}
-<figcaption>以各自角部弧长 L 和峰值曲率归一化。圆弧在两端接直边时出现跳变，指数缓和从零开始，进入圆弧平台后对称回落。</figcaption></figure>
-<div class="block">${table(['接续','检查什么','对应到轮廓'],[['G⁰','位置相同','相邻路径端点重合'],['G¹','单位切向相同','没有折线尖点，仍可能有曲率突变'],['G²','有向曲率也相同','缓和段在直边端的曲率也为零']])}</div>
-<div class="block"><h2>指数缓和的目标曲率</h2><p>设单侧缓和段长 ℓ、走过的弧长 s、圆弧半径 R。令 u = s / ℓ，默认指数函数的内部取值如下，两端取极限 F(0) = 0 和 F(1) = 1。</p>
-<pre class="gap">a = √3 / 2
-F(u) = 1 / (1 + exp(−a · (1 / (1 − u) − 1 / u)))
-κ(s) = F(u) / R</pre></div>
-${tail('<div class="lined">解析目标在连接处可达 G∞。默认 SVG 用三次 Bézier 逼近缓和段，以 G² 为接续目标。增加段数可以减小误差，不能据此把导出路径标成 G∞。</div>')}`,'rules/shape-and-corners.md　/　1.1');
+<figure>${graph([[profile('squircle-4',27,2),'#a95320','圆弧'],[ramp,blue,'三次多项式']])}
+<figcaption>以各自角部弧长 L 和峰值曲率归一化。圆弧在两端接直边时出现跳变，三次多项式从零开始，进入圆弧平台后对称回落。</figcaption></figure>
+<div class="block">${table(['接续','检查什么','对应到轮廓'],[['G⁰','位置相同','相邻路径端点重合'],['G¹','单位切向相同','没有折线尖点，仍可能有曲率突变'],['G²','有向曲率也相同','缓和段在直边端的曲率为零'],['G³','曲率对弧长的导数也相同','缓和段两端的曲率变化率为零']])}</div>
+<div class="block"><h2>三次多项式与两段七次曲线</h2><p>单侧缓和段长 ℓ，走过的弧长为 s，圆弧半径为 R。归一化曲率 F 从 0 增至 1，两端的斜率都为零。</p>
+<pre class="gap">u = s / ℓ            F(u) = 3u² − 2u³
+κ(s) = F(u) / R      dκ/ds = 6u(1 − u) / (Rℓ)</pre></div>
+${tail('<div class="lined">界面按这个目标拟合，每侧用两段七次 Bézier，接点满足 G³。SVG 从同一目标单独拟合，每侧可选 4、8 或 16 段三次 Bézier，接点满足 G²。两者都保留圆弧。</div>')}`,'rules/shape-and-corners.md　/　1.1');
 // 05
 const angles=[20,27,45],sweeps=angles.map(a=>profile('exp-default',a));
-page('01　/　接入角与拟合','接入角与首段曲率回落','在 316 × 198 px 的矩形上固定起弯距离 54 px。接入角 α 越大，缓和段承担的转向越多。到 45° 时，两段缓和曲线在对角线上直接相接。',`
+page('01　/　接入角与拟合','接入角与首段曲率回落','这里改用指数缓和，固定起弯距离 54 px。接入角 α 越大，缓和段承担的转向越多。到 45° 时，两段缓和曲线在对角线上直接相接。',`
 ${graph(sweeps.map((s,i)=>[s,['#008373',blue,'#a45124'][i],angles[i]+'°']),184)}
 <figcaption>每条曲线分别按角部总弧长和峰值归一化。平台长短显示圆弧所占的比例，实际曲率要除以相应的长度尺度。</figcaption>
 <div class="block">${table(['接入角','中央圆弧','峰值对应半径','每角实际路径'],angles.map((a,i)=>[a+'°',(90-2*a)+'°',fixed(54/sweeps[i].maxKPerD)+' px',a===45?'8C':'4C + 1A + 4C']))}</div>
@@ -157,7 +156,7 @@ ${graph(sweeps.map((s,i)=>[s,['#008373',blue,'#a45124'][i],angles[i]+'°']),184)
 <figcaption>每段等分 4,096 个参数区间。回落相对于段内采样峰值计算。优化后的四段均通过曲率导数符号检查。</figcaption></div>
 ${tail('<div class="lined"><b>复测</b>　<code>node scripts/measure-join.mjs 20 54</code><br>第 04 节选择「常用组合 → 20° 首接点」可切换拟合。27° 保留原始控制点。</div>')}`,'docs/join-analysis.md　/　scripts/measure-join.mjs');
 
-const rounded=(w,h,d)=>buildSmoothRectPath(w,h,{d,law:'exp-default',alpha:27,segs:4,fitMode:'arc'});
+const rounded=(w,h,d)=>buildSmoothRectPath(w,h,{d});
 const geo=svg(640,245,'法向内缩示意，外框 316 × 198，起弯距离 54，内缩 16',`
 <g transform="translate(8,23)">
 <path d="${rounded(316,198,54)}" fill="#edf4fd" stroke="${blue}" stroke-width="2.2"/>
@@ -174,7 +173,7 @@ ${txt(264,35,'法向内缩',5.5,ink,'middle',600)}${txt(264,43,'h = 16 px',5,'#5
 </svg>`);
 page('01　/　内框与间距','外框轮廓与法向间距','起弯距离 d 从直角顶点量到曲线起点。它和中间圆弧的半径是两个量。默认每侧缓和段转过 27°，中间留下 36° 的圆弧。',`
 <figure>${geo}<figcaption>图 01　由随包几何模块直接绘制。左为完整矩形，右为右上角放大。蓝色外框与内框沿法线间隔 16 px。</figcaption></figure>
-<div class="block">${table(['选择','传入模板的参数','输出特征'],[['指数缓和','<code>exp-default / arc / 4</code>','每侧 4C，中间 1A，整角 4C+1A+4C'],['超椭圆','<code>squircle-4 / pure / 16</code>','显式传 n。整角 16C，整框 64 段'],['圆形边界','<code>n = 2</code>','使用精确圆弧，离开 2 恢复拟合']])}</div>
+<div class="block">${table(['选择','传入模板的参数','输出特征'],[['三次多项式','<code>poly-g3 / arc / 4</code>','每侧 4C，中间 1A，整角 4C+1A+4C'],['超椭圆','<code>squircle-4 / pure / 16</code>','显式传 n。整角 16C，整框 64 段'],['圆形边界','<code>n = 2</code>','使用精确圆弧，离开 2 恢复拟合']])}</div>
 <div class="block">${cols(para('内框按法线偏移','等距内缩先检查最小曲率半径，内缩量过大就缩小间距或改用同形方案。对 n = 8 的超椭圆做同心缩放，轴向 16 px 对应的对角间距约为 20.75 px。'),para('检查拟合与裁切','到样本第 04 节打开曲率梳，查看首段和段间曲率。曲率梳是辅助线，导出轮廓看外框路径。再打开内框与焦点态，复查放大后的接缝和四边线宽。'))}</div>
 ${tail('<pre>buildSmoothRectPath(316, 198, { d: 54, law: "squircle-4",\n  n: 4, fitMode: "pure", segs: 16, optimize: true })</pre>')}`,'src/smooth-corner.js　/　rules/shape-and-corners.md');
 
@@ -330,7 +329,7 @@ node scripts/brief.mjs print --theme swiss-editorial</pre>
 <div class="block"><h3>在 Codex 中使用</h3><p>默认技能路径为 <code>~/.codex/skills/continuity-design-system/</code>。确认打开这个目录就能看到 <code>SKILL.md</code>，在任务中使用 <code>$continuity-design-system</code> 调用。</p></div>
 ${tail('<div class="lined"><b>取值顺序</b>　用户明确要求优先，其次是本次快照、所选主题与默认值。示例画幅和时长可改。</div>')}`,'SKILL.md　/　scripts/brief.mjs');
 
-const prompts=Object.fromEntries(Array.from(read('specimen.html','utf8').split('const pdfBriefs={')[1].split('};')[0].matchAll(/(\w+):'([^']+)'/g),m=>[m[1],m[2]]));
+const prompts=JSON.parse(read('examples/specimen-data/examples.json','utf8')).pdfBriefs;
 page('04　/　委托与交付','各媒介的输入与交付要求','每个示例均指定材料、输出格式与检查项。实际使用时，按项目确定受众、尺寸和语言。第 14 节提供可复制的任务文本。',`
 <div class="prompt"><b>参数来源</b>请先读 continuity-design-system/SKILL.md，按本次所附的 tokens.json 取样式。没有快照时，用 spec.json 的默认值。请替换示例数据，缺失的信息标明待补。</div>
 <div style="margin-top:7mm">${Object.entries(S.media).map(([k,v])=>{
@@ -365,8 +364,8 @@ ${steps([
 ['<code>spec.json</code>　<code>rules/</code>','机器可读的取值与设计说明'],
 ['<code>examples/</code>　<code>templates/</code>','可直接替换内容的样板与底层模块'],
 ['<code>specimen.html</code>','离线交互样本。第 04 节看曲线，第 18 节导出设置'],
-['<code>src/smooth-corner.js</code>','几何构造、SVG 输出与单个控件的裁切'],
-['<code>docs/</code>','手册、接点分析与 API 参考']])}</div>
+['<code>src/smooth-corner.js</code>','模块入口。只复制单文件时取 standalone 目录下的同名文件'],
+['<code>docs/</code>','手册、接点分析、拟合与缓存、API 参考']])}</div>
 ${tail(`<div class="lined row"><div><b class="blue">Continuity　/　${S.version}</b>　　设计规格与实现手册</div><a href="#p2" class="blue">返回目录　↑</a></div>`)}`,'continuity-design-system　/　'+S.version);
 const sheets=pages.map(({body,src},i)=>`<section id="p${i+1}" class="sheet">
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>

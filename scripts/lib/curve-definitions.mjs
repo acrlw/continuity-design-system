@@ -243,7 +243,7 @@ export function compileCurves(dir, onCurve) {
   const sources = [...curves.keys()].sort().map(id => {
     const { code, ...metadata } = curves.get(id);
     const literal = JSON.stringify(metadata).slice(0, -1) + ',F:' + code + '}';
-    onCurve?.(metadata);
+    onCurve?.(metadata, code);
     return literal;
   });
   return '[' + sources.join(',\n') + ']';

@@ -4,6 +4,6 @@
   "locale": "zh-CN",
   "storageKey": "reading-between-pages.demo",
   "defaultFlow": "margin",
-  "defaultLaw": "cubic-g3",
+  "defaultLaw": "poly-g3",
   "description": "记几次读书的经历，也谈怎样把文字安放在纸页与屏幕上。"
 }

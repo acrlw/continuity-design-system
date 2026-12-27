@@ -1,0 +1,273 @@
+{
+  "GANTT_PHASES": [
+    {
+      "id": "obs",
+      "name": "阶段 1 · 状态采样",
+      "color": "var(--prof-obs)",
+      "start": 0,
+      "end": 0.24,
+      "collapsed": false,
+      "fns": [
+        {
+          "id": "f1",
+          "name": "read_joint_encoder_spi()",
+          "start": 0,
+          "dur": 0.13,
+          "device": "CPU 2 号核"
+        },
+        {
+          "id": "f2",
+          "name": "normalize_obs_vector()",
+          "start": 0.13,
+          "dur": 0.11,
+          "device": "CPU 2 号核"
+        }
+      ]
+    },
+    {
+      "id": "sync",
+      "name": "阶段 2 · 主机到显卡拷贝",
+      "color": "var(--prof-sync)",
+      "start": 0.24,
+      "end": 0.42,
+      "collapsed": false,
+      "fns": [
+        {
+          "id": "f3",
+          "name": "cudaMemcpyAsync_H2D()",
+          "start": 0.24,
+          "dur": 0.18,
+          "device": "DMA 队列 0"
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "name": "阶段 3 · 策略网络推理",
+      "color": "var(--prof-policy)",
+      "start": 0.42,
+      "end": 1.02,
+      "collapsed": false,
+      "fns": [
+        {
+          "id": "f4",
+          "name": "actor_mlp_forward_fp16()",
+          "start": 0.42,
+          "dur": 0.44,
+          "device": "GPU 计算流"
+        },
+        {
+          "id": "f5",
+          "name": "sample_action_clamp()",
+          "start": 0.86,
+          "dur": 0.16,
+          "device": "GPU 计算流"
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "name": "阶段 4 · MuJoCo 物理步进",
+      "color": "var(--prof-physics)",
+      "start": 1.02,
+      "end": 1.87,
+      "collapsed": false,
+      "fns": [
+        {
+          "id": "f6",
+          "name": "mj_collision_broadphase()",
+          "start": 1.02,
+          "dur": 0.35,
+          "device": "CPU 4 线程"
+        },
+        {
+          "id": "f7",
+          "name": "mj_solve_island_pgs()",
+          "start": 1.37,
+          "dur": 0.38,
+          "device": "CPU 4 线程"
+        },
+        {
+          "id": "f8",
+          "name": "mj_integrate_rk4()",
+          "start": 1.75,
+          "dur": 0.12,
+          "device": "CPU 1 号核"
+        }
+      ]
+    },
+    {
+      "id": "hotspot",
+      "name": "阶段 5 · 显存同步阻塞",
+      "color": "var(--prof-hotspot)",
+      "start": 1.87,
+      "end": 2.18,
+      "collapsed": false,
+      "fns": [
+        {
+          "id": "f9",
+          "name": "cudaStreamSynchronize()",
+          "start": 1.87,
+          "dur": 0.31,
+          "device": "主线程等待 · 瓶颈"
+        }
+      ]
+    }
+  ],
+  "GANTT_DEPS": [
+    [
+      "f2",
+      "obs",
+      "f3",
+      "sync",
+      "var(--prof-sync)"
+    ],
+    [
+      "f3",
+      "sync",
+      "f4",
+      "policy",
+      "var(--prof-policy)"
+    ],
+    [
+      "f5",
+      "policy",
+      "f6",
+      "physics",
+      "var(--prof-physics)"
+    ],
+    [
+      "f8",
+      "physics",
+      "f9",
+      "hotspot",
+      "var(--prof-hotspot)"
+    ]
+  ],
+  "FLAME_ROOT": {
+    "id": "root",
+    "name": "step_env()",
+    "dur": 2.18,
+    "color": "var(--prof-idle)",
+    "children": [
+      {
+        "id": "obs",
+        "name": "collect_obs()",
+        "dur": 0.24,
+        "color": "var(--prof-obs)",
+        "children": [
+          {
+            "id": "enc",
+            "name": "read_joint_encoder_spi()",
+            "dur": 0.13,
+            "color": "var(--prof-obs)",
+            "children": []
+          },
+          {
+            "id": "norm",
+            "name": "normalize_obs_vector()",
+            "dur": 0.11,
+            "color": "var(--prof-obs)",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "dma",
+        "name": "cudaMemcpyAsync_H2D()",
+        "dur": 0.18,
+        "color": "var(--prof-sync)",
+        "children": []
+      },
+      {
+        "id": "pol",
+        "name": "policy_infer()",
+        "dur": 0.6,
+        "color": "var(--prof-policy)",
+        "children": [
+          {
+            "id": "mlp",
+            "name": "actor_mlp_forward_fp16()",
+            "dur": 0.44,
+            "color": "var(--prof-policy)",
+            "children": [
+              {
+                "id": "gemm",
+                "name": "cutlass_fp16_gemm()",
+                "dur": 0.31,
+                "color": "var(--prof-policy)",
+                "children": []
+              },
+              {
+                "id": "act",
+                "name": "silu_layernorm_fused()",
+                "dur": 0.13,
+                "color": "var(--prof-policy)",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "actc",
+            "name": "sample_action_clamp()",
+            "dur": 0.16,
+            "color": "var(--prof-policy)",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "phy",
+        "name": "mujoco_step()",
+        "dur": 0.85,
+        "color": "var(--prof-physics)",
+        "children": [
+          {
+            "id": "broad",
+            "name": "mj_collision_broadphase()",
+            "dur": 0.35,
+            "color": "var(--prof-physics)",
+            "children": [
+              {
+                "id": "bvh",
+                "name": "bvh_intersect_leaf()",
+                "dur": 0.24,
+                "color": "var(--prof-physics)",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "pgs",
+            "name": "mj_solve_island_pgs()",
+            "dur": 0.38,
+            "color": "var(--prof-physics)",
+            "children": [
+              {
+                "id": "chol",
+                "name": "mju_cholFactorBand()",
+                "dur": 0.26,
+                "color": "var(--prof-physics)",
+                "children": []
+              }
+            ]
+          },
+          {
+            "id": "rk4",
+            "name": "mj_integrate_rk4()",
+            "dur": 0.12,
+            "color": "var(--prof-physics)",
+            "children": []
+          }
+        ]
+      },
+      {
+        "id": "hot",
+        "name": "cudaStreamSynchronize()",
+        "dur": 0.31,
+        "color": "var(--prof-hotspot)",
+        "children": []
+      }
+    ]
+  }
+}

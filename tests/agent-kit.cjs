@@ -81,6 +81,12 @@ async function check(dir) {
     const out = brief(key);
     assert.equal(out.medium, key);
     assert.deepEqual(out.settings, spec.defaults);
+    for(const target of [out.geometry.rect,out.geometry.capsule]){
+      assert.equal(target.law,'poly-g3');
+      assert.equal(target.alpha,27);
+      assert.equal(target.degree,7);
+      assert.equal(target.segs,4);
+    }
     assert.ok(out.rules.length && out.start.length && out.checks.length, key);
     for (const file of [...out.rules, ...out.start]) {
       assert.ok(fs.statSync(path.join(root, file)).isFile(), file);
@@ -93,6 +99,14 @@ async function check(dir) {
   assert.equal(dark.meta.architecture, spec.defaults.meta.architecture);
 
   fs.writeFileSync(path.join(dir, 'broken.json'), '{');
+  const legacy=structuredClone(spec.defaults);
+  delete legacy.shape.displayTopology;
+  delete legacy.shape.displayDegree;
+  legacy.shape.cornerLaw='exp-default';
+  fs.writeFileSync(path.join(dir,'legacy.json'),JSON.stringify(legacy));
+  const restored=brief('ui','--settings','legacy.json');
+  assert.equal(restored.geometry.rect.degree,3);
+  assert.equal(restored.geometry.capsule.law,'exp-default');
   fs.writeFileSync(path.join(dir, 'empty.json'), '{}');
   const partial = structuredClone(spec.defaults);
   delete partial.shape.fitSegments;
@@ -141,7 +155,7 @@ async function check(dir) {
   assert.equal(expected.typography.fontFamily.math[0], 'STIX Two Math');
   assert.equal(expected.shape.pixelCoverage, false);
   assert.equal(expected.shape.smoothCapsule, true);
-  const rect = { law: 'squircle-4', n: 5.25, fitMode: 'pure', segs: 8, alpha: 23, optimize: false };
+  const rect = { law: 'squircle-4', n: 5.25, fitMode: 'pure', segs: 8, degree: 3, alpha: 23, optimize: false };
   for (const [format, code] of Object.entries(snapshots)) {
     const file = format + '.json';
     fs.writeFileSync(path.join(dir, file), code);

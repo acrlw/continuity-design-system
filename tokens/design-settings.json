@@ -137,13 +137,15 @@
     "buttonGradients": {"$value":false,"$type":"boolean","$description":"按钮采用纯色填充。"}
   },
   "smoothCorner": {
-    "law": {"$value":"exp-default","$type":"string","$description":"默认指数缓和，a = √3/2。"},
+    "law": {"$value":"poly-g3","$type":"string","$description":"默认曲率函数为 G³ 三次多项式。"},
     "lightweightLaw": {"$value":"cubic-g3","$type":"string","$description":"直线端 G²，圆弧端 G³，每侧使用一段三次 Bézier。"},
     "fitMode": {"$value":"arc-ramp","$type":"string","$description":"arc-ramp 与 pure-nC 在 smooth-corner.js 中分别传入 arc 与 pure。"},
     "optimize": {"$value":true,"$type":"boolean","$description":"优化指数缓和、多项式缓和与整角单峰的拟合。单段构造仅在纯三次模式下参与优化。关闭后使用原拟合。"},
-    "segmentsPerCorner": {"$value":8,"$type":"number","$description":"每个矩形角的三次曲线总数，含两侧缓和曲线。"},
+    "displayDegree": {"$value":7,"$type":"number","$description":"界面缓和曲线的 Bézier 次数。"},
+    "displayPiecesPerRamp": {"$value":2,"$type":"number","$description":"界面每侧缓和曲线的段数，中间圆弧另计。"},
+    "segmentsPerCorner": {"$value":8,"$type":"number","$description":"SVG 每个矩形角的三次曲线总数，含两侧缓和曲线。"},
     "alphaDeg": {"$value":27,"$type":"number"},
-    "segmentsPerRamp": {"$value":4,"$type":"number","$description":"保留圆弧时，每侧缓和曲线的拟合段数。"},
+    "segmentsPerRamp": {"$value":4,"$type":"number","$description":"SVG 保留圆弧时每侧三次曲线的段数，可选 4、8、16。"},
     "capsuleAlphaDeg": {"$value":27,"$type":"number","$description":"胶囊两端请求的接入角，独立于矩形接入角。宽度不足时按实际尺寸重算。"},
     "compactControlsUseGlobalAngle": {"$value":true,"$type":"boolean","$description":"矩形按钮继承全站设置的矩形接入角。"},
     "rectControlMaxRatio": {"$value":0.34,"$type":"number","$description":"常规矩形按钮的起弯距离占短边的最大比例。倍率超过 1.05 时为 0.365。"},

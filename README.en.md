@@ -18,9 +18,9 @@ The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.ht
 | [Draw an SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 04 has its own canvas. Adjust the setback, angle and inset, then select a point on the curvature plot. Use **下载 SVG** to save the outline or **应用到全站** to apply the settings across the specimen. |
 | [Export a theme](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Pick a palette in section 01. Set typography and density in **外观设置** in the bottom toolbar. Navigate to section 18 in the same page to export JSON, DTCG tokens or CSS. |
 
-The global selector includes 12 built-in curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default exponential transition raises curvature gradually from zero to the curvature of the arc. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
+The global selector includes 12 built-in curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default cubic polynomial raises curvature from zero to the arc curvature with zero slope at both ends. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
 
-To compare your own curvature profile, add one [definition file](examples/blend.mjs) under `src/algorithms/`. [Building the specimen](docs/api.md#custom-profiles) adds the profile and its sliders to both selectors. Section 18 exports its identifier and parameter values.
+Copy [the example](examples/blend.mjs) to `src/algorithms/blend.mjs` and run `npm run fit -- blend --write` to compare 4C, 8C and 16C in section 04 of the specimen. Repeat the command after editing the profile. See [custom profiles](docs/api.md#custom-profiles) and [the fitting guide](docs/fitting.md).
 
 ## Use Continuity with an AI agent
 
@@ -64,15 +64,21 @@ Include [the base styles](templates/base.css) and [the browser build](src/contin
 </button>
 <script src="./src/continuous-ui.global.js"></script>
 <script>
-  const ui = ContinuityUI.bindContinuousUI(document, { alpha: 27, capsuleAlpha: 20 })
+  const ui = ContinuityUI.bindContinuousUI(document)
 </script>
 ```
 
 `data-continuous="16"` sets a 16 px setback. The [UI adapter](docs/api.md#continuous-ui) recognizes controls such as `role="tab"`, `.ds-btn` and `.ds-card`. It updates clipping, strokes and focus rings as elements resize. Your application handles selection and keyboard behavior. Call `ui.destroy()` on unmount.
 
+### Screen profiles and shared drawing
+
+[Section 04](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks and short caps prefer 12°. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
+
+Preview the same curvature law across the specimen with [two degree-six pieces](specimen.html?profile=poly-g3@27&degree=6#surface-proof) or [two degree-seven pieces](specimen.html?profile=poly-g3@27&degree=7#surface-proof). The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
+
 ### Generate SVG paths
 
-[Continuous Corners](src/smooth-corner.js) is the standalone geometry module. It has no runtime dependencies. Run this ES module from the repository root to generate the `d` attributes of two SVG paths.
+[Continuous Corners](src/smooth-corner.js) is the public entry point. The [source modules](src/geometry/unit.js) and [fitting data](docs/fitting.md) are maintained separately. For a single file, copy [the standalone build](standalone/smooth-corner.js). Neither version requires third-party runtime dependencies. Run this ES module from the repository root to generate the `d` attributes of two SVG paths.
 
 ```js
 import { buildSmoothRectPath, buildExactOffsetRectPath } from './src/smooth-corner.js'
@@ -85,7 +91,7 @@ The setback `d` measures the distance along the edge from the sharp vertex to th
 
 ## Geometry and fitting
 
-A radius alone leaves the transition from the straight edge to the arc unspecified. Continuous Corners describes that transition as curvature against arc length and fits cubic Bézier segments to it. The default fit uses four cubics on either side of an arc. Adjacent segments match in position, tangent direction and curvature (G²).
+Screen and SVG geometry are fitted independently to the same curvature function of arc length. The screen fit matches position, tangent, curvature and its derivative with respect to arc length (G³). SVG keeps the arc and defaults to four cubic Béziers per transition (G²). Sections 04 and 18 also offer 8C and 16C without changing the display fit.
 
 **Why measure curvature inside each segment?** Both fits in the [20° experiment](docs/join-analysis.md) satisfy G². With equally spaced knots, curvature peaks at 6.826 px and falls **2.18%** by the first join at 6.948 px. The optimized fit moves the join to 5.975 px and recomputes the handles. Curvature then increases monotonically across all four entry segments.
 

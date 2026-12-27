@@ -7,7 +7,7 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 ## 任务与参考文件
 
-- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单独使用 [src/smooth-corner.js](src/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](playground.html) 和 [第 04 节](specimen.html#sec-corner)。
+- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单文件项目复制 [standalone/smooth-corner.js](standalone/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](playground.html) 和 [第 04 节](specimen.html#sec-corner)。
 - 生成界面时，所有原本需要圆角的表面默认使用连续曲线。标签栏、标签、按钮、卡片、菜单、输入框、开关和滑轨都要覆盖。悬停、选中底色、切换动画、焦点线和遮罩沿用相应轮廓。保留正圆图元和直角。完整的 19 节 [交互样本](specimen.html) 可在本地直接打开。
 - 制作其他媒介时按下表选用相应模板。优先读 [手册](docs/handbook.html) 的相关章节。
 
@@ -19,7 +19,7 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 2. 未提供快照时，读 [spec.json](spec.json) 的 `defaults`、`media[用途]` 和相关 `themes[id]`。例如 `node scripts/brief.mjs print --theme swiss-editorial`。默认用瓷白清透、纯平明度、Fira Sans 与本机中文回退。单换主题不改字体和架构。用户指定其他介质时可从下表选最接近的一项。
 3. 无 Node 时直接读 JSON。普通设置逐项读取 `$value`。DTCG 的 `$extensions["design.continuity"]` 保存该组内的自定义字段，根组含 meta。颜色保留 alpha，尺寸保留单位。`tokens/design-settings.json` 与 `tokens/design-tokens.dtcg.json` 是基础库，字段与快照不同。需要按当前版本核实时看 [样本第 18 节](specimen.html#sec-export)。
 
-自定义曲线的快照含 `shape.cornerLaw` 和 `shape.params`。对照同一版本 `spec.json` 的 `customCurves`，将标识与参数一起传入几何模块，或直接用 `brief.mjs` 输出的 `geometry.rect` 和 `geometry.capsule`。缺少对应曲线时先取得匹配的版本。开发新曲率函数时，在项目的 `src/algorithms/` 中按[单文件示例](examples/blend.mjs)和[接口说明](docs/api.md#custom-profiles)定义曲线。
+自定义曲线的快照含 `shape.cornerLaw` 和 `shape.params`。对照同一版本 `spec.json` 的 `customCurves`，将标识与参数一起传入几何模块，或直接用 `brief.mjs` 输出的 `geometry.rect` 和 `geometry.capsule`。缺少对应曲线时先取得匹配的版本。开发新曲率函数时，在项目的 `src/algorithms/` 中按[单文件示例](examples/blend.mjs)和[接口说明](docs/api.md#custom-profiles)定义曲线。改动后运行 `npm run fit -- <id> --write` 与 `npm run fit -- --check`，详见[重新拟合](docs/fitting.md#重新拟合)。
 
 ## 媒介与模板
 
@@ -44,8 +44,10 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 - 先用对齐和留白分组。一个区域优先呈现一个读数、问题或操作。中性背景为主，强调色留给操作和关键信息。颜色用语义角色，标签、点形和线型提供第二条线索。
 - 屏幕正文可从 15 px / 1.66 起，约 28–38 个汉字一行。读数用等宽数字，正文与代码分开。通用 A4 版心 170 mm，正文 10 pt / 15 pt。按目标媒介重排。
+- 同页切换内容时使用 `.ds-toolbar[role="tablist"]`。单行用胶囊外框，换行后外框改为连续圆角矩形。选项、悬停和滑动底色始终用胶囊。等高文字选项由内向外偏移 4 px 构造相邻外角。同行横移，同列竖移。参考[窄屏示例](specimen.html#demo-toolbar)，收放侧栏验证实际容器宽度、选中项和焦点。
+- 界面默认采用 `poly-g3` 三次多项式、27° 接入角，每侧两段七次 Bézier，接点满足 G³。开关和窄端帽优先用 12°。SVG 由同一目标独立拟合，每侧默认 4C，可选 8C、16C，保留中间圆弧。以 `shape.displayDegree` 判断界面次数，`shape.fitSegments` 表示 SVG 段数。
 - 网页引入 `templates/base.css` 并挂载 [bindContinuousUI](docs/api.md#continuous-ui)。系统控件、`.ds-btn`、`.ds-card` 和 `role="tab"` 会自动接入，其余圆角表面标记 `data-continuous="12"` 或 `"capsule"`；报告与数据页可直接复用 `.ds-table`、`details.ds-fold`、`.ds-legend`、`.ds-with-sidenotes` 及 `.ds-toolbar-adaptive`。交互图例用 [chart-theme.js](templates/chart-theme.js) 的 `renderLegendSwatchSvg()` 对齐线型和标记；轻量公式可用 `templates/latex-math.js`，含 `cases`/`aligned`/矩阵的复杂公式改用离线 KaTeX/MathJax。文本输入框用外层包裹。检查动态插入、折行、折叠展开、尺寸改变、键盘和触屏状态。仅用 CSS 的 `border-radius` 只能得到普通圆弧。精确圆角用 [几何模块](src/smooth-corner.js)，显式传实际尺寸和起弯距离 d。默认 27°、arc、每侧 4 段。超椭圆显式传 `n`。嵌套等距按法线计算，先用 `getSmoothInsetLimit` 检查内缩上限。矩形内框传外框尺寸，胶囊内框传内框尺寸。裁切与焦点线共用轮廓。
-- 圆角按三类指标分别检查。接点处比较位置、切向和曲率。缓入段检查曲率是否局部回落。嵌套表面沿外框法线测间距。可用 `node scripts/measure-join.mjs 20 54` 复算[首个接点的对照试验](docs/join-analysis.md)。这组测量限定为默认指数缓和与每侧四段三次曲线。
+- 圆角按三类指标分别检查。接点处比较位置、切向和曲率。缓入段检查曲率是否局部回落。嵌套表面沿外框法线测间距。可用 `node scripts/measure-join.mjs 20 54` 复算[首个接点的对照试验](docs/join-analysis.md)。这组测量限定为指数缓和（`exp-default`）与每侧四段三次曲线。
 - 默认缓和段的解析目标可达 G∞，三次拟合按 G² 约束。圆弧对照与直线只达 G¹。超椭圆 n = 2 是圆弧，n 接近 2 时 2C 可能升段。报告实际 SVG 的分段与误差，并注明单位和采样范围。
 - 交互要能从失败恢复，键盘与触屏可操作，关闭弹层归还焦点。减弱动态时直接到达结果。视频按旁白与读速定时，字幕单独校时。
 - 完成后按 `media[用途].checks` 实测。按需交付可编辑源文件与输出，简述关键选择、实测范围及未能验证的部分。请求成片时明确区分视频文件、分镜和字幕。

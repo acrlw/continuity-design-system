@@ -819,7 +819,7 @@
       const cubic=kind==='cubic_g3'||kind==='cubic_g2', angle=cubic||kind==='ramp';
       const fit=angle||kind==='whole'||kind==='squircle';
       const segmented=fit&&(!cubic||p.fitMode==='pure');
-      const show={law:true,alpha:angle,n:kind==='squircle',fitMode:fit,segs:segmented,
+      const show={law:true,alpha:angle,n:kind==='squircle',fitMode:fit,segs:segmented&&!api.highOrder,
         optimize:segmented&&kind!=='squircle',capsule:kind!=='circle',
         capsuleAlpha:angle&&p.capsule,antialias:true};
       const limit=kind==='cubic_g3'?'60':'88';

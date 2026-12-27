@@ -16,15 +16,36 @@
       "import": "./src/continuous-ui.js"
     },
     "./ui/global": "./src/continuous-ui.global.js",
+    "./batch": {
+      "types": "./src/batch.d.ts",
+      "import": "./src/batch.js"
+    },
+    "./motion": {
+      "types": "./templates/motion.d.ts",
+      "import": "./templates/motion.js"
+    },
+    "./standalone": {
+      "types": "./src/smooth-corner.d.ts",
+      "import": "./standalone/smooth-corner.js"
+    },
     "./base.css": "./templates/base.css",
     "./spec.json": "./spec.json"
   },
-  "files": ["src", "templates/base.css", "spec.json", "docs/api.md", "examples/blend.mjs"],
+  "files": [
+    "src", "standalone", "templates/base.css", "templates/motion.js", "templates/motion.d.ts",
+    "spec.json", "docs/api.md", "docs/fitting.md", "docs/rendering.md", "examples/blend.mjs", "examples/cache.mjs"
+  ],
   "scripts": {
-    "test": "node tests/curve-definitions.mjs && node tests/corner-fit.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
+    "test": "node tests/curve-definitions.mjs && node tests/geometry-modules.mjs && node tests/high-order.mjs && node tests/fit-generator.mjs && node tests/corner-fit.mjs && node tests/svg-target.mjs && node tests/toolbar-geometry.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
+    "test:fit": "node tests/fit-roundtrip.mjs",
+    "test:fit:high": "node tests/fit-roundtrip.mjs --high",
     "test:dense": "node tests/corner-fit.mjs --dense",
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts src/continuous-ui.d.ts",
+    "test:surfaces": "node tests/surface-layer.mjs",
     "test:ui": "node tests/curve-menu.cjs && node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
+    "fit": "node scripts/fit/cli.mjs",
+    "fit:high": "node scripts/fit/high-order.mjs",
+    "fit:archive": "node scripts/fit/archive.mjs",
     "build:ui": "node scripts/build-ui.mjs",
     "capture": "node scripts/capture-design.cjs",
     "handbook": "node scripts/build-handbook.mjs",

@@ -2,10 +2,12 @@
   "meta": {
     "name": "Continuous Corners · Curvature profiles and normal offsets",
     "version": "1.0.0",
-    "note": "接入角 alpha 在接口中用度，公式中的 α 用弧度。连续阶数描述目标曲线。默认 arc-ramp 在几何接口中写作 fitMode=arc，segs=4 表示每侧四段，合计八段三次曲线。"
+    "note": "接入角 alpha 在接口中用度，公式中的 α 用弧度。界面默认每侧两段七次 Bézier，按 G³ 拼接。SVG 对同一曲率函数单独拟合，fitMode=arc、segs=4 表示每侧四段三次曲线，中间保留圆弧。"
   },
   "defaults": {
-    "law": "exp-default",
+    "law": "poly-g3",
+    "degree": 7,
+    "piecesPerRamp": 2,
     "fitMode": "arc-ramp",
     "segsPerCorner": 8,
     "alphaRectDeg": 27,
@@ -17,16 +19,17 @@
     "nestMode": "normal-equidistant",
     "smoothCapsule": true,
     "vectorTopology": "4C+1A+4C",
-    "uiSegs": 4,
+    "svgSegs": 4,
+    "svgOptions": [4, 8, 16],
     "printSegs": 16,
-    "runtime": { "law": "exp-default", "fitMode": "arc", "optimize": true, "segs": 4, "alpha": 27, "capsuleAlpha": 27, "scale": 1.0, "nest": "offset", "smoothCapsule": true }
+    "runtime": { "law": "poly-g3", "degree": 7, "fitMode": "arc", "optimize": true, "segs": 4, "alpha": 27, "capsuleAlpha": 27, "scale": 1.0, "nest": "offset", "smoothCapsule": true }
   },
   "groups": {
     "toolbar": {"selector":".ds-toolbar","insetPx":4,"heightPx":32,"touchHeightPx":40,"iconShape":"circle","buttonShape":"capsule"},
     "switch": {"selector":".ds-switch","widthPx":40,"heightPx":22,"thumbDiameterPx":18,"insetPx":2,"insetAxis":"horizontal-and-vertical","maxEntryAngleDeg":12,"track":"continuous"},
     "optionList": {"selector":".ds-option-list","insetPx":4,"gapPx":2,"minHeightPx":34,"touchMinHeightPx":42},
     "insetOrigin":"最外沿，包含内描边。取组件当前内边距。",
-    "capsuleAngle":"先求首、末两项能同时容纳的端帽。宽度不足时用 0.5 度步长缩小请求角。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
+    "capsuleAngle":"先求首、末两项能同时容纳的端帽。常规端帽取 27°，放不下时优先取 12°。仍放不下时，三次拟合按 0.5° 逐步减小接入角。正方形图标按钮保持圆形，所在工具栏的接入角上限为 12°，不强制端部全周等距。"
   },
   "fitModes": {
     "arc-ramp": {
@@ -47,7 +50,7 @@
       "label": "G∞ 指数商 (a = √3/2)",
       "continuity": "G∞",
       "formula": "F(u) = e^(-a/u) / (e^(-a/u) + e^(-a/(1-u))), a = √3/2",
-      "use": "默认缓和段。u 为已走弧长占比，F(0)=0，F(1)=1。"
+      "use": "指数缓和。u 为已走弧长占比，F(0)=0，F(1)=1。"
     },
     "exp-soft": {
       "label": "G∞ 指数商 (a = 0.45)",
@@ -83,7 +86,7 @@
       "label": "G³ 三次多项式",
       "continuity": "G³",
       "formula": "F(u) = 3u² − 2u³",
-      "use": "曲率在两端的一阶导数为零。"
+      "use": "全站默认。曲率在两端对弧长的一阶导数为零。"
     },
     "poly-g2": {
       "label": "G² 欧拉螺线",
@@ -127,7 +130,7 @@
       "label": "普通圆弧",
       "continuity": "G¹",
       "formula": "直边 κ = 0，圆弧 κ = 1/R",
-      "use": "矩形按相同 d、α 下默认指数商在对角线处的距离换算半径。胶囊取半圆。"
+      "use": "矩形按相同 d、α 下指数商 a = √3/2 在对角线处的距离换算半径。胶囊取半圆。"
     },
     "micro": {
       "label": "微圆角",
@@ -146,13 +149,13 @@
     "safetyCondition": "h < 1/κ_max 使局部内偏移保持正则。另需检查内框尺寸和自交。实际 SVG 由法向取样后重新分段拟合。"
   },
   "presets": {
-    "card-outer":         { "d": 54, "law": "exp-default", "alpha": 27, "topology": "4C+1A+4C" },
+    "card-outer":         { "d": 54, "law": "poly-g3", "degree": 7, "alpha": 27, "topology": "4C+1A+4C" },
     "card-nested":        { "d": 54, "inset": 14, "nest": "normal-equidistant" },
     "card-cubic-g3":      { "d": 54, "law": "cubic-g3",    "alpha": 27, "topology": "1C+1A+1C" },
     "card-cubic-g3-k5":   { "d": 54, "law": "cubic-g3-k5", "alpha": 27, "topology": "1C+1A+1C" },
     "card-cubic-nested":  { "d": 54, "law": "cubic-g3",    "inset": 14, "nest": "closed-form-g2" },
-    "control-soft":       { "d": 22, "law": "exp-default", "alpha": 27, "topology": "4C+1A+4C" },
+    "control-soft":       { "d": 22, "law": "poly-g3", "degree": 7, "alpha": 27, "topology": "4C+1A+4C" },
     "editorial-pdf":      { "d": 10, "law": "poly-g3",     "alpha": 22, "topology": "16C+1A+16C" },
-    "capsule-pill":       { "capsule": true, "law": "exp-default", "alpha": 27 }
+    "capsule-pill":       { "capsule": true, "law": "poly-g3", "degree": 7, "alpha": 27 }
   }
 }

@@ -40,7 +40,9 @@ async function checkTabs(page) {
       const g = el._scGeometry;
       if (!g || !el.offsetWidth || !el.offsetHeight || Math.abs(g.w-g.h) < .01) continue;
       if (!g.cap && !g.d) continue;
-      if (!controlSurfacePath(g.w, g.h, g.d, g, g.cap, g.t).includes('C')) bad.push(el.id || el.className);
+      const path = controlSurfacePath(g.w, g.h, g.d, g, g.cap, g.t);
+      if (g.law!=='poly-g3' || g.degree!==7 || (path.match(/L/g)||[]).length<16 || !path.endsWith('Z'))
+        bad.push([el.id || el.className,g.law,g.degree,path.slice(0,40)]);
     }
     return bad;
   });
@@ -79,9 +81,66 @@ async function checkTabs(page) {
   await page.waitForFunction(() => {
     const bar = document.querySelector('#demo-adaptive-bar');
     const [b1, b2] = [...bar.querySelectorAll(':scope > button')].map(b => b.getBoundingClientRect());
-    return bar.hasAttribute('data-sc-wrapped') && !bar.classList.contains('sc-active') && b2.top > b1.top + b1.height * 0.5;
+    const frame = bar._scGeometry;
+    return bar.hasAttribute('data-sc-wrapped') && bar.classList.contains('sc-active') && frame && !frame.cap &&
+      b2.top > b1.top + b1.height * 0.5 && [...bar.querySelectorAll('[role=tab]')].every(tab => {
+        const g = tab._scGeometry;
+        return g?.cap && g.t === 0 && Math.abs(g.d - Math.min(g.w, g.h)/2) < .01;
+      });
   });
-  await page.locator('#demo-toolbar-width-seg [data-tb-w="full"]').click();
+  const categories = page.locator('#demo-adaptive-bar');
+  // Compare the two actual paths along independent normals, including near the straight portions.
+  const maxGapError = await categories.evaluate(bar => {
+    const first = bar.querySelector('[role=tab]'), frame = bar.getBoundingClientRect();
+    const samples = el => {
+      const g = el._scGeometry, box = el.getBoundingClientRect(), points = [];
+      eachSmoothPoint(controlSurfacePath(g.w,g.h,g.d,g,g.cap,g.t), .0001, (x,y) => {
+        points.push([x + box.left - frame.left, y + box.top - frame.top]);
+      });
+      return angle => Math.min(...points.map(([x,y]) => x*Math.cos(angle) + y*Math.sin(angle)));
+    };
+    const outer = samples(bar), inner = samples(first);
+    return Math.max(...Array.from({length:19}, (_, i) => {
+      const a = i*Math.PI/36;
+      return Math.abs(inner(a)-outer(a)-bar._scGeometry.gap);
+    }));
+  });
+  assert.ok(maxGapError < .001, 'Wrapped frame normal gap error in CSS px: ' + maxGapError);
+  await categories.getByRole('tab').first().focus();
+  await page.keyboard.press('ArrowDown');
+  assert.ok(await categories.getByRole('tab').nth(1).evaluate(b => b.matches(':focus[aria-selected=true]')));
+  if (page.viewportSize().width > 900) {
+    await page.locator('#demo-toolbar-width-seg [data-tb-w="wrap"]').click();
+    await page.waitForFunction(() => document.querySelector('#demo-tb-status').textContent.includes('4 列 × 2 行'));
+    await categories.locator('[aria-selected=true]').focus();
+    await page.keyboard.press('ArrowDown');
+    assert.ok(await categories.getByRole('tab').nth(5).evaluate(b => b.matches(':focus[aria-selected=true]')));
+  }
+  await page.locator('#demo-aligned-action').click();
+  assert.equal(await page.locator('#demo-tb-host').getAttribute('data-width'), 'full');
+  assert.equal(await categories.getByRole('tab').first().getAttribute('aria-selected'), 'true');
+  if (page.viewportSize().width > 900) {
+    // The active colour must come from the selected state even on a hovered tab.
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    const buttons = categories.getByRole('tab');
+    await categories.evaluate(el => el.style.setProperty('--dur-fast','2s'));
+    const selected = await buttons.first().evaluate(b => getComputedStyle(b).backgroundColor);
+    await buttons.nth(4).click();
+    await categories.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.finish()));
+    await buttons.nth(3).hover();
+    await buttons.nth(3).click();
+    const oneLayer = () => categories.evaluate(el => {
+      const paints = el.querySelectorAll('.ds-selection-paint');
+      const visible = [...el.querySelectorAll('button')].filter(b => getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)');
+      return [paints.length, visible.length, paints[0] && getComputedStyle(paints[0]).backgroundColor];
+    });
+    assert.deepEqual(await oneLayer(),[1,0,selected]);
+    await buttons.nth(2).click();
+    assert.deepEqual(await oneLayer(),[1,0,selected]);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await categories.locator('.ds-selection-paint').waitFor({state:'detached'});
+    assert.equal(await buttons.nth(2).evaluate(b => getComputedStyle(b).backgroundColor),selected);
+  }
   await page.locator('#viz-key-legend').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelectorAll('#viz-key-legend .ds-legend-item').length === 6);
   const legendItems = page.locator('#viz-key-legend .ds-legend-item');
@@ -111,8 +170,12 @@ async function checkPagesEntry(page) {
   await page.goto(pathToFileURL(project('index.html')).href + suffix, {waitUntil:'commit'});
   await page.waitForSelector('html[data-page-ready]');
   assert.equal(page.url(), pathToFileURL(project('specimen.html')).href + suffix);
+  const target = page.locator('#settings-popover[data-view=corners] #set-high-host .ds-select-btn');
+  assert.ok(await target.isVisible() && await target.evaluate(el => el === document.activeElement));
+  assert.match(await target.textContent(),/G³ 三次多项式.*27°/);
+  await page.locator('#set-degree [data-degree="3"]').click();
   const menu = page.locator('#settings-popover[data-view=corners] #set-corner-host .ds-select-btn');
-  assert.ok(await menu.isVisible() && await menu.evaluate(el => el === document.activeElement));
+  assert.ok(await menu.isVisible());
 
   const options = page.locator('#ds-select-portal [role=option]');
   const targets = ['.tab-example', '#surface-tabs [aria-selected=true]'];
@@ -179,9 +242,9 @@ async function checkAdapter(page) {
       '<button role="tab" id="added">A dynamic tab</button>');
   });
   await page.waitForFunction(() => ['main','main > [role=tab]','.ds-switch','#added','.ds-card','.ds-btn','[role=tablist]']
-    .every(q => document.querySelector(q).style.clipPath.includes('C')));
+    .every(q => document.querySelector(q).dataset.scDegree==='7' && document.querySelector(q).style.clipPath.includes('L')));
   assert.equal(await page.locator('[data-continuous=off] .sc-active').count(), 0);
-  assert.match(await page.locator('.ct-rail').evaluate(el => el.style.getPropertyValue('--ct-rail')), /C/);
+  assert.match(await page.locator('.ct-rail').evaluate(el => el.style.getPropertyValue('--ct-rail')), /L/);
   await page.keyboard.press('Tab');
   // The system Tab setting can skip buttons. Roving tablists call focus explicitly.
   await page.locator('main > button').first().focus();
@@ -257,6 +320,15 @@ async function checkRuntimeAndComponents(page, width) {
             <tbody><tr><td>Baseline</td><td class="num" id="td-num">98.4</td><td class="num">1.25</td></tr></tbody>
           </table>
         </div>
+        <div id="narrow-controls" style="max-width:260px">
+          <button class="ds-btn" type="button">ExportTrainingThroughputForAllSelectedExperiments</button>
+          <button class="ds-tab" type="button">TrainingThroughputComparisonAcrossEnvironments</button>
+          <div class="ds-legend"><button type="button" class="ds-legend-item">TrainingThroughputComparisonAcrossEnvironments</button></div>
+          <details class="ds-fold" open>
+            <summary><span>TrainingThroughputComparisonAcrossEnvironments</span><span class="ds-badge">Ready</span></summary>
+            <div class="ds-fold-body">TrainingThroughputComparisonAcrossEnvironments</div>
+          </details>
+        </div>
       </div>
       <aside class="ds-sidenote" id="side-note">Supplementary note aligned beside the main column on wide viewports.</aside>
     </div>
@@ -264,7 +336,8 @@ async function checkRuntimeAndComponents(page, width) {
   await page.addStyleTag({ path: project('templates/base.css') });
   await page.addScriptTag({ path: project('src/continuous-ui.global.js') });
   await page.evaluate(() => {
-    window.fixBinding = ContinuityUI.bindContinuousUI(document, { pixelCoverage: false });
+    // Exercise the explicit cubic path route separately from checkAdapter's high-order defaults.
+    window.fixBinding = ContinuityUI.bindContinuousUI(document, { degree: 3, pixelCoverage: false });
   });
 
   // 1. Unrendered / zero-size controls keep CSS fallback until visible.
@@ -287,11 +360,11 @@ async function checkRuntimeAndComponents(page, width) {
     return el.classList.contains('sc-active') && el.style.clipPath.includes('C');
   }));
 
-  // 3. Multi-row wrapped .ds-toolbar unwraps outer frame, then restores on widen.
+  // 3. Multiple rows share a continuous frame. Widening restores its caps.
   await page.waitForFunction(() => {
     const bar = document.querySelector('#wrap-bar');
     const btns = [...bar.querySelectorAll(':scope > button')];
-    return bar.hasAttribute('data-sc-wrapped') && !bar.classList.contains('sc-active') &&
+    return bar.hasAttribute('data-sc-wrapped') && bar.classList.contains('sc-active') && bar.style.clipPath.includes('C') &&
       btns.every(b => b.classList.contains('sc-active') && b.style.clipPath.includes('C'));
   });
   if (width >= 600) {
@@ -303,17 +376,18 @@ async function checkRuntimeAndComponents(page, width) {
     });
   }
 
-  // 4. Narrow container .ds-toolbar-adaptive stacks vertically and unwraps outer frame.
+  // 4. A vertical stack retains the outer frame.
   const adaptive = await page.evaluate(() => {
     const bar = document.querySelector('#adaptive-bar');
     const [b1, b2] = [...bar.querySelectorAll(':scope > button')].map(b => b.getBoundingClientRect());
     return {
-      wrapped: bar.hasAttribute('data-sc-wrapped'),
+      wrapped: bar.hasAttribute('data-sc-wrapped') && bar.style.clipPath.includes('C'),
       stacked: b2.top > b1.top + b1.height * 0.5,
       overflow: bar.scrollWidth > bar.clientWidth + 1
     };
   });
   assert.deepEqual(adaptive, { wrapped: true, stacked: true, overflow: false });
+  assert.equal(await page.locator('#adaptive-bar').evaluate(el => getComputedStyle(el).flexDirection), 'column');
 
   // 5. Direct [role="tab"] inside .ds-toolbar uses toolbar state without clashing with standalone tab style,
   //    and unhiding a direct child repaints it automatically.
@@ -354,11 +428,160 @@ async function checkRuntimeAndComponents(page, width) {
   assert.equal(layout.thAlign, 'end');
   assert.equal(layout.tdAlign, 'end');
   assert.equal(layout.overflow, false, 'Page should have zero horizontal overflow at ' + width + 'px');
+  assert.ok(await page.locator('#narrow-controls').evaluate(el =>
+    [el,...el.children,el.querySelector('summary'),el.querySelector('.ds-badge')].every(item =>
+      item.scrollWidth <= item.clientWidth+1)), 'Unbroken labels must fit within a narrow component');
   if (width >= 900) assert.equal(layout.sideBeside, true, 'Sidenote should sit beside main column on wide viewports');
   else assert.equal(layout.sideBelow, true, 'Sidenote should stack below main column on narrow viewports');
 
   await page.evaluate(() => window.fixBinding.destroy());
   assert.equal(await page.locator('[data-sc-wrapped], .sc-active, [data-smooth-outline]').count(), 0);
+}
+
+async function checkReportTabs(page) {
+  await page.goto('about:blank');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.setContent(`
+    <main class="ds-toolbar-host" style="width:1100px">
+      <nav class="ds-toolbar" role="tablist" style="font:13px monospace">
+        ` + Array.from({length:8}, (_, i) => `<button role="tab" aria-selected="${i===3}"><span>Section ${i+1}</span></button>`).join('') + `
+      </nav>
+    </main>`);
+  await page.addStyleTag({path:project('templates/base.css')});
+  await page.addScriptTag({path:project('src/continuous-ui.global.js')});
+  const step = await page.evaluate(() => {
+    const bar = document.querySelector('nav');
+    window.tabs = [...bar.children];
+    window.reportBinding = ContinuityUI.bindContinuousUI(document, {pixelCoverage:false});
+    window.motion = ContinuityUI.bindSelectionMotion(bar,{outline:reportBinding.outline});
+    bar.style.setProperty('--dur-fast','3s');
+    const css = getComputedStyle(bar);
+    return tabs[0].getBoundingClientRect().width + parseFloat(css.columnGap);
+  });
+  const host = page.locator('main');
+  const width = n => host.evaluate((el, w) => {el.style.width = w+'px';}, step*n);
+  const check = async counts => {
+    await page.waitForFunction(expected => {
+      const bar = document.querySelector('nav'), rows = new Map();
+      for (const b of tabs.filter(b => !b.hidden)) {
+        rows.set(b.offsetTop,(rows.get(b.offsetTop)||0)+1);
+        if (b.scrollWidth > b.clientWidth+1 || b.firstChild.scrollWidth > b.firstChild.clientWidth+1) return false;
+      }
+      return [...rows.values()].join() === expected.join() && bar.scrollWidth <= bar.clientWidth+1 &&
+        bar.hasAttribute('data-sc-wrapped') === (expected.length>1) &&
+        bar.dataset.scDegree==='7' && bar.classList.contains('sc-active') && bar.style.clipPath.includes('L');
+    }, counts);
+  };
+  await check([8]);
+  await page.evaluate(() => {
+    tabs[3].setAttribute('aria-selected','false');
+    tabs[4].setAttribute('aria-selected','true');
+    tabs[4].focus();
+  });
+  await page.waitForSelector('[data-gliding]');
+  await width(7.5);
+  await check([4,4]);
+  const state = await page.evaluate(() => {
+    const css = getComputedStyle(document.querySelector('nav'));
+    return [css.backgroundColor, css.borderRadius, css.boxShadow, !!document.querySelector('.ds-selection-paint'),
+      document.activeElement === tabs[4], tabs[4].hasAttribute('data-sc-focus'),
+      getComputedStyle(tabs[0]).backgroundColor !== getComputedStyle(tabs[4]).backgroundColor];
+  });
+  assert.deepEqual(state, ['rgb(255, 255, 255)','0px','none',false,true,true,true]);
+  // The wrapped frame stays a continuous rectangle while the items use capsule settings.
+  assert.ok(await page.evaluate(() => {
+    const bar = document.querySelector('nav'), frame = bar.getBoundingClientRect();
+    const child = tabs[4], {width,height} = child.getBoundingClientRect();
+    const gap = getComputedStyle(bar).paddingTop;
+    const first = tabs[0].getBoundingClientRect();
+    const path = reportBinding.outline(child,width,height);
+    reportBinding.refresh({smoothCapsule:false,capsuleAlpha:10});
+    const round = reportBinding.outline(child,width,height);
+    const valid = bar.style.clipPath.includes('A') && (path.match(/L/g)||[]).length>50 &&
+      path.endsWith('Z') && !round.includes('C') && round.includes('A') &&
+      Math.abs(first.left - frame.left - parseFloat(gap)) < .02 &&
+      Math.abs(first.top - frame.top - parseFloat(gap)) < .02;
+    reportBinding.refresh({smoothCapsule:true,capsuleAlpha:27});
+    return valid && path === reportBinding.outline(child,width,height);
+  }));
+  // Same-column moves should translate the one existing selection surface vertically.
+  await page.evaluate(() => {
+    tabs[4].setAttribute('aria-selected','false');
+    tabs[0].setAttribute('aria-selected','true');
+  });
+  await page.waitForSelector('nav[data-gliding] .ds-selection-paint');
+  assert.ok(await page.evaluate(() => {
+    const layer = document.querySelector('.ds-selection-paint');
+    const anim = layer.getAnimations()[0];
+    anim.pause();
+    const tx = new DOMMatrix(anim.effect.getKeyframes()[0].transform);
+    const start = tabs[4].getBoundingClientRect(), end = tabs[0].getBoundingClientRect();
+    anim.currentTime = anim.effect.getTiming().duration / 2;
+    const mid = layer.getBoundingClientRect();
+    anim.finish();
+    return Math.abs(tx.m41) < .1 && Math.abs(tx.m42-start.y+end.y) < .1 &&
+      mid.y > end.y && mid.y < start.y && Math.abs(mid.x-end.x) < .1;
+  }), 'Vertical transition must have an intermediate position in the same column');
+  await page.waitForSelector('.ds-selection-paint',{state:'detached'});
+  await page.evaluate(() => {
+    tabs[0].setAttribute('aria-selected','false');
+    tabs[4].setAttribute('aria-selected','true');
+  });
+  await page.waitForSelector('nav[data-gliding] .ds-selection-paint');
+  await page.evaluate(() => {
+    document.querySelector('.ds-selection-paint').getAnimations()[0].finish();
+  });
+  await page.waitForSelector('.ds-selection-paint',{state:'detached'});
+  await page.evaluate(() => {
+    tabs[4].setAttribute('aria-selected','false');
+    tabs[5].setAttribute('aria-selected','true');
+  });
+  await page.waitForSelector('nav[data-gliding] .ds-selection-paint');
+  await page.evaluate(() => {
+    tabs[5].setAttribute('aria-selected','false');
+    tabs[0].setAttribute('aria-selected','true');
+  });
+  assert.equal(await page.locator('.ds-selection-paint').count(),0, 'No diagonal glide between rows');
+  // Interrupt a horizontal move with a vertical one. The layer must stay in
+  // the new column, including the first frame of the replacement animation.
+  assert.ok(await page.evaluate(async () => {
+    function select(from,to) {
+      tabs[from].setAttribute('aria-selected','false');
+      tabs[to].setAttribute('aria-selected','true');
+    }
+    select(0,1);
+    await Promise.resolve();
+    const current=()=>document.querySelector('.ds-selection-paint')?.getAnimations()[0];
+    const horizontal=current();
+    horizontal.pause();
+    horizontal.currentTime=300;
+    select(1,5);
+    await Promise.resolve();
+    const vertical=current();
+    if(!vertical)return false;
+    const tx=new DOMMatrix(vertical.effect.getKeyframes()[0].transform);
+    const ok=Math.abs(tx.m41)<.1&&Math.abs(tx.m42)>10&&document.querySelectorAll('.ds-selection-paint').length===1;
+    motion.finish();
+    select(5,0);
+    return ok;
+  }), 'A turn must not cut across intervening tabs');
+  await page.evaluate(() => {tabs[3].firstChild.firstChild.data = 'Section with a much longer label';});
+  await check([4,4]);
+  await page.evaluate(() => {tabs[3].hidden = true;});
+  await check([7]);
+  await width(6.5);
+  await check([4,3]);
+  await width(3.5);
+  await check([3,2,2]);
+  await page.evaluate(() => {tabs[3].firstChild.textContent='Section 4'; tabs[3].hidden=false;});
+  await width(2.5);
+  await check([2,2,2,2]);
+  await width(10);
+  await check([8]);
+  await width(7.5);
+  await check([4,4]);
+  await page.evaluate(() => {motion.destroy(); reportBinding.destroy();});
+  assert.equal(await page.locator('[data-sc-balanced],[data-sc-wrapped],[style*="--sc-slot"],.sc-active').count(),0);
 }
 
 (async () => {
@@ -375,6 +598,7 @@ async function checkRuntimeAndComponents(page, width) {
       const count = await checkPagesEntry(page);
       await checkAdapter(page);
       await checkRuntimeAndComponents(page, width);
+      if (width === 1280) await checkReportTabs(page);
       assert.deepEqual(errors, []);
       await page.close();
       console.log(browser.browserType().name(), width, `tabs, Pages entry, ${count} contours, controls and teardown passed`);

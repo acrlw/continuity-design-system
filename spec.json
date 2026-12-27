@@ -120,8 +120,9 @@
       "cardInline": "20px"
     },
     "shape": {
-      "cornerLaw": "exp-default",
+      "cornerLaw": "poly-g3",
       "topology": "4C+1A+4C",
+      "displayTopology": "两段七次（接点 G³）",
       "fitMode": "arc",
       "optimize": true,
       "pixelCoverage": true,
@@ -130,12 +131,13 @@
       "fitSegments": 4,
       "segmentsPerCorner": 8,
       "arcAngleDeg": 36,
-      "cardExtent": "43.88847135px",
+      "cardExtent": "42.99903984px",
       "controlExtent": "10.88px",
       "scaleFactor": 1,
       "nestingMode": "offset",
       "buttonShape": "rect",
-      "smoothCapsule": true
+      "smoothCapsule": true,
+      "displayDegree": 7
     },
     "motion": {
       "duration": {

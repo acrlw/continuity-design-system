@@ -37,10 +37,50 @@ async function check(page) {
     await click('[data-set-goto="corners"]');
   }
   const current = () => page.evaluate(() => [scState.law, pageCornerCfg.law]);
+  const display = () => page.evaluate(() => {
+    const {law,degree,alpha,capsuleAlpha}=pageCornerCfg;
+    return [law,degree,alpha,capsuleAlpha,document.documentElement.dataset.corner,
+      document.querySelector('#set-degree [aria-pressed="true"]').dataset.degree,
+      SELECT_INSTANCES.get('set-high-law').getValue()];
+  });
+  const baseline=['poly-g3',7,27,27,'poly-g3','7','poly-g3@27'];
+  assert.deepEqual(await display(),baseline);
+  assert.equal(await page.locator('#proof-apply').getAttribute('aria-disabled'),'true');
+  await click('#proof-check summary');
+  await page.waitForFunction(()=>document.querySelector('#proof-matched').textContent.includes('/'));
+  assert.match(await page.locator('#proof-matched').textContent(),/^([1-9]\d*) \/ \1 个控件/);
+  await click('#proof-check summary');
+  await click('[data-efmt="svg"]');
+  for(const segs of [4,8,16]){
+    await click('[data-svg-segs="'+segs+'"]');
+    const code=await page.locator('#export-code-pre').textContent();
+    const path=code.match(/<path id="cardShape" d="([^"]+)"/)?.[1];
+    assert.equal(path.match(/C/g).length,segs*8);
+    assert.equal(path.match(/A/g).length,4);
+    const d=await page.evaluate(()=>exportState().shape.d);
+    assert.equal(path,buildSmoothRectPath(240,140,{law:'poly-g3',alpha:27,segs,d}));
+    assert.deepEqual(await display(),baseline);
+    assert.equal(await page.evaluate(()=>scState.segs),4);
+  }
+  await click('[data-efmt="react"]');
+  assert.match(await page.locator('#export-code-pre').textContent(),/"degree":7/);
+  assert.ok(await page.locator('#export-svg-settings').isHidden());
   await click('#sc-fit-toggle');
-  await choose('sc-law', 'poly-g3');
-  assert.deepEqual(await current(), ['poly-g3', 'exp-default']);
+  assert.deepEqual(await current(), ['poly-g3', 'poly-g3']);
+  await click('[data-ssegs="8"]');
+  await click('#btn-apply-sc-global');
+  assert.deepEqual(await display(),baseline);
+  assert.equal(await page.evaluate(()=>exportState().shape.segs),8);
   await settings();
+  await click('#set-degree [data-degree="6"]');
+  await click('#btn-set-reset-corners');
+  assert.deepEqual(await display(),baseline);
+  assert.deepEqual(await page.evaluate(()=>[scState.segs,pageCornerCfg.segs]),[4,4]);
+  await click('#btn-close-settings');
+  await choose('sc-law', 'exp-default');
+  assert.deepEqual(await current(), ['exp-default', 'poly-g3']);
+  await settings();
+  await click('#set-degree [data-degree="3"]');
   await choose('set-corner', 'exp-soft');
   assert.deepEqual(await current(), ['exp-soft', 'exp-soft']);
 
@@ -74,6 +114,7 @@ async function check(page) {
   for (const law of custom) {
     const curve = SMOOTH_LAWS[law];
     assert.equal(modes.find(m => m.value === law).label, curve.label);
+    if (await page.locator('#set-tuning').isHidden()) await click('#set-degree [data-degree="3"]');
     await choose('set-corner', law);
     assert.equal(await page.locator('#set-calpha-row').isVisible(), curve.kind === 'ramp');
     const values = await drag('set', curve);
@@ -91,7 +132,7 @@ async function check(page) {
     await choose('sc-law', law);
     assert.equal(await page.locator('#sc-a-row').isVisible(), curve.kind === 'ramp');
     const params = await drag('sc', curve);
-    assert.deepEqual(await current(), [law, 'exp-default']);
+    assert.deepEqual(await current(), [law, 'poly-g3']);
     await click('#btn-copy-sc-json');
     const shape = await page.evaluate(() => window.copiedShape);
     assert.equal(shape.law, law);
@@ -112,6 +153,26 @@ async function check(page) {
     await click('#btn-set-reset-corners');
     assert.equal(await page.locator('input[id^="set-param-"]:visible, input[id^="sc-param-"]:visible').count(), 0);
     assert.equal(await page.evaluate(() => exportState().shape.params), undefined);
+  }
+  const preview = pathToFileURL(join(__dirname, '../specimen.html')).href;
+  for(const [target,requested,expected,degree] of [
+    ['poly-g3@27',7,'poly-g3',7],['exp-default@27',6,'exp-default',6],['unknown@27',6,'poly-g3',7]
+  ]){
+    await page.goto(preview+'?profile='+target+'&degree='+requested+'#surface-proof');
+    await page.waitForSelector('html[data-page-ready]');
+    const valid=requested===degree;
+    if(valid){
+      await page.waitForFunction(()=>document.querySelector('#proof-matched').textContent.includes('/'));
+      assert.match(await page.locator('#proof-matched').textContent(),/^(\d+) \/ \1 个控件/);
+      await page.locator('#proof-copy').click();
+      assert.deepEqual(await page.evaluate(()=>[copiedShape.law,copiedShape.degree]),[expected,degree]);
+    }
+    const state=await page.evaluate(()=>[
+      pageCornerCfg.law,pageCornerCfg.degree,
+      document.querySelector('#proof-method [aria-pressed="true"]').dataset.proof,
+      document.querySelector('#proof-check').open
+    ]);
+    assert.deepEqual(state,[expected,degree,String(degree),valid]);
   }
   assert.deepEqual(errors, []);
   console.log('圆角菜单通过，注册 ' + ids.length + ' 条曲线，校验 ' + custom.length + ' 条自定义曲线。');

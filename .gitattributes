@@ -1,0 +1,6 @@
+standalone/*.js linguist-generated=true
+src/continuous-ui.global.js linguist-generated=true
+src/geometry/registered.js linguist-generated=true
+templates/reader/src/design-shapes.js linguist-generated=true
+src/geometry/registered-fits.js linguist-generated=true
+src/geometry/data/**/*.json linguist-generated=true

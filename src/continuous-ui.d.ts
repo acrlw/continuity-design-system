@@ -1,10 +1,14 @@
 import type { CurveOptions } from './smooth-corner.js';
 
 export interface ContinuousUIOptions extends CurveOptions {
+  /** Defaults to 7. Degrees 6 and 7 require an installed optimized ramp + arc profile. */
+  degree?: 3 | 6 | 7;
   /** Standalone rectangle extent in CSS pixels. Defaults to 12. */
   d?: number;
   /** Independent cap angle in degrees. Defaults to 27. Switch tracks stop at 12. */
   capsuleAlpha?: number;
+  /** Frames of wrapped toolbars. Defaults to 'continuous'. */
+  toolbarCorners?: 'continuous' | 'parallel' | 'balanced';
   /** Set false to compare against ordinary semicircular caps. */
   smoothCapsule?: boolean;
   /** Use coverage masks when available. False requests original vector paths. */
@@ -14,6 +18,8 @@ export interface ContinuousUIOptions extends CurveOptions {
 export interface ContinuousUIBinding {
   /** Merge options, rescan the root and update measured outlines. */
   refresh(changes?: ContinuousUIOptions): void;
+  /** Selection path for a managed toolbar item, suitable for bindSelectionMotion. */
+  outline(button: HTMLElement, w: number, h: number): string;
   /** Disconnect observers and restore the mounted controls. */
   destroy(): void;
 }

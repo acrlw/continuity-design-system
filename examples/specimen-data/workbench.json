@@ -1,0 +1,42 @@
+{
+  "WB_PANEL_TITLES": {
+    "tree": "层级与节点",
+    "log": "运行日志",
+    "queue": "任务队列",
+    "inspector": "属性检视器"
+  },
+  "WB_SLOT_NAMES": {
+    "left": "左侧停靠",
+    "right": "右侧停靠",
+    "bottom": "底部停靠",
+    "top": "顶部停靠",
+    "float": "浮动窗格",
+    "hidden": "已收起"
+  },
+  "WORKBENCH_DEFAULTS": {
+    "slots": {
+      "left": [
+        "tree"
+      ],
+      "right": [
+        "inspector"
+      ],
+      "bottom": [
+        "log",
+        "queue"
+      ],
+      "top": []
+    },
+    "active": {
+      "left": "tree",
+      "right": "inspector",
+      "bottom": "log",
+      "top": null
+    },
+    "floats": [],
+    "hidden": [],
+    "leftRail": false,
+    "leftHidden": false,
+    "bottomHidden": false
+  }
+}

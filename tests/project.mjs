@@ -13,7 +13,7 @@ const input = process.argv.includes('--stdin') ? readFileSync(0, 'utf8') : undef
 const read = file => file === 'specimen.html' && input !== undefined
   ? input : readFileSync(path.join(root, file), 'utf8');
 if (input !== undefined) {
-  assert.ok(embedGeometry(input, read('src/smooth-corner.js')) === input, 'Rebuild the embedded geometry');
+  assert.ok(embedGeometry(input, read('standalone/smooth-corner.js')) === input, 'Rebuild the embedded geometry');
 }
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
@@ -62,15 +62,36 @@ for (const file of ['README.md', 'README.en.md']) {
 assert.deepEqual(corners.getUnit4C1A4C('exp-default', 27, 4, 'arc', true).cubics,
   corners.getUnit4C1A4C('exp-default', 27, 4, 'arc', false).cubics);
 
-// Compare at a second angle as well. The default 27° fit can share optimized and baseline controls.
+// The default display and the three SVG fits start from the same curvature law.
 const shape = spec.defaults.shape;
 const options = {
   law: shape.cornerLaw, fitMode: shape.fitMode, segs: shape.fitSegments,
   alpha: shape.entryAngleDeg, optimize: shape.optimize,
 };
-assert.deepEqual(options, { law: 'exp-default', fitMode: 'arc', segs: 4, alpha: 27, optimize: true });
+assert.deepEqual(options, { law: 'poly-g3', fitMode: 'arc', segs: 4, alpha: 27, optimize: true });
+assert.deepEqual(corners.DEFAULT_CORNER_PROFILE, {law:shape.cornerLaw,alpha:shape.entryAngleDeg,degree:7,segs:shape.fitSegments});
+assert.ok(Object.isFrozen(corners.DEFAULT_CORNER_PROFILE));
+assert.equal(shape.displayDegree,7);
+assert.equal(shape.displayTopology,'两段七次（接点 G³）');
+assert.equal(shape.arcAngleDeg,36);
 assert.equal(shape.capsuleAngleDeg, 27);
 assert.equal(shape.pixelCoverage, true);
+for (const file of ['design-settings', 'design-tokens.dtcg']) {
+  const settings = JSON.parse(read('tokens/' + file + '.json')).smoothCorner;
+  assert.equal(settings.law?.$value ?? settings.$extensions['design.continuity'].law, shape.cornerLaw);
+  assert.equal(settings.displayDegree.$value, shape.displayDegree);
+  assert.equal(settings.displayPiecesPerRamp.$value, 2);
+  assert.equal(settings.alphaDeg.$value, shape.entryAngleDeg);
+  assert.equal(settings.capsuleAlphaDeg.$value, shape.capsuleAngleDeg);
+  assert.equal(settings.segmentsPerRamp.$value, shape.fitSegments);
+  assert.equal(settings.segmentsPerCorner.$value, 2 * shape.fitSegments);
+}
+const runtimeDefaults = JSON.parse(read('tokens/smooth-corners.json')).defaults;
+assert.deepEqual(runtimeDefaults.svgOptions, [4, 8, 16]);
+assert.equal(runtimeDefaults.svgSegs, shape.fitSegments);
+for (const [key, value] of Object.entries(corners.DEFAULT_CORNER_PROFILE)) {
+  assert.equal(runtimeDefaults.runtime[key], value, 'Runtime default for ' + key);
+}
 const unit = corners.getUnit4C1A4C();
 assert.ok(Math.abs(unit.aRad * 180 / Math.PI - shape.entryAngleDeg) < 1e-9);
 assert.ok(Math.abs(corners.getUnitCapsuleData().aRad * 180 / Math.PI - shape.capsuleAngleDeg) < 1e-9);
@@ -141,7 +162,7 @@ assert.equal(sections[13], 'sec-pdf');
 assert.equal(spec.source, 'specimen.html#' + sections[17]);
 assert.ok(docs.get('index.html').links.includes('./specimen.html'));
 assert.ok(docs.get('playground.html').links.includes('./specimen.html#sec-corner'));
-for (const link of ['./playground.html', './docs/handbook.pdf', './SKILL.md', './src/smooth-corner.js']) {
+for (const link of ['./playground.html', './docs/handbook.pdf', './SKILL.md', './standalone/smooth-corner.js']) {
   assert.ok(specimen.links.includes(link), 'Missing specimen entry ' + link);
 }
 

@@ -313,6 +313,115 @@ async function check(browser, width, height, dpr) {
     await key('Enter');
     assert.equal(new URL(page.url()).hash, '#sec-export');
     assert.equal(await page.evaluate(() => document.activeElement.closest('.section')?.id), 'sec-export');
+    // Exercise both ways of changing the screen geometry. The independent
+    // SVG lab keeps its current path, including after restoring cubic mode.
+    const pathBefore=await outline();
+    const chooseTarget=async(host,text)=>{
+      await click(host+' button');
+      assert.ok(await at('#ds-select-portal').evaluate(el=>{
+        const outline=el.querySelector(':scope > [data-sc-grid],:scope > svg[data-smooth-outline]');
+        return (!outline||getComputedStyle(el).overflow==='visible') &&
+          getComputedStyle(el.querySelector('.ds-menu-scroll')).overflowY==='auto';
+      }),'clip the menu contents only once, preserve inner scrolling');
+      await at('#ds-select-scroll [role="option"]').filter({hasText:text}).first().click();
+      await frame();
+    };
+    await at('#surface-proof').evaluate(node=>node.scrollIntoView({block:'center'}));
+    await at('#proof-batch canvas').waitFor();
+    // A saved presentation preference must not leave the sample showing a
+    // different kind of cap or mask than the one just applied to the page.
+    await page.evaluate(()=>setPageCorner({smoothCapsule:false,pixelCoverage:false,nest:'scaled'},{fromLab:true}));
+    await frame();
+    await chooseTarget('#proof-target-host','G³ 三次多项式');
+    await click('#proof-method [data-proof="7"]');
+    await set('#proof-phase',.5);
+    const translated=()=>at('#proof-batch').evaluate(el=>
+      new DOMMatrixReadOnly(getComputedStyle(el).transform==='none'?'':getComputedStyle(el).transform).e*devicePixelRatio);
+    assert.ok(Math.abs(await translated()-.5)<.001);
+    await click('#proof-translate');
+    assert.equal(await translated(),0);
+    await click('#proof-translate');
+    assert.ok(Math.abs(await translated()-.5)<.001);
+    await click('#proof-apply');
+    await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
+    await click('#proof-check summary');
+    await page.waitForFunction(()=>document.getElementById('proof-matched').textContent.includes('/'));
+    assert.deepEqual(await page.evaluate(()=>[pageCornerCfg.smoothCapsule,pageCornerCfg.pixelCoverage,
+      pageCornerCfg.nest]),[true,true,'offset']);
+    assert.match(await at('#proof-active').textContent(),/G³.*两段七次/);
+    assert.match(await at('#proof-matched').textContent(),/^(\d+) \/ \1 个控件/);
+    assert.equal(await at('#proof-exceptions').textContent(),'');
+    assert.ok(await at('#proof-check').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    const fitted=await page.evaluate(()=>{
+      const cfg=exportState();
+      const visible=Array.from(document.querySelectorAll('.sc-active')).filter(e=>
+        e.offsetWidth && e.offsetHeight && e.checkVisibility());
+      const active=visible.filter(e=>e._scGeometry?.law==='poly-g3');
+      const missed=visible.filter(e=>{
+        const g=e._scGeometry;
+        return !(g?.law==='circle' && g.w===g.h) && (g?.degree!==7 || g.law!=='poly-g3');
+      }).map(e=>[e.id||e.className,e.offsetWidth,e.offsetHeight,e._scGeometry?.law]);
+      // The overview draws the selection and the surrounding shade in one SVG.
+      const flame=document.getElementById('flame-window');
+      const g=flame._scGeometry;
+      const ring=flame.querySelector('.flame-edge')?.getAttribute('d');
+      const matches=!visible.includes(flame)||!!ring&&ring===surfacePolygon(g,0)+surfacePolygon(g,2)
+        && ring!==surfacePolygon({...g,degree:3},0)+surfacePolygon({...g,degree:3},2)
+        && !/NaN|Infinity/.test(ring);
+      const wrapped=document.getElementById('demo-adaptive-bar');
+      return {law:cfg.shape.law,degree:cfg.shape.degree,svg:cfg.svgLabel,
+        high:active.filter(e=>e.dataset.scDegree==='7').length,
+        total:active.length,missed,matches,
+        profile:wrapped.hasAttribute('data-sc-wrapped')?wrapped._scGeometry?.quarter?.profile?.degree:7,
+        valid:active.every(e=>e.id==='flame-window'||e.style.clipPath?.startsWith('path(')||
+          (e.style.webkitMaskBoxImageSource||e.style.webkitMaskBoxImage||'').includes('url('))};
+    });
+    assert.equal(fitted.law,'poly-g3');
+    assert.equal(fitted.degree,7);
+    assert.equal(fitted.profile,7);
+    assert.deepEqual(fitted.missed,[]);
+    assert.ok(fitted.matches);
+    assert.ok(fitted.high>400 && fitted.high===fitted.total,JSON.stringify(fitted));
+    assert.ok(fitted.valid,JSON.stringify(fitted));
+    assert.ok(!fitted.svg.includes('两段七次'));
+    assert.equal(await outline(),pathBefore);
+    await click('#combo-input');
+    await at('#combo-drop.open').waitFor();
+    assert.ok(await at('#combo-drop').evaluate(el=>{
+      const face=el.querySelector(':scope > [data-sc-grid],:scope > svg[data-smooth-outline]');
+      return el._scGeometry?.degree===7 && (!face||getComputedStyle(el).overflow==='visible') &&
+        getComputedStyle(el.querySelector('.combo-drop-scroll')).overflowY==='auto';
+    }),'the search dropdown keeps its stroke extension and inner scroll area');
+    await key('Escape');
+    const alignedCaps=()=>page.evaluate(()=>['.sc-float-bar','#demo-toolbar-width-seg'].every(selector=>{
+      const bar=document.querySelector(selector),box=bar._scGeometry;
+      const items=Array.from(bar.querySelectorAll('button')).filter(el=>el.getClientRects().length);
+      return items.length>0 && box?.degree===7 && [items[0],items.at(-1)].every(item=>{
+        const g=item._scGeometry;
+        return g?.degree===box.degree && g.alpha===box.alpha && g.t===box.gap;
+      });
+    }));
+    assert.ok(await alignedCaps(),'toolbar endpoints must share the outer profile');
+    if(width===1440){
+      for(const w of [430,320,width]){
+        await page.setViewportSize({width:w,height});
+        await frame();
+        await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
+        assert.ok(await alignedCaps(),'toolbar endpoints at '+w);
+      }
+    }
+    await click('#proof-check summary');
+    await click('#btn-toggle-settings');
+    await click('[data-set-goto="corners"]');
+    await click('#set-degree [data-degree="6"]');
+    await chooseTarget('#set-high-host',/G⁴.*12°/);
+    assert.deepEqual(await page.evaluate(()=>[pageCornerCfg.degree,pageCornerCfg.law,pageCornerCfg.alpha]),[6,'poly-g4',12]);
+    await click('#set-degree [data-degree="3"]');
+    await page.waitForFunction(()=>!(_globalCornerRaf||_finishCorners||_offscreenCornerRaf||scDrawFrame));
+    assert.equal(await page.evaluate(()=>pageCornerCfg.degree),3);
+    assert.equal(await outline(),pathBefore);
+    await key('Escape');
+    await key('Escape');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(errors, []);
     console.log(browser.browserType().name(), width, height, dpr, '通过');

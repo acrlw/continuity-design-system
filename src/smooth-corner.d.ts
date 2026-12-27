@@ -36,8 +36,13 @@ export const SMOOTH_LAWS: {
 export type SmoothLaw = keyof typeof SMOOTH_LAWS;
 export type FitMode = 'arc' | 'pure';
 
+/** Shared target. degree selects the display fit and segs counts cubics per SVG transition. */
+export const DEFAULT_CORNER_PROFILE: Readonly<{
+  law: 'poly-g3'; alpha: 27; degree: 7; segs: 4;
+}>;
+
 export interface CurveOptions {
-  /** Default 'exp-default'. */
+  /** Default 'poly-g3'. */
   law?: SmoothLaw;
   /** Parameters declared by the selected custom curve. Unspecified values use its defaults. */
   params?: Readonly<Record<string, number>>;
@@ -149,6 +154,19 @@ export function getUnit4C1A4C(
 ): UnitCorner;
 export const getUnitCorner4C1A4C: typeof getUnit4C1A4C;
 
+export interface CornerCacheStats {
+  readonly size: number;
+  readonly limit: number;
+  readonly hits: number;
+  readonly misses: number;
+  readonly evictions: number;
+}
+/** Per-module snapshot. The source cache is shared across segmentation choices. */
+export function getCornerCacheInfo(): Readonly<{
+  sources: CornerCacheStats;
+  units: CornerCacheStats;
+}>;
+
 export interface CapsuleCubic extends Cubic {
   readonly th0: number;
   readonly th1: number;
@@ -228,7 +246,16 @@ export function solveCriticalG3K(s: number, fOverR?: number): number;
 export function buildSingleCubicG3(alphaRad: number, shiftK?: number | null): SingleCubicG3;
 
 export interface GroupOptions extends CurveOptions {
+  /** Display profile (default 7). 6 and 7 use two G³ segments per transition for the
+   *  installed law and angle pairs in HIGH_ORDER_FITS. Other shapes retain their own fits. */
+  degree?: 3 | 6 | 7;
   d?: number;
+  /** Multirow frames. The default adds a short terminal transition before offsetting. */
+  toolbarCorners?: 'continuous' | 'parallel' | 'balanced';
+  /** Override alpha for toolbar capsules, including items in wrapped rows. */
+  capsuleAlpha?: number;
+  /** Use semicircular ends for toolbar capsules when false. */
+  smoothCapsule?: boolean;
   /** Inside stroke width in CSS pixels. Default 0. */
   strokeWidth?: number;
   stroke?: string;
@@ -236,13 +263,34 @@ export interface GroupOptions extends CurveOptions {
   pixelCoverage?: boolean;
 }
 
-export interface MaskOptions extends GroupOptions {
+export interface MaskOptions extends Omit<GroupOptions, 'capsuleAlpha' | 'smoothCapsule' | 'toolbarCorners'> {
   capsule?: boolean;
   /** Retain fractional dimensions at non-integer device pixel ratios. */
   grouped?: boolean;
   /** Distance from a larger parent outline in CSS pixels. */
   inset?: number;
 }
+
+export const HIGH_ORDER_FITS: ReadonlyArray<Readonly<{law: SmoothLaw; alpha: number; label: string}>>;
+
+export interface HighOrderCorner {
+  readonly law: SmoothLaw;
+  readonly alpha: number;
+  readonly w: number;
+  readonly h: number;
+  readonly degree: 6 | 7;
+  readonly capsule: boolean;
+  readonly vertical: boolean;
+  readonly inset: number;
+  /** From a box corner to the straight-edge contact. */
+  readonly span: number;
+  /** Outer arc radius, then the visible radius after inset. */
+  readonly R: number;
+  readonly radius: number;
+}
+
+/** Returns null for an unsupported fit, size or offset. Defaults to degree 7. */
+export function resolveHighOrderCorner(w: number, h: number, options?: MaskOptions): HighOrderCorner | null;
 
 // Allow geometry-only consumers to omit the DOM library from their TypeScript project.
 type BrowserElement<K extends string> =
@@ -255,7 +303,7 @@ export function applyAnalyticSmoothMask(
 
 export interface SmoothGroup {
   refresh(changes?: GroupOptions): void;
-  outline(button: BrowserElement<'HTMLButtonElement'>, w: number, h: number): string;
+  outline(button: BrowserElement<'HTMLElement'>, w: number, h: number): string;
   destroy(): void;
 }
 

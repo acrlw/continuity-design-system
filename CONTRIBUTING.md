@@ -1,6 +1,6 @@
 # 参与开发
 
-[几何模块](src/smooth-corner.js)负责内置曲线和通用拟合。直边过渡、圆弧、胶囊、法向偏移与采样只依赖数值参数。[界面适配器](src/continuous-ui.js)负责测量、裁切、描边与焦点。页面负责交互状态和键盘行为。
+[公开入口](src/smooth-corner.js)只列出导出项。[曲率函数](src/geometry/laws.js)、[拟合表](docs/fitting.md)、[单位轮廓](src/geometry/unit.js)与[控件绘制](src/surfaces/mask.js)分别维护。直边过渡、圆弧、胶囊、法向偏移与采样只依赖数值参数。[界面适配器](src/continuous-ui.js)负责测量、裁切、描边与焦点。页面负责交互状态和键盘行为。
 
 ## 本地检查
 
@@ -8,13 +8,24 @@
 
 | 改动范围 | 同步与验证 |
 | --- | --- |
-| 新增曲率函数 | 在 `src/algorithms/` 下添加一个[定义文件](examples/blend.mjs)，按[参数协议](docs/api.md#custom-profiles)运行 `npm run build:ui` 和 `npm run capture`，再执行几何、类型与界面测试 |
-| 曲线构造、拟合、内缩、路径输出 | 修改几何模块，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
+| 新增或修改曲率函数 | 在 `src/algorithms/` 下添加[定义文件](examples/blend.mjs)，按[重新拟合](docs/fitting.md#重新拟合)运行 `npm run fit -- <id> --write` 和 `npm run fit -- --check`，再执行几何、类型与界面测试 |
+| 重算拟合表 | 修改 [求解器](scripts/fit/solve.mjs)后用 `--out` 比较新旧误差。保留原始定义，用命令再生 JSON。运行 `npm run test:fit` 检查从注册到重建的过程 |
+| 曲线构造、内缩、路径输出 | 在 `src/geometry/` 修改算法，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
 | 公共 API | 同步 [类型声明](src/smooth-corner.d.ts)、[界面类型](src/continuous-ui.d.ts)和 [API 参考](docs/api.md)，运行 `npm run test:types` 与 `npm test` |
 | 组件、裁切、描边或交互 | 改动适配器源码后运行 `npm run build:ui`，再执行浏览器测试 |
 | 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 18 节导出的设置，按需重新生成图版与手册 |
 
-`npm run build:ui` 生成[离线脚本](src/continuous-ui.global.js)，并更新[交互样本](specimen.html)中 `BEGIN generated geometry` 和 `END generated geometry` 之间的代码。几何模块和声明中的 `generated profiles` 区域也由构建器维护。请连同源码一起提交生成物。`npm test` 会核对离线脚本、图稿及测量数据，检查导出名称和文档链接，并运行[几何回归测试](tests/corner-fit.mjs)。
+[示例数据](examples/specimen-data/defaults.json)按用途分文件存放。只把静态值写进 JSON，交互状态从默认值复制。主题、示例图标、表格数据与预设供样本页使用，几何模块不会加载它们。
+
+| 要修改的内容 | 唯一来源 |
+| --- | --- |
+| 全站和画布共用的曲线参数 | [defaults.json](examples/specimen-data/defaults.json) 的 `SHARED_CORNER_DEFAULTS` |
+| 画布尺寸、曲线名称与预设 | [corners.json](examples/specimen-data/corners.json) |
+| 工作台默认停靠位置与重置 | [workbench.json](examples/specimen-data/workbench.json) |
+| 单位轮廓的数值参数与列含义 | [拟合表](src/geometry/data/README.md) |
+| 选中底色的运动与取消条件 | [motion.js](templates/motion.js) |
+
+`npm run build:ui` 生成[单文件几何模块](standalone/smooth-corner.js)、[离线脚本](src/continuous-ui.global.js)、曲线注册表及类型声明中的 `generated profiles` 区域。[交互样本](specimen.html)中的 `generated geometry`、`generated specimen data` 和 `generated selection motion` 也由构建器维护。改动对应的源文件即可。新增模块使用相对路径、具名导入和具名函数或常量导出，拟合表用 JSON 默认导入。单文件构建会检查依赖关系、导出和重名。请连同源码一起提交生成物。`npm test` 会核对离线脚本、图稿及测量数据，检查导出名称和文档链接，并运行[几何回归测试](tests/corner-fit.mjs)。
 
 ### 几何验证
 

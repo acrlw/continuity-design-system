@@ -1,4 +1,5 @@
-// Copy this file to src/algorithms/ to register the profile in the specimen.
+// Copy to src/algorithms/blend.mjs. After editing F, run npm run fit -- blend --write.
+// To add a slider setting, run npm run fit -- blend --param mix=0.75 --write.
 export default {
   id: 'blend',
   label: '多项式混合缓和',

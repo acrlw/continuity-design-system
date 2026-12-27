@@ -54,7 +54,15 @@ function run([key,flag,file,...rest]){
   if(!own(spec.media,key)||rest.length||flag&&(!file||!['--theme','--settings'].includes(flag)))throw Error(usage);
   const current=flag==='--settings'?decode(JSON.parse(readFileSync(file,'utf8'))):null;
   if(flag==='--settings'){
+    // Snapshots exported before high-order rendering described cubic SVG only.
+    // Preserve their original display when replaying them with the new defaults.
+    if(current?.shape && typeof current.shape==='object' &&
+       !own(current.shape,'displayDegree') && !own(current.shape,'displayTopology')){
+      current.shape.displayDegree=3;
+      current.shape.displayTopology=current.shape.topology;
+    }
     validate(current);
+    if(![3,6,7].includes(current.shape.displayDegree))throw Error('shape.displayDegree 仅支持 3、6 或 7。');
     validateCurve(current.shape);
     const {cornerLaw,exponent:n}=current.shape;
     if(cornerLaw==='squircle-4'&&(!Number.isFinite(n)||n<2||n>8))
@@ -65,7 +73,7 @@ function run([key,flag,file,...rest]){
   const {defaults:d,scale,spacing,accessibility}=spec, route=spec.media[key];
   const chosen=current??{...d,color:spec.themes[theme].color,meta:{...d.meta,theme,themeName:spec.themes[theme].name}};
   const {cornerLaw:law,entryAngleDeg:alpha,capsuleAngleDeg,fitMode,fitSegments:segs,optimize,exponent,params}=chosen.shape;
-  const rect={law,alpha,fitMode,segs,optimize,n:exponent,params};
+  const rect={law,alpha,fitMode,segs,degree:chosen.shape.displayDegree,optimize,n:exponent,params};
   const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
   console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
     rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,

@@ -1,0 +1,148 @@
+{
+  "NEUTRAL_TOKENS": [
+    {
+      "name": "页面背景",
+      "varName": "--bg-page",
+      "role": "底层画布留白"
+    },
+    {
+      "name": "卡片底色",
+      "varName": "--surface",
+      "role": "正文与纸面承载区"
+    },
+    {
+      "name": "柔和底灰",
+      "varName": "--surface-subtle",
+      "role": "表头与次级区域"
+    },
+    {
+      "name": "正文文字",
+      "varName": "--ink-primary",
+      "role": "主标题与正文"
+    },
+    {
+      "name": "次级文字",
+      "varName": "--ink-secondary",
+      "role": "说明文字与引言"
+    },
+    {
+      "name": "注释文字",
+      "varName": "--ink-note",
+      "role": "页眉、注释与刻度数字"
+    }
+  ],
+  "SEMANTIC_TOKENS": [
+    {
+      "name": "重点强调",
+      "varName": "--accent",
+      "role": "主按钮、焦点与激活项"
+    },
+    {
+      "name": "柔和浅底",
+      "varName": "--accent-soft",
+      "role": "悬停高亮与选中行背景"
+    },
+    {
+      "name": "按钮文字",
+      "varName": "--accent-ink",
+      "role": "主按钮上与强调色搭配的文字和图标"
+    },
+    {
+      "name": "达标绿",
+      "varName": "--success",
+      "role": "达标状态与安全区间"
+    },
+    {
+      "name": "提醒橙",
+      "varName": "--warning",
+      "role": "预警线与数据同步提示"
+    },
+    {
+      "name": "警示红",
+      "varName": "--danger",
+      "role": "预算红线、报错与阻塞热点"
+    }
+  ],
+  "VIZ_TOKENS": [
+    {
+      "name": "主蓝",
+      "varName": "--viz-1",
+      "role": "主曲线，实线与圆点"
+    },
+    {
+      "name": "朱红",
+      "varName": "--viz-2",
+      "role": "对比基线，虚线与方块"
+    },
+    {
+      "name": "蓝绿",
+      "varName": "--viz-3",
+      "role": "第三组，点线与菱形"
+    },
+    {
+      "name": "紫红",
+      "varName": "--viz-4",
+      "role": "第四组，短虚线与三角"
+    },
+    {
+      "name": "琥珀",
+      "varName": "--viz-5",
+      "role": "第五组，点划线与叉号"
+    },
+    {
+      "name": "天蓝",
+      "varName": "--viz-6",
+      "role": "第六组，长虚线与空心圆"
+    }
+  ],
+  "VIZ_KEY_SERIES": [
+    {
+      "id": "S1",
+      "color": 1,
+      "dash": "",
+      "marker": "circle",
+      "symbol": "M-3.5 0a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0"
+    },
+    {
+      "id": "S2",
+      "color": 2,
+      "dash": "6 3",
+      "marker": "square",
+      "symbol": "M-3.2 -3.2h6.4v6.4h-6.4z"
+    },
+    {
+      "id": "S3",
+      "color": 3,
+      "dash": "2 2",
+      "marker": "diamond",
+      "symbol": "M0 -4.4 4.4 0 0 4.4 -4.4 0z"
+    },
+    {
+      "id": "S4",
+      "color": 4,
+      "dash": "4 2",
+      "marker": "triangle",
+      "symbol": "M0 -4.1 4.1 3.3 -4.1 3.3z"
+    },
+    {
+      "id": "S5",
+      "color": 5,
+      "dash": "8 3 2 3",
+      "marker": "cross",
+      "symbol": "M-3.2 -3.2 3.2 3.2M3.2 -3.2 -3.2 3.2"
+    },
+    {
+      "id": "S6",
+      "color": 6,
+      "dash": "10 3",
+      "marker": "ring",
+      "symbol": "M-3.3 0a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0"
+    }
+  ],
+  "CHART_DEFAULTS": {
+    "band": true,
+    "raw": true,
+    "ema": 0.88,
+    "hoverIdx": 30
+  }
+}

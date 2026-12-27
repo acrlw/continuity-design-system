@@ -11,20 +11,17 @@ const start = html.indexOf('// BEGIN generated geometry');
 const end = html.indexOf('// END generated geometry', start);
 const insetStart = html.indexOf('function innerExtent(', end);
 const insetEnd = html.indexOf('function insetFrame(', insetStart);
-const surfaceStart = html.indexOf('function controlSurfacePath(');
-const surfaceEnd = html.indexOf('function smoothCoverageTile(', surfaceStart);
 const previewStart = html.indexOf('const previewCornerPaths=');
 const previewEnd = html.indexOf('function drawSmoothSurface(', previewStart);
 assert.ok(start >= 0 && end > start, '未找到样本中的圆角几何代码');
 assert.ok(insetStart > end && insetEnd > insetStart, '未找到样本中的内框几何代码');
-assert.ok(surfaceStart>0 && surfaceEnd>surfaceStart && previewStart>0 && previewEnd>previewStart,
+assert.ok(previewStart>0 && previewEnd>previewStart,
   '未找到样本中的控件预览代码');
 const specimen = Function(`"use strict";\n${html.slice(start, end)}
   ${html.slice(insetStart, insetEnd)}
-  ${html.slice(surfaceStart, surfaceEnd)}
   ${html.slice(previewStart, previewEnd)}
   return { liveSurfacePath, previewCornerPaths, get previewPathChars(){return previewPathChars},
-    scInsetGeometry, getUnitCapsuleData, UNIT_CACHE };`)();
+    scInsetGeometry, getUnitCapsuleData, getCornerCacheInfo };`)();
 
 // 原版 27° 各段的 p1、p2、p3 坐标按单位半径取九位小数后计算摘要。
 const original27 = {
@@ -521,4 +518,4 @@ if (process.argv.includes('--dense')) {
 }
 
 for (let i=0; i<600; i++) specimen.getUnitCapsuleData('poly-g5', i/10+1, 4, 'arc');
-assert.equal(specimen.UNIT_CACHE.size, 512, '连续调角度时缓存应保持有界');
+assert.equal(specimen.getCornerCacheInfo().units.size, 512, '连续调角度时缓存应保持有界');

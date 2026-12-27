@@ -23,14 +23,17 @@ export function embedProfiles(text, lines) {
   return text.slice(0, first) + [start, ...lines, text.slice(last)].join('\n');
 }
 
-// The standalone page owns its DOM adapter. Only inject the math used by both renderers.
 export function embedGeometry(html, source) {
-  const begin = '// BEGIN generated geometry';
+  return embedScript(html, 'geometry', source.slice(0, marker(source, '// END shared geometry')));
+}
+
+export function embedScript(html, label, source) {
+  const begin = '// BEGIN generated ' + label;
   const start = marker(html, begin) + begin.length;
-  const end = marker(html, '// END generated geometry');
-  const body = classicBody(source.slice(0, marker(source, '// END shared geometry')));
+  const end = marker(html, '// END generated ' + label);
+  const body = classicBody(source);
   if (start >= end || !body || /<\/?script\b/i.test(body) || /<\/?script\b/i.test(html.slice(start, end))) {
-    throw new Error('Invalid inline geometry boundaries');
+    throw new Error('Invalid inline boundaries for ' + label);
   }
   return html.slice(0, start) + '\n' + body + '\n' + html.slice(end);
 }

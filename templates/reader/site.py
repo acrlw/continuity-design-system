@@ -45,7 +45,7 @@ def configuration(source: Path) -> dict[str, str]:
     if not isinstance(data, dict):
         raise ValueError("site.json 应为 JSON 对象")
     config = {"locale": "zh-CN", "description": "", "defaultFlow": "margin",
-              "defaultLaw": "cubic-g3", **data}
+              "defaultLaw": "poly-g3", **data}
     for key in ("title", "mark", "locale", "storageKey", "defaultFlow", "defaultLaw"):
         if not isinstance(config.get(key), str) or not config[key].strip():
             raise ValueError(f"site.json 需要非空字符串 {key}")

@@ -1157,10 +1157,20 @@
     }
   },
   "smoothCorner": {
+    "displayDegree": {
+      "$value": 7,
+      "$type": "number",
+      "$description": "界面缓和曲线的 Bézier 次数。"
+    },
+    "displayPiecesPerRamp": {
+      "$value": 2,
+      "$type": "number",
+      "$description": "界面每侧缓和曲线的段数，中间圆弧另计。"
+    },
     "segmentsPerCorner": {
       "$value": 8,
       "$type": "number",
-      "$description": "每个矩形角的三次曲线总数，含两侧缓和曲线。"
+      "$description": "SVG 每个矩形角的三次曲线总数，含两侧缓和曲线。"
     },
     "alphaDeg": {
       "$value": 27,
@@ -1169,7 +1179,7 @@
     "segmentsPerRamp": {
       "$value": 4,
       "$type": "number",
-      "$description": "保留圆弧时，每侧缓和曲线的拟合段数。"
+      "$description": "SVG 保留圆弧时每侧三次曲线的段数，可选 4、8、16。"
     },
     "capsuleAlphaDeg": {
       "$value": 27,
@@ -1187,7 +1197,7 @@
     },
     "$extensions": {
       "design.continuity": {
-        "law": "exp-default",
+        "law": "poly-g3",
         "lightweightLaw": "cubic-g3",
         "fitMode": "arc-ramp",
         "optimize": true,

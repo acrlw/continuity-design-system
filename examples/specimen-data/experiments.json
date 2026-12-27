@@ -1,0 +1,49 @@
+{
+  "EXAMPLE_RUNS": [
+    {
+      "id": "r1",
+      "name": "ppo_humanoid_g_inf_s42",
+      "ret": 384.2,
+      "dt": 1.92,
+      "kl": 0.0114,
+      "ok": "达标",
+      "sel": true
+    },
+    {
+      "id": "r2",
+      "name": "ppo_humanoid_baseline",
+      "ret": 356.8,
+      "dt": 2.18,
+      "kl": 0.0189,
+      "ok": "超时",
+      "sel": true
+    },
+    {
+      "id": "r3",
+      "name": "sac_alpha_auto_v3",
+      "ret": 308.6,
+      "dt": 1.84,
+      "kl": 0.0092,
+      "ok": "达标",
+      "sel": false
+    },
+    {
+      "id": "r4",
+      "name": "ppo_lr_3e4_high_kl",
+      "ret": 341,
+      "dt": 1.96,
+      "kl": 0.0238,
+      "ok": "预警",
+      "sel": false
+    },
+    {
+      "id": "r5",
+      "name": "td3_smooth_policy_v2",
+      "ret": 274.5,
+      "dt": 1.71,
+      "kl": 0.0076,
+      "ok": "达标",
+      "sel": false
+    }
+  ]
+}

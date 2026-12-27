@@ -18,9 +18,9 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 | [绘制和导出 SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 04 节提供独立画布。拖动起弯距离、接入角或内缩量，在曲率图上点选读数。可直接下载 SVG，或选「应用到全站」更新其他控件。 |
 | [导出主题](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 在第 01 节选配色，在底部「外观设置」调整字体与密度，再从同一页的第 18 节导出 JSON、DTCG 或 CSS。 |
 
-全局菜单内置 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认的指数缓和从零逐渐增至圆弧曲率。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
+全局菜单内置 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认采用 G³ 三次多项式。曲率从零增至圆弧曲率，在两端对弧长的导数均为零。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
 
-要比较自己的曲线，在 `src/algorithms/` 下添加一个[曲率定义文件](examples/blend.mjs)。[构建样本](docs/api.md#custom-profiles)时，全局菜单和第 04 节会用同一份定义生成选项和滑杆，第 18 节会导出曲线标识及参数。
+将[示例](examples/blend.mjs)复制到 `src/algorithms/blend.mjs`，运行 `npm run fit -- blend --write`，即可在样本第 04 节比较 4C、8C、16C。修改函数后重复同一条命令。见[重新拟合](docs/fitting.md#重新拟合)与[参数定义](docs/api.md#custom-profiles)。
 
 ## 让 AI Agent 使用设计规范
 
@@ -64,15 +64,21 @@ python3 -B "$READER/site.py" build content public
 </button>
 <script src="./src/continuous-ui.global.js"></script>
 <script>
-  const ui = ContinuityUI.bindContinuousUI(document, { alpha: 27, capsuleAlpha: 20 })
+  const ui = ContinuityUI.bindContinuousUI(document)
 </script>
 ```
 
 `data-continuous="16"` 指定 16 px 的起弯距离。[界面适配器](docs/api.md#continuous-ui)会识别 `role="tab"`、`.ds-btn`、`.ds-card` 等控件，随尺寸变化更新裁切、描边和焦点环。应用负责选中状态和键盘操作。卸载时调用 `ui.destroy()`。
 
+### 高阶圆角与批量绘制
+
+在[第 04 节](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关和窄端帽优先用 12°。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
+
+用同一条曲率函数预览整页的[两段六次](specimen.html?profile=poly-g3@27&degree=6#surface-proof)和[两段七次](specimen.html?profile=poly-g3@27&degree=7#surface-proof)。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
+
 ### 生成 SVG 路径
 
-[Continuous Corners](src/smooth-corner.js) 是独立的几何模块，无运行时依赖。以下 ES 模块从仓库根目录导入，返回值可直接用作 SVG 的 `<path d="…">`。
+[Continuous Corners](src/smooth-corner.js) 是公开入口。按功能拆分的[源码](src/geometry/unit.js)与[拟合数据](docs/fitting.md)分别维护。如果只复制一个文件，用[单文件版](standalone/smooth-corner.js)。两者均无第三方运行时依赖。以下 ES 模块从仓库根目录导入，返回值可直接用作 SVG 的 `<path d="…">`。
 
 ```js
 import { buildSmoothRectPath, buildExactOffsetRectPath } from './src/smooth-corner.js'
@@ -85,7 +91,7 @@ const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 
 ## 曲线与拟合
 
-同样的圆角半径可以对应不同的转角。Continuous Corners 用曲率随弧长的变化描述直边如何接入圆弧，再用三次 Bézier 曲线拟合。默认方案在圆弧两侧各用四段三次曲线，接点处匹配位置、切向和曲率（G²）。
+界面绘制和 SVG 导出共享曲率随弧长变化的目标函数，分别拟合。界面用每侧两段七次曲线，接点同时匹配位置、切向、曲率及曲率对弧长的导数（G³）。SVG 保留中间圆弧，每侧默认用 4 段三次曲线（G²），也可在第 04、18 节选择 8C 或 16C。
 
 **为什么还要检查段内的曲率？** 在 [20° 接入角的对照试验](docs/join-analysis.md)中，两种拟合都满足 G²，但等弧长分段的曲率在 6.826 px 处达到局部峰值，到 6.948 px 的接点时回落了 **2.18%**。优化拟合将接点移至 5.975 px，重新求解控制柄，四段缓入曲线的曲率全程单调不减。
 
