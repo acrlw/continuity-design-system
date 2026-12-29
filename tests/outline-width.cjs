@@ -326,9 +326,40 @@ async function check(browser, dpr) {
   }
 }
 
+// A button's inline overflow:hidden can trim the fraction of the last
+// pixel column outside its snapped box. Measure both sides during a drag.
+async function checkResizeEdges(browser,dpr) {
+  const page=await browser.newPage({viewport:{width:384,height:100},deviceScaleFactor:dpr});
+  try {
+    await page.setContent('<!doctype html><style>button{position:absolute!important;top:24px;height:40px;--ct-stroke:black;background:white!important}</style>'+
+      '<button class="ds-btn" data-continuous="12" data-continuous-stroke="1" style="left:6.17px;width:152.25px;overflow:hidden"></button>'+
+      '<button class="ds-btn" data-continuous="capsule" data-continuous-stroke="1" style="left:182px;width:175.333px;overflow:hidden"></button>');
+    await page.addStyleTag({path:path.join(__dirname,'../templates/base.css')});
+    await page.addScriptTag({path:path.join(__dirname,'../src/continuous-ui.global.js')});
+    await page.evaluate(()=>{
+      const ui=ContinuityUI.bindContinuousUI(document);
+      ui.refresh();
+      // Hold only the idle timeout while the two screenshots are read.
+      const timer=window.setTimeout;
+      window.setTimeout=(fn,ms,...args)=>ms===100?-1:timer(fn,ms,...args);
+      dispatchEvent(new Event('resize'));
+      dispatchEvent(new Event('resize'));
+    });
+    const buttons=page.locator('button[data-sc-resize]');
+    assert.equal(await buttons.count(),2);
+    for(const button of await buttons.all()){
+      const widths=await measure(page,button,dpr);
+      assert.ok(widths.every(w=>Math.abs(w-dpr)<.08),'Fractional resize stroke at '+dpr+'×: '+widths.join(', '));
+    }
+  } finally {await page.close()}
+}
+
 async function run(browser, scales) {
   try {
-    for (const dpr of scales) await check(browser, dpr);
+    for (const dpr of scales) {
+      if(dpr===1 || dpr===2)await checkResizeEdges(browser,dpr);
+      await check(browser, dpr);
+    }
   } finally {
     await browser.close();
   }

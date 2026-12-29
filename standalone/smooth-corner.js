@@ -4585,7 +4585,16 @@ function createResizePreview(root) {
         sheet.insertRule(target+'{-webkit-mask-box-image:none!important;clip-path:'+clip+'!important}');
       };
       add(selector,0);
-      if(grid.strokeWidth)add(selector+' > [data-area-line]',grid.strokeWidth);
+      if(grid.strokeWidth){
+        add(selector+' > [data-area-line]',grid.strokeWidth);
+        // An inline overflow:hidden can round a fractional edge inward
+        // before the polygon clips the stroke. Preserve its 1 px bleed on
+        // buttons and explicitly non-scrolling hosts only.
+        if(win.CSS.supports('overflow-clip-margin','1px')){
+          sheet.insertRule(':is(button,[data-continuous-edge])'+selector+
+            '{overflow:clip!important;overflow-clip-margin:1px}');
+        }
+      }
       rules.set(grid,id);
     }
     el.dataset.scResize=rules.get(grid)+(el._scMaskSig?.sized?' sized':'');
