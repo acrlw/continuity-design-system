@@ -4496,6 +4496,110 @@ function toolbarPath(w, h, quarter, inset = 0) {
   return commands.filter(Boolean).join(' ') + ' Z';
 }
 
+// src/surfaces/stretch.js
+// Transformed slices can be antialiased separately, leaving a translucent
+// seam. Check shared ancestors only once per measurement pass.
+function stableTransform(el,cache) {
+  if(!el)return true;
+  if(cache?.has(el))return cache.get(el);
+  const cs=getComputedStyle(el);
+  const stable=cs.transform==='none' && cs.translate==='none' && cs.rotate==='none' && cs.scale==='none'
+    && cs.animationName==='none' && !/transform|translate|rotate|scale/.test(cs.willChange+' '+cs.transitionProperty)
+    && !(cs.transitionProperty==='all' && parseFloat(cs.transitionDuration)>0)
+    && stableTransform(el.parentElement||el.getRootNode().host,cache);
+  cache?.set(el,stable);
+  return stable;
+}
+
+function canStretchCoverage(el,cs,cache) {
+  // Floating surfaces can start a slide after mounting, even if the current
+  // motion preference suppresses their transition at measurement time.
+  return Number.isInteger(window.devicePixelRatio) && cs.writingMode==='horizontal-tb'
+    && cs.position!=='fixed'
+    && !el.matches('[role="tab"],.ds-tab,[data-selection-motion] > *')
+    && stableTransform(el,cache);
+}
+
+function coverageWithinLimit(w,h,pad,limit) {
+  const W=w+2*pad,H=h+2*pad;
+  return W<=8192 && H<=8192 && W*H<=limit;
+}
+
+// Anchor each point to its nearer edge. Only the horizontal and vertical
+// runs cross the middle of a stretchable axis. Compute the inner edge on
+// the same normals, preserving the original circle centre and entrance angle.
+function resizeClip(shape,stroke,ratio) {
+  const {w,h,span,radius,inset}=shape;
+  const curve=stroke ? {...shape,w:w-2*stroke,h:h-2*stroke,span:span-stroke,
+    radius:radius-stroke,inset:inset+stroke} : shape;
+  const coord=(x,size)=>x<size/2 ? +x.toFixed(4)+'px' : 'calc(100% - '+ +(size-x).toFixed(4)+'px)';
+  const points=[];
+  eachHighOrderPoint(curve,1/(64*ratio),(x,y)=>{
+    points.push(coord(x+stroke,w)+' '+coord(y+stroke,h));
+  });
+  if(stroke) {
+    // The outside mask clips this ring. Leave one CSS pixel of bleed, as in
+    // the raster stroke. Close the inner path before tracing the outer box.
+    const end='calc(100% + 1px)';
+    points.push(points[0],'-1px -1px','-1px '+end,end+' '+end,end+' -1px','-1px -1px');
+  }
+  return 'polygon(evenodd,'+points.join(',')+')';
+}
+
+// Compositing two masks per control is expensive while the whole grid moves.
+// A temporary rule per distinct tile lets the browser reuse both clips across
+// controls. Removing the rules reveals the original, untouched area masks.
+let resizeRuleId=0;
+function createResizePreview(root) {
+  const scope=root.getRootNode(),win=(root.ownerDocument||root).defaultView;
+  const supported='adoptedStyleSheets' in scope && win?.CSSStyleSheet?.prototype?.replaceSync
+    && win.CSS.supports('clip-path','polygon(evenodd,0 0,0 100%,100% 0)');
+  const rules=new Map(),active=new Set();
+  let sheet,timer=0,touched=false;
+  function show(el,grid) {
+    if(!supported || !grid?.shape)return;
+    touched=true;
+    // Leave a single layout change on its sliced mask. Only a second batch
+    // within the idle window needs a lighter clip for continuous motion.
+    if(!timer || active.has(el))return;
+    if(!sheet) {
+      sheet=new win.CSSStyleSheet();
+      scope.adoptedStyleSheets=[...scope.adoptedStyleSheets,sheet];
+    }
+    if(!rules.has(grid)){
+      const id=++resizeRuleId,selector='[data-sc-resize="'+id+'"]';
+      const add=(target,width)=>{
+        const clip=resizeClip(grid.shape,width,grid.ratio);
+        sheet.insertRule(target+'{-webkit-mask-box-image:none!important;clip-path:'+clip+'!important}');
+      };
+      add(selector,0);
+      if(grid.strokeWidth)add(selector+' > [data-area-line]',grid.strokeWidth);
+      rules.set(grid,id);
+    }
+    el.dataset.scResize=rules.get(grid);
+    active.add(el);
+  }
+  function clear(el) {
+    if(active.delete(el))el.removeAttribute('data-sc-resize');
+  }
+  function finish() {
+    win.clearTimeout(timer);
+    timer=0;
+    if(!sheet)return;
+    for(const el of active)clear(el);
+    scope.adoptedStyleSheets=scope.adoptedStyleSheets.filter(s=>s!==sheet);
+    sheet=null;
+    rules.clear();
+  }
+  function settle() {
+    if(!touched)return;
+    touched=false;
+    win.clearTimeout(timer);
+    timer=win.setTimeout(finish,100);
+  }
+  return {show,clear,settle,finish};
+}
+
 // src/surfaces/coverage.js
 // 分数倍率下尽量让外延在 CSS 和设备网格上都为整数，避免蒙版平移到视口边界以外。
 function smoothCoveragePad(ratio,strokeWidth) {
@@ -4512,23 +4616,27 @@ function smoothCoveragePad(ratio,strokeWidth) {
   return pad;
 }
 
-// 面积积分只需覆盖四角和相邻的直边。整图按设备像素计，外框和内描边共用这张网格。
-function smoothCoverageGrid(w,h,ratio,span,keepSize,strokeWidth,bold) {
+// All lengths here are device pixels except W and H (the sampled CSS box).
+// Keep the cut in a straight run, with room for interpolation on both sides.
+function smoothCoverageGrid(w,h,ratio,span,keepSize,strokeWidth,bold,stretch=false) {
   const iw=Math.round(w*ratio),ih=Math.round(h*ratio);
   const pad=smoothCoveragePad(ratio,strokeWidth);
-  const depth=(Math.ceil(span+2)+1)*Math.ceil(ratio);
+  const depth=(Math.ceil(Math.max(span,strokeWidth,bold?1.5:0))+3)*Math.ceil(ratio);
   const iw2=Math.min(iw,2*depth),ih2=Math.min(ih,2*depth);
-  const fullW=iw+2*pad,fullH=ih+2*pad,pixels=fullW*fullH;
-  // 大面板保留整图，避免平移时分片接缝透底。单张 RGBA 蒙版最多占 32 MiB。
+  const fullW=iw+2*pad,fullH=ih+2*pad;
   const controlLimit=Math.max(strokeWidth?32000:16000,(bold?16000:10000)*ratio*ratio);
   const cachePixels=!Number.isInteger(ratio)?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
-  if(iw2*ih2>220000 || fullW>8192 || fullH>8192 || pixels>(strokeWidth?8*1024*1024:cachePixels))return null;
+  const limit=strokeWidth?8*1024*1024:cachePixels;
+  if(iw2*ih2>220000 || !coverageWithinLimit(iw,ih,pad,limit))return null;
+  const cut=stretch && Number.isInteger(ratio) ? depth-ratio+pad : 0;
+  const sliceX=iw>=2*depth?cut:0,sliceY=ih>=2*depth?cut:0;
+  const imageW=sliceX?iw2+2*pad:fullW,imageH=sliceY?ih2+2*pad:fullH;
   // Preserve fractional cap dimensions. For rectangles, rounding a nearly
   // full corner down past the two contacts would reverse the straight edge
   // and its inward normal. Remove only whole pixel rows of the straight run.
-  const W=keepSize||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
-  const H=keepSize||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
-  return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
+  const W=!sliceX&&(keepSize||iw2<2*span*ratio) ? w-(iw-iw2)/ratio : iw2/ratio;
+  const H=!sliceY&&(keepSize||ih2<2*span*ratio) ? h-(ih-ih2)/ratio : ih2/ratio;
+  return {W,H,iw2,ih2,pad,ratio,sliceX,sliceY,imageW,imageH,limit,cacheable:imageW*imageH<=cachePixels};
 }
 
 // 沿外轮廓画两倍宽的线。父元素只裁一次，保留内半边，直边和曲线共用同一条边界。
@@ -4566,7 +4674,14 @@ function expandSmoothCoverage(src,dst){
   for(let y=midY;y<midY+dy;y++)b.copyWithin(y*W,(midY-1)*W,midY*W);
 }
 
-function smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad=0,W=iw2,H=ih2,flat=0,gap=0,trimLeft=0,refine=false) {
+function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine=false) {
+  const {ratio,pad,sliceX,sliceY,imageW:W,imageH:H}=grid;
+  const iw2=grid.iw2+2*pad,ih2=grid.ih2+2*pad;
+  // mask-box-image slices are source pixels. Its destination widths are CSS
+  // lengths. Both masks, including their outsets, use exactly the same cuts.
+  const sizing=sliceX||sliceY
+    ? sliceY+' '+sliceX+' fill / '+sliceY/ratio+'px '+sliceX/ratio+'px'
+    : '0 fill / 0';
   const points=[];
   const tolerance=.00125/ratio/(refine?16:1);
   const width=(iw2-2*pad)/ratio,height=(ih2-2*pad)/ratio;
@@ -4616,20 +4731,22 @@ function smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad=0,W=iw2,H=i
     }
     if(frame!==pixels)expandSmoothCoverage(pixels,frame);
     dest.putImageData(frame,0,0);
-    // 缩放或半像素平移时，浏览器会对每片独立抗锯齿。整图只合成一次，避免接缝透底。
-    return `url("${out.toDataURL()}") 0 fill / 0 / ${pad / ratio}px stretch`;
+    return 'url("'+out.toDataURL()+'") '+sizing+' / '+pad/ratio+'px stretch';
   }
   const line=strokeWidth?render(strokeWidth):'',active=bold&&line!==null?render(1.5):'';
   if(line===null||active===null){
     // 小接入角的短弦可能先于真实曲线发生内缩翻转。加密一次，仍退化则交给矢量描边。
-    return refine?null:smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad,W,H,flat,gap,trimLeft,true);
+    return refine?null:smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,true);
   }
-  return {outer:render(0),line,bold:active,outset:pad/ratio};
+  const shape=typeof path!=='string' && !bold && path.radius>strokeWidth ? path : null;
+  const stretch=sliceX||sliceY ? {...grid,shape,strokeWidth} : null;
+  return {outer:render(0),line,bold:active,outset:pad/ratio,stretch};
 }
 
-// 描边和外形各用一张完整的覆盖率图，共用同一像素网格。
+// Cache the source images. A longer straight edge does not change their key.
 const smoothTileCache=new Map();
 const smoothCanSlice=typeof CSS!=='undefined' && CSS.supports('-webkit-mask-box-image','url("x") 1 fill / 1px / 0 stretch');
+const smoothCrispSampling=smoothCanSlice && CSS.supports('image-rendering','crisp-edges');
 // 位图覆盖率与矢量裁剪共用这条路径。d 为局部起弯距离，t 为从最外层累计的内缩量。
 function controlSurfacePath(w,h,d,opts,cap,t) {
   if (opts.quarter) return toolbarPath(w,h,opts.quarter,t);
@@ -4646,16 +4763,26 @@ function highOrderSurface(w,h,d,opts,cap,inset) {
 }
 function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0,ratio=window.devicePixelRatio||1) {
   if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth&&!opts.quarter) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
+  // Match the WebKit sampling branch in the specimen. At fractional zoom its
+  // resampled 1.5 px selection can gain a partial row on the bottom edge.
+  // Draw both selection states on the same vector grid in that case.
+  const selection=bold||strokeWidth===1.5;
+  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat)return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
+  const svgCap=cap && !shape && !opts.quarter ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts) : null;
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :
-    cap ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts).Dcap-inset : d;
+    svgCap ? svgCap.Dcap-inset : d;
   // For a wrapped toolbar the item and the outer frame share a quarter.
   // Only the texture has integer dimensions. The paths retain their layout
   // dimensions, including the fraction left over at either tip.
-  const grid=smoothCoverageGrid(w,h,ratio,span,cap||!!opts.quarter,strokeWidth,bold||strokeWidth===1.5);
+  // A shorter cap can change its angle. Keep its full mask until both ends
+  // fit at the requested angle and only stretch along the long axis.
+  const stretch=opts.stretch && !opts.quarter && !flat && !gap && !(shape||svgCap)?.adjusted;
+  const depth=stretch && cap ? Math.max(span,Math.min(w,h)/2) : span;
+  const grid=smoothCoverageGrid(w,h,ratio,depth,cap||!!opts.quarter,strokeWidth,selection,stretch);
   if(!grid)return null;
-  const {W,H,iw2,ih2,pad,fullW,fullH,cacheable}=grid;
-  const key=[fullW,fullH,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,shape?.pieces,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
+  const {W,H,sliceX,sliceY,imageW,imageH,cacheable}=grid;
+  const key=[imageW,imageH,sliceX,sliceY,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,shape?.pieces,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
   if(smoothTileCache.has(key)){
     const tile=smoothTileCache.get(key);
     smoothTileCache.delete(key);
@@ -4667,7 +4794,7 @@ function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,g
   // Trim straight portions only. Retain R and the original inset for both
   // the full-size and compressed shapes, including fractional cap heights.
   const original=shape?{...shape,w:W+a+b,h:H}:controlSurfacePath(W+a+b,H,d,opts,cap,inset);
-  const value=smoothCoverageImage(original,iw2+2*pad,ih2+2*pad,ratio,strokeWidth,bold,pad,fullW,fullH,flat,gap,a);
+  const value=smoothCoverageImage(original,grid,strokeWidth,bold,flat,gap,a);
   // 大图由元素本身复用，不在共享缓存中累积每个窗口尺寸。
   if(!cacheable)return value;
   // 1×、2× 的小图多保留一组常用角度。切换显示器后立即收回超出新上限的缓存。
@@ -4741,13 +4868,34 @@ export function applyAnalyticSmoothMask(el,options={}) {
   applySmoothMasks([{el,options}]);
 }
 
+// Use the observer's border box directly. A sliced axis has a minimum length,
+// an unsliced one must stay fixed (notably the short side of a capsule).
+function resizeSmoothMask(entry,ratio,preview) {
+  const paint=entry.target._scMaskSig,grid=paint?.stretch,box=entry.borderBoxSize?.[0];
+  if(!grid || paint.hidden || !box || grid.ratio!==ratio)return false;
+  const w=Math.round(box.inlineSize*ratio),h=Math.round(box.blockSize*ratio);
+  if((grid.sliceX?w<grid.iw2:w!==grid.iw2) || (grid.sliceY?h<grid.ih2:h!==grid.ih2)
+      || !coverageWithinLimit(w,h,grid.pad,grid.limit))return false;
+  if(w!==paint.w*ratio || h!==paint.h*ratio) {
+    preview.show(entry.target,grid);
+    paint.w=w/ratio;
+    paint.h=h/ratio;
+  }
+  return true;
+}
+
 // 同一批控件先去掉备用边框，再一起测量。逐个插入描边会使下一次测量反复触发布局。
 function applySmoothMasks(entries) {
   if(!entries.length || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
   const ready=[], initial=[];
   for(const entry of entries){
     const {el,options}=entry;
-    if(!el || !el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))continue;
+    if(!el)continue;
+    if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility())){
+      // A hidden control may have changed profile since the last visible frame.
+      if(el._scMaskSig)el._scMaskSig.hidden=true;
+      continue;
+    }
     if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){
       const {w,h}=smoothBoxSize(el,getComputedStyle(el),options.grouped);
       if(!(w>0 && h>0))continue;
@@ -4760,25 +4908,34 @@ function applySmoothMasks(entries) {
     el.style.borderRadius='0';
     el.style.borderWidth='0';
   }
+  const stable=new Map();
   const measured=ready.map(({el,options})=>{
     const cs=getComputedStyle(el);
-    return {el,options,position:cs.position,...smoothBoxSize(el,cs,options.grouped)};
+    const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);
+    return {el,options,position:cs.position,stretch,...smoothBoxSize(el,cs,options.grouped)};
   });
   measured.forEach(paintSmoothMask);
 }
 
-function paintSmoothMask({el,options,w,h,position}) {
-  if(!(w>0 && h>0))return;
+function paintSmoothMask({el,options,w,h,position,stretch}) {
+  if(!(w>0 && h>0)){
+    if(el._scMaskSig)el._scMaskSig.hidden=true;
+    return;
+  }
   let {
     law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
     strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
   }=options;
   if(params)law=curveKey({law,params});
-  const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces].join(':');
-  const hasPaint=el.style.clipPath&&(el.style.clipPath!=='none'||
-    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url('));
-  if(el._scMaskSig===key && hasPaint && (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]')))return;
-  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces};
+  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
+  const prev=el._scMaskSig;
+  if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||
+    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
+    (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){
+    prev.hidden=false;
+    return;
+  }
+  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};
   d=smoothRectExtent(w,h,d);
   const shape=highOrderSurface(w,h,d,opts,capsule,inset);
   if(shape){
@@ -4810,7 +4967,7 @@ function paintSmoothMask({el,options,w,h,position}) {
       line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
     }
   }
-  el._scMaskSig=key;
+  el._scMaskSig={key,w,h,stretch:tile?.stretch};
 }
 
 // src/surfaces/group.js

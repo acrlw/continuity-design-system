@@ -196,6 +196,18 @@ for(const [w,h] of [[176,21],[21,176]]) {
   close(Math.min(W,H),21);
   assert.ok(highOrderSurface(W,H,10.5,DEFAULT_CORNER_PROFILE,false,9));
 }
+// A stretched axis only needs enough space for the two corners and a
+// straight strip. At 2x, the 1 CSS px bleed adds two pixels on each side.
+const stretched=(w,h,span=12,ratio=2,cap=false)=>smoothCoverageGrid(w,h,ratio,span,cap,1,false,true);
+const rect=stretched(120,40);
+assert.deepEqual(rect,stretched(375.5,64));
+assert.deepEqual([rect.imageW,rect.imageH,rect.sliceX,rect.sliceY],[64,64,30,30]);
+assert.deepEqual(stretched(128,40,28.8,2,true),stretched(224,40,28.8,2,true));
+assert.equal(stretched(128,40,28.8,2,true).sliceY,0);
+assert.equal(stretched(40,128,28.8,2,true).sliceX,0);
+assert.equal(stretched(80,64,40,2,true).sliceX,0);
+assert.equal(stretched(160,40,12,1.25).sliceX,0);
+assert.equal(stretched(4096,40),null);
 for(const alpha of [4,14.81792,78,84,88]){
   const pair=toolbarPair([{w:344,h:144}],4,{...DEFAULT_CORNER_PROFILE,alpha});
   const {profile}=pair.inner;

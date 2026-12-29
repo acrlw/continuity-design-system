@@ -5,6 +5,68 @@ const { pathToFileURL } = require('node:url');
 const { chromium, webkit } = require('playwright');
 const project = name => resolve(__dirname, '..', name);
 
+async function checkStretch(browser) {
+  const page=await browser.newPage({deviceScaleFactor:2});
+  page.setDefaultTimeout(4000);
+  try {
+    await page.setContent('<!doctype html><style>button{width:160px;height:64px;padding:0}</style>'+
+      '<button id="rect" data-continuous="12" data-continuous-stroke="1"></button>'+
+      '<button id="cap" data-continuous="capsule" data-continuous-stroke="1"></button>'+
+      '<div style="transform:translate(.25px,.25px)"><button id="moving" data-continuous="12" data-continuous-stroke="1"></button></div>');
+    await page.addStyleTag({path:project('templates/base.css')});
+    await page.addScriptTag({path:project('src/continuous-ui.global.js')});
+    const change=await page.evaluate(async()=>{
+      const encode=HTMLCanvasElement.prototype.toDataURL;
+      let images=0;
+      HTMLCanvasElement.prototype.toDataURL=function(...args){images++;return encode.apply(this,args)};
+      const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      window.ui=ContinuityUI.bindContinuousUI(document);
+      await frame();
+      const before=images;
+      window.source=rect.style.webkitMaskBoxImageSource;
+      rect.style.width=cap.style.width='197px';
+      await frame();
+      const single=document.querySelector('[data-sc-resize]')===null;
+      for(const width of [175.5,232]) {
+        rect.style.width=cap.style.width=width+'px';
+        await frame();
+      }
+      const clipped=el=>getComputedStyle(el).clipPath.startsWith('polygon(');
+      return {single,before,added:images-before,clips:[rect,cap].every(el=>clipped(el)&&clipped(el.firstElementChild)),
+        transformed:moving.style.webkitMaskBoxImageSlice};
+    });
+    assert.ok(change.single,'One width change should leave the original slices in place');
+    assert.ok(change.before>0 && change.clips,'Preview should update both edges of the stroke');
+    assert.equal(change.added,0,'Changing the straight run should reuse both masks');
+    assert.match(change.transformed,/^0\b/,'Moving ancestors require a single, unsliced image');
+    await page.waitForFunction(()=>!document.querySelector('[data-sc-resize]'));
+    assert.ok(await page.evaluate(()=>getComputedStyle(rect).clipPath==='none' &&
+      rect.style.webkitMaskBoxImageSource===source && source.includes('url(')));
+    await page.evaluate(()=>{cap.style.width='80px'});
+    await page.waitForFunction(()=>Math.abs(+cap.dataset.scAlpha-14.81792)<.0001);
+    await page.evaluate(()=>{cap.style.width='128px'});
+    await page.waitForFunction(()=>+cap.dataset.scAlpha===27);
+    await page.evaluate(async()=>{
+      rect.hidden=true;
+      ui.refresh({degree:6});
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      rect.hidden=false;
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    });
+    await page.waitForFunction(()=>rect.dataset.scDegree==='6');
+    await page.evaluate(async()=>{
+      rect.style.width='260px';
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      rect.style.width='285px';
+    });
+    await page.waitForFunction(()=>rect.hasAttribute('data-sc-resize'));
+    assert.ok(await page.evaluate(()=>{
+      ui.destroy();
+      return !document.adoptedStyleSheets.length && !document.querySelector('[data-sc-resize],[data-area-line]');
+    }),'Destroy during resize must release temporary rules and layers');
+  } finally {await page.close()}
+}
+
 async function checkTabs(page) {
   await page.goto(pathToFileURL(project('specimen.html')).href + '#surface-tabs');
   await page.waitForSelector('html[data-page-ready]');
@@ -609,6 +671,7 @@ async function checkReportTabs(page) {
   const browser = process.env.WEBKIT ? await webkit.launch() :
     await chromium.launch({channel:process.env.CHANNEL || 'chrome'});
   try {
+    await checkStretch(browser);
     for (const width of [1280,320]) {
       const page = await browser.newPage({viewport:{width,height:800},deviceScaleFactor:1.25,reducedMotion:'no-preference'});
       const errors = [];

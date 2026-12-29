@@ -1,5 +1,6 @@
 import { DEFAULT_CORNER_PROFILE, bindSmoothGroup } from './smooth-corner.js';
-import { applySmoothMasks } from './surfaces/mask.js';
+import { applySmoothMasks, resizeSmoothMask } from './surfaces/mask.js';
+import { createResizePreview } from './surfaces/stretch.js';
 import { controlSurfacePath } from './surfaces/coverage.js';
 import { curveKey } from './geometry/laws.js';
 
@@ -117,16 +118,28 @@ export function bindContinuousUI(root = document, init = {}) {
   const win = doc.defaultView;
   const options = { ...DEFAULT_CORNER_PROFILE, capsuleAlpha: DEFAULT_CORNER_PROFILE.alpha, ...init };
   const managed = new Map();
+  const preview = createResizePreview(root);
   const forced = win.matchMedia('(forced-colors: active)');
   const supported = win.CSS?.supports('clip-path', 'path("M0 0L1 0L0 1Z")');
   let frame = 0, disposed = false;
   const paint = elements => {
     const masks = [];
-    for (const el of elements) managed.get(el)?.paint?.(options, masks);
+    for (const el of elements) {
+      preview.clear(el);
+      managed.get(el)?.paint?.(options, masks);
+    }
     applySmoothMasks(masks);
   };
-  const resize = win.ResizeObserver && new win.ResizeObserver(entries => paint(entries.map(e => e.target)));
+  const resize = win.ResizeObserver && new win.ResizeObserver(entries => {
+    const changed = [], ratio = win.devicePixelRatio;
+    for (const entry of entries) {
+      if (!resizeSmoothMask(entry, ratio, preview)) changed.push(entry.target);
+    }
+    preview.settle();
+    if (changed.length) paint(changed);
+  });
   const release = el => {
+    preview.clear(el);
     resize?.unobserve(el);
     managed.get(el).destroy();
     managed.delete(el);
@@ -171,6 +184,13 @@ export function bindContinuousUI(root = document, init = {}) {
   const schedule = () => {
     if (!frame && !disposed) frame = win.requestAnimationFrame(() => { frame = 0; refresh(); });
   };
+  // The observer already reports resized controls. A display change can leave
+  // their CSS dimensions intact while invalidating the device-pixel masks.
+  let ratio = win.devicePixelRatio;
+  const viewport = () => {
+    if (!resize || ratio !== win.devicePixelRatio) schedule();
+    ratio = win.devicePixelRatio;
+  };
   const focus = event => {
     const surface = event.target.closest(uiTargets);
     if (surface) paint([surface]);
@@ -195,13 +215,13 @@ export function bindContinuousUI(root = document, init = {}) {
   });
   observer.observe(root, {
     subtree: true, childList: true, attributes: true, attributeOldValue: true,
-    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'role', 'hidden', 'open', 'class']
+    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'data-selection-motion', 'role', 'hidden', 'open', 'class']
   });
   root.addEventListener('focusin', focus);
   root.addEventListener('focusout', focus);
   root.addEventListener('reset', schedule);
   forced.addEventListener('change', schedule);
-  win.addEventListener('resize', schedule);
+  win.addEventListener('resize', viewport);
   if (doc.fonts?.status === 'loading') doc.fonts.ready.then(schedule);
   doc.fonts?.addEventListener?.('loadingdone', schedule);
   const api = {
@@ -212,12 +232,13 @@ export function bindContinuousUI(root = document, init = {}) {
       disposed = true;
       observer.disconnect();
       resize?.disconnect();
+      preview.finish();
       if (frame) win.cancelAnimationFrame(frame);
       root.removeEventListener('focusin', focus);
       root.removeEventListener('focusout', focus);
       root.removeEventListener('reset', schedule);
       forced.removeEventListener('change', schedule);
-      win.removeEventListener('resize', schedule);
+      win.removeEventListener('resize', viewport);
       doc.fonts?.removeEventListener?.('loadingdone', schedule);
       for (const el of managed.keys()) release(el);
       uiRoots.delete(root);

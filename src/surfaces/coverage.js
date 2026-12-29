@@ -4,6 +4,7 @@ import { buildExactOffsetCapsulePath, buildExactOffsetRectPath } from '../geomet
 import { toolbarPath } from '../geometry/toolbar.js';
 import { resolveHighOrderCorner, eachHighOrderPoint, highOrderClip, fitHighOrderCap, highOrderQuarter } from '../geometry/high-order.js';
 import { eachSmoothPoint } from './flatten.js';
+import { coverageWithinLimit } from './stretch.js';
 
 // 分数倍率下尽量让外延在 CSS 和设备网格上都为整数，避免蒙版平移到视口边界以外。
 function smoothCoveragePad(ratio,strokeWidth) {
@@ -20,23 +21,27 @@ function smoothCoveragePad(ratio,strokeWidth) {
   return pad;
 }
 
-// 面积积分只需覆盖四角和相邻的直边。整图按设备像素计，外框和内描边共用这张网格。
-export function smoothCoverageGrid(w,h,ratio,span,keepSize,strokeWidth,bold) {
+// All lengths here are device pixels except W and H (the sampled CSS box).
+// Keep the cut in a straight run, with room for interpolation on both sides.
+export function smoothCoverageGrid(w,h,ratio,span,keepSize,strokeWidth,bold,stretch=false) {
   const iw=Math.round(w*ratio),ih=Math.round(h*ratio);
   const pad=smoothCoveragePad(ratio,strokeWidth);
-  const depth=(Math.ceil(span+2)+1)*Math.ceil(ratio);
+  const depth=(Math.ceil(Math.max(span,strokeWidth,bold?1.5:0))+3)*Math.ceil(ratio);
   const iw2=Math.min(iw,2*depth),ih2=Math.min(ih,2*depth);
-  const fullW=iw+2*pad,fullH=ih+2*pad,pixels=fullW*fullH;
-  // 大面板保留整图，避免平移时分片接缝透底。单张 RGBA 蒙版最多占 32 MiB。
+  const fullW=iw+2*pad,fullH=ih+2*pad;
   const controlLimit=Math.max(strokeWidth?32000:16000,(bold?16000:10000)*ratio*ratio);
   const cachePixels=!Number.isInteger(ratio)?512000:strokeWidth===2?128000:Math.min(128000,controlLimit);
-  if(iw2*ih2>220000 || fullW>8192 || fullH>8192 || pixels>(strokeWidth?8*1024*1024:cachePixels))return null;
+  const limit=strokeWidth?8*1024*1024:cachePixels;
+  if(iw2*ih2>220000 || !coverageWithinLimit(iw,ih,pad,limit))return null;
+  const cut=stretch && Number.isInteger(ratio) ? depth-ratio+pad : 0;
+  const sliceX=iw>=2*depth?cut:0,sliceY=ih>=2*depth?cut:0;
+  const imageW=sliceX?iw2+2*pad:fullW,imageH=sliceY?ih2+2*pad:fullH;
   // Preserve fractional cap dimensions. For rectangles, rounding a nearly
   // full corner down past the two contacts would reverse the straight edge
   // and its inward normal. Remove only whole pixel rows of the straight run.
-  const W=keepSize||iw2<2*span*ratio ? w-(iw-iw2)/ratio : iw2/ratio;
-  const H=keepSize||ih2<2*span*ratio ? h-(ih-ih2)/ratio : ih2/ratio;
-  return {W,H,iw2,ih2,pad,fullW,fullH,cacheable:pixels<=cachePixels};
+  const W=!sliceX&&(keepSize||iw2<2*span*ratio) ? w-(iw-iw2)/ratio : iw2/ratio;
+  const H=!sliceY&&(keepSize||ih2<2*span*ratio) ? h-(ih-ih2)/ratio : ih2/ratio;
+  return {W,H,iw2,ih2,pad,ratio,sliceX,sliceY,imageW,imageH,limit,cacheable:imageW*imageH<=cachePixels};
 }
 
 // 沿外轮廓画两倍宽的线。父元素只裁一次，保留内半边，直边和曲线共用同一条边界。
@@ -74,7 +79,14 @@ function expandSmoothCoverage(src,dst){
   for(let y=midY;y<midY+dy;y++)b.copyWithin(y*W,(midY-1)*W,midY*W);
 }
 
-function smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad=0,W=iw2,H=ih2,flat=0,gap=0,trimLeft=0,refine=false) {
+function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine=false) {
+  const {ratio,pad,sliceX,sliceY,imageW:W,imageH:H}=grid;
+  const iw2=grid.iw2+2*pad,ih2=grid.ih2+2*pad;
+  // mask-box-image slices are source pixels. Its destination widths are CSS
+  // lengths. Both masks, including their outsets, use exactly the same cuts.
+  const sizing=sliceX||sliceY
+    ? sliceY+' '+sliceX+' fill / '+sliceY/ratio+'px '+sliceX/ratio+'px'
+    : '0 fill / 0';
   const points=[];
   const tolerance=.00125/ratio/(refine?16:1);
   const width=(iw2-2*pad)/ratio,height=(ih2-2*pad)/ratio;
@@ -124,20 +136,22 @@ function smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad=0,W=iw2,H=i
     }
     if(frame!==pixels)expandSmoothCoverage(pixels,frame);
     dest.putImageData(frame,0,0);
-    // 缩放或半像素平移时，浏览器会对每片独立抗锯齿。整图只合成一次，避免接缝透底。
-    return `url("${out.toDataURL()}") 0 fill / 0 / ${pad / ratio}px stretch`;
+    return 'url("'+out.toDataURL()+'") '+sizing+' / '+pad/ratio+'px stretch';
   }
   const line=strokeWidth?render(strokeWidth):'',active=bold&&line!==null?render(1.5):'';
   if(line===null||active===null){
     // 小接入角的短弦可能先于真实曲线发生内缩翻转。加密一次，仍退化则交给矢量描边。
-    return refine?null:smoothCoverageImage(path,iw2,ih2,ratio,strokeWidth,bold,pad,W,H,flat,gap,trimLeft,true);
+    return refine?null:smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,true);
   }
-  return {outer:render(0),line,bold:active,outset:pad/ratio};
+  const shape=typeof path!=='string' && !bold && path.radius>strokeWidth ? path : null;
+  const stretch=sliceX||sliceY ? {...grid,shape,strokeWidth} : null;
+  return {outer:render(0),line,bold:active,outset:pad/ratio,stretch};
 }
 
-// 描边和外形各用一张完整的覆盖率图，共用同一像素网格。
+// Cache the source images. A longer straight edge does not change their key.
 const smoothTileCache=new Map();
 const smoothCanSlice=typeof CSS!=='undefined' && CSS.supports('-webkit-mask-box-image','url("x") 1 fill / 1px / 0 stretch');
+const smoothCrispSampling=smoothCanSlice && CSS.supports('image-rendering','crisp-edges');
 // 位图覆盖率与矢量裁剪共用这条路径。d 为局部起弯距离，t 为从最外层累计的内缩量。
 export function controlSurfacePath(w,h,d,opts,cap,t) {
   if (opts.quarter) return toolbarPath(w,h,opts.quarter,t);
@@ -154,16 +168,26 @@ export function highOrderSurface(w,h,d,opts,cap,inset) {
 }
 export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0,ratio=window.devicePixelRatio||1) {
   if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth&&!opts.quarter) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
+  // Match the WebKit sampling branch in the specimen. At fractional zoom its
+  // resampled 1.5 px selection can gain a partial row on the bottom edge.
+  // Draw both selection states on the same vector grid in that case.
+  const selection=bold||strokeWidth===1.5;
+  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat)return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
+  const svgCap=cap && !shape && !opts.quarter ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts) : null;
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :
-    cap ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts).Dcap-inset : d;
+    svgCap ? svgCap.Dcap-inset : d;
   // For a wrapped toolbar the item and the outer frame share a quarter.
   // Only the texture has integer dimensions. The paths retain their layout
   // dimensions, including the fraction left over at either tip.
-  const grid=smoothCoverageGrid(w,h,ratio,span,cap||!!opts.quarter,strokeWidth,bold||strokeWidth===1.5);
+  // A shorter cap can change its angle. Keep its full mask until both ends
+  // fit at the requested angle and only stretch along the long axis.
+  const stretch=opts.stretch && !opts.quarter && !flat && !gap && !(shape||svgCap)?.adjusted;
+  const depth=stretch && cap ? Math.max(span,Math.min(w,h)/2) : span;
+  const grid=smoothCoverageGrid(w,h,ratio,depth,cap||!!opts.quarter,strokeWidth,selection,stretch);
   if(!grid)return null;
-  const {W,H,iw2,ih2,pad,fullW,fullH,cacheable}=grid;
-  const key=[fullW,fullH,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,shape?.pieces,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
+  const {W,H,sliceX,sliceY,imageW,imageH,cacheable}=grid;
+  const key=[imageW,imageH,sliceX,sliceY,W,H,ratio,cap?1:0,d,inset,opts.law,shape?.alpha??opts.alpha,opts.n,opts.fitMode,opts.segs,opts.optimize,shape?.degree,shape?.pieces,strokeWidth,+bold,flat,gap,opts.quarter?.key].join(':');
   if(smoothTileCache.has(key)){
     const tile=smoothTileCache.get(key);
     smoothTileCache.delete(key);
@@ -175,7 +199,7 @@ export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,f
   // Trim straight portions only. Retain R and the original inset for both
   // the full-size and compressed shapes, including fractional cap heights.
   const original=shape?{...shape,w:W+a+b,h:H}:controlSurfacePath(W+a+b,H,d,opts,cap,inset);
-  const value=smoothCoverageImage(original,iw2+2*pad,ih2+2*pad,ratio,strokeWidth,bold,pad,fullW,fullH,flat,gap,a);
+  const value=smoothCoverageImage(original,grid,strokeWidth,bold,flat,gap,a);
   // 大图由元素本身复用，不在共享缓存中累积每个窗口尺寸。
   if(!cacheable)return value;
   // 1×、2× 的小图多保留一组常用角度。切换显示器后立即收回超出新上限的缓存。

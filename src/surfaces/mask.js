@@ -3,6 +3,7 @@ import { curveKey } from '../geometry/laws.js';
 import { smoothRectExtent } from '../geometry/path.js';
 import { smoothDisplayPath } from './flatten.js';
 import { controlSurfacePath, smoothCoverageTile, applySmoothCoverage, applySmoothVector, highOrderSurface } from './coverage.js';
+import { canStretchCoverage, coverageWithinLimit } from './stretch.js';
 
 export function smoothBoxSize(el,cs,grouped=false) {
   const n=name=>parseFloat(cs[name])||0;
@@ -26,13 +27,34 @@ export function applyAnalyticSmoothMask(el,options={}) {
   applySmoothMasks([{el,options}]);
 }
 
+// Use the observer's border box directly. A sliced axis has a minimum length,
+// an unsliced one must stay fixed (notably the short side of a capsule).
+export function resizeSmoothMask(entry,ratio,preview) {
+  const paint=entry.target._scMaskSig,grid=paint?.stretch,box=entry.borderBoxSize?.[0];
+  if(!grid || paint.hidden || !box || grid.ratio!==ratio)return false;
+  const w=Math.round(box.inlineSize*ratio),h=Math.round(box.blockSize*ratio);
+  if((grid.sliceX?w<grid.iw2:w!==grid.iw2) || (grid.sliceY?h<grid.ih2:h!==grid.ih2)
+      || !coverageWithinLimit(w,h,grid.pad,grid.limit))return false;
+  if(w!==paint.w*ratio || h!==paint.h*ratio) {
+    preview.show(entry.target,grid);
+    paint.w=w/ratio;
+    paint.h=h/ratio;
+  }
+  return true;
+}
+
 // 同一批控件先去掉备用边框，再一起测量。逐个插入描边会使下一次测量反复触发布局。
 export function applySmoothMasks(entries) {
   if(!entries.length || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
   const ready=[], initial=[];
   for(const entry of entries){
     const {el,options}=entry;
-    if(!el || !el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))continue;
+    if(!el)continue;
+    if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility())){
+      // A hidden control may have changed profile since the last visible frame.
+      if(el._scMaskSig)el._scMaskSig.hidden=true;
+      continue;
+    }
     if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){
       const {w,h}=smoothBoxSize(el,getComputedStyle(el),options.grouped);
       if(!(w>0 && h>0))continue;
@@ -45,25 +67,34 @@ export function applySmoothMasks(entries) {
     el.style.borderRadius='0';
     el.style.borderWidth='0';
   }
+  const stable=new Map();
   const measured=ready.map(({el,options})=>{
     const cs=getComputedStyle(el);
-    return {el,options,position:cs.position,...smoothBoxSize(el,cs,options.grouped)};
+    const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);
+    return {el,options,position:cs.position,stretch,...smoothBoxSize(el,cs,options.grouped)};
   });
   measured.forEach(paintSmoothMask);
 }
 
-function paintSmoothMask({el,options,w,h,position}) {
-  if(!(w>0 && h>0))return;
+function paintSmoothMask({el,options,w,h,position,stretch}) {
+  if(!(w>0 && h>0)){
+    if(el._scMaskSig)el._scMaskSig.hidden=true;
+    return;
+  }
   let {
     law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
     strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
   }=options;
   if(params)law=curveKey({law,params});
-  const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces].join(':');
-  const hasPaint=el.style.clipPath&&(el.style.clipPath!=='none'||
-    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url('));
-  if(el._scMaskSig===key && hasPaint && (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]')))return;
-  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces};
+  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
+  const prev=el._scMaskSig;
+  if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||
+    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
+    (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){
+    prev.hidden=false;
+    return;
+  }
+  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};
   d=smoothRectExtent(w,h,d);
   const shape=highOrderSurface(w,h,d,opts,capsule,inset);
   if(shape){
@@ -95,5 +126,5 @@ function paintSmoothMask({el,options,w,h,position}) {
       line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
     }
   }
-  el._scMaskSig=key;
+  el._scMaskSig={key,w,h,stretch:tile?.stretch};
 }
