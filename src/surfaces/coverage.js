@@ -172,7 +172,7 @@ export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,f
   // resampled 1.5 px selection can gain a partial row on the bottom edge.
   // Draw both selection states on the same vector grid in that case.
   const selection=bold||strokeWidth===1.5;
-  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat)return null;
+  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat && !opts.forceCoverage)return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
   const svgCap=cap && !shape && !opts.quarter ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts) : null;
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :
