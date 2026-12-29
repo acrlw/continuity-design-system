@@ -248,6 +248,15 @@ export function solveCriticalG3K(s: number, fOverR?: number): number;
 /** Pass radians here. Omitting shiftK or passing null selects the critical shift. */
 export function buildSingleCubicG3(alphaRad: number, shiftK?: number | null): SingleCubicG3;
 
+/** Align a stationary outer frame in CSS px. Keep all nested offsets relative to it. */
+export function alignCornerOrigin(x: number, y: number, options?: {
+  /** Defaults to the current device pixel ratio, or 1 outside a browser. */
+  dpr?: number;
+  /** Viewport position of the local origin in CSS px. Defaults to (0, 0). */
+  originX?: number;
+  originY?: number;
+}): { x: number; y: number };
+
 export interface GroupOptions extends CurveOptions {
   /** Display profile (default 7). Degrees 4–7 use G³ joins for available profiles. */
   degree?: 3 | 4 | 5 | 6 | 7;

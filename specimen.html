@@ -762,6 +762,13 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 }
 /* 外框和内描边使用相同的平滑采样，避免分数倍率下最近邻采样重复整行像素。 */
 :where(.sc-active:has(> [data-sc-grid])) {image-rendering:auto}
+/* 低倍率下半像素移动可能让外框与描边各自取整。只合成有描边的
+   多行工具栏，内部选项沿用外框的坐标。 */
+@supports (overflow-clip-margin: 2px) {
+  @media (resolution < 1dppx), (1dppx < resolution < 2dppx) {
+    :where(.ds-toolbar[data-sc-wrapped]:has(> [data-sc-grid])) {will-change:transform}
+  }
+}
 /* WebKit 在分数倍率下可能把嵌套面板的蒙版裁剪延续到后续章节。
    只隔离使用面积蒙版的容器，保留普通控件的合成方式。 */
 @supports (image-rendering:crisp-edges) and (-webkit-mask-box-image:none) {
@@ -1149,8 +1156,8 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   margin-block:20px; padding-block:18px; border-block:1px solid var(--border-hairline);
   display:grid;gap:14px;min-width:0;container:proof / inline-size;scroll-margin-top:20px;
 }
-.proof-head,.proof-foot,.proof-slide,.proof-label {display:flex;align-items:center;gap:10px}
-.proof-head,.proof-foot {flex-wrap:wrap;justify-content:space-between;}
+.proof-head,.proof-controls,.proof-foot,.proof-slide,.proof-label {display:flex;align-items:center;gap:10px}
+.proof-head,.proof-controls,.proof-foot {flex-wrap:wrap;justify-content:space-between;}
 .proof-choices {display:grid;grid-template-columns:204px 140px;gap:10px;align-items:center;min-width:0;justify-content:flex-end}
 @container proof (min-width:561px) and (max-width:802px) {
   .proof-choices {width:100%;justify-content:space-between}
@@ -1159,10 +1166,12 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 #proof-error {font-size:12px}
 #proof-compact {white-space:nowrap;}
 .proof-head h3 {margin:0;font-size:15px;color:var(--ink-primary)}
-.proof-head p {margin:3px 0 0;font-size:12px;color:var(--ink-secondary);line-height:1.6}
-
-
-
+.proof-head p,.proof-caption {margin:3px 0 0;font-size:12px;color:var(--ink-secondary);line-height:1.6}
+.proof-caption {margin:0;flex:1 1 250px;text-wrap:pretty}
+.proof-controls {gap:8px 18px}
+#proof-mode button {font-size:12px;padding:4px 12px;min-height:28px;white-space:nowrap}
+.proof-shortcuts {display:flex;gap:4px}
+.proof-shortcuts button {white-space:nowrap}
 .proof-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .proof-figure {margin:0;min-width:0;}
 .proof-label {padding:0 2px 6px;min-height:28px;justify-content:space-between;color:var(--ink-secondary);font-size:12px;gap:5px 10px;flex-wrap:wrap}
@@ -1174,7 +1183,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .proof-box,.proof-interior {position:absolute;box-sizing:border-box;display:block;pointer-events:none;}
 .proof-box > .sc-outline.sc-ring {--sc-ink:var(--accent-fg,var(--accent))}
 .proof-interior {background:currentColor;opacity:.12;}
-.proof-slide {flex:1 1 280px;max-width:410px;min-width:0;color:var(--ink-secondary);font-size:12px;}
+.proof-slide {flex:1 1 235px;max-width:480px;min-width:0;color:var(--ink-secondary);font-size:12px;}
 .proof-slide label,.proof-slide output {flex:none;white-space:nowrap}
 .proof-slide output {text-align:end;min-width:78px;color:var(--ink-primary)}
 .proof-slide > :not(label,output) {flex:1;min-width:36px}
@@ -1212,6 +1221,11 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 #proof-check-actions {display:flex;gap:8px;flex-wrap:wrap}
 #proof-check-actions button {white-space:nowrap}
 #proof-exceptions {margin:6px 0 0;overflow-wrap:anywhere}
+@container proof (max-width:640px) {
+  .proof-slide {max-width:none;flex-basis:100%;order:3}
+  .proof-controls {gap:6px}
+  .proof-shortcuts button {padding-inline:7px}
+}
 @container proof (max-width:560px) {
   .proof-grid {grid-template-columns:minmax(0,1fr);gap:10px}
   .proof-plane {height:84px}
@@ -1219,8 +1233,12 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   .proof-choices {grid-template-columns:minmax(0,1fr)}
   #proof-method {width:100%}
 
-  .proof-slide {max-width:none;flex-basis:100%;order:3}
   .proof-foot{gap:8px;align-items:center}
+}
+@container proof (max-width:320px) {
+  #proof-mode button {padding-inline:8px}
+  .proof-shortcuts {margin-left:auto}
+  .proof-caption {flex-basis:100%}
 }
 @media (forced-colors:active){.proof-box,.proof-plane canvas{forced-color-adjust:none}}
 .set-seg-compact {
@@ -5356,20 +5374,43 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         <div id="surface-proof" role="group" aria-labelledby="proof-title">
           <div class="proof-head">
             <div>
-              <h3 id="proof-title">平移中的细描边</h3>
-              <p>描边 1 px，内框间距 4 px。<span class="num" id="proof-compact"></span></p>
+              <h3 id="proof-title">细描边与像素对齐</h3>
+              <p>内描边 1 px，描边与填色间留白 4 px。<span class="num" id="proof-compact"></span></p>
             </div>
             <div class="proof-choices">
               <div id="proof-target-host"></div>
               <div id="proof-method"></div>
             </div>
           </div>
+          <div class="proof-controls">
+            <div id="proof-mode" class="ds-seg ds-toolbar" role="group" aria-label="细描边对比方式">
+              <button type="button" data-proof-mode="align" class="active" aria-pressed="true">对齐前后</button>
+              <button type="button" data-proof-mode="render" aria-pressed="false">绘制方式</button>
+            </div>
+            <div class="proof-slide">
+              <label for="proof-phase">平移</label>
+              <input class="ds-range" id="proof-phase" type="range" min="0" max="1" step="0.01" value="0" autocomplete="off" aria-describedby="proof-note">
+              <output class="num" for="proof-phase" id="proof-reading">0.00 设备像素</output>
+            </div>
+            <div class="proof-shortcuts">
+              <button type="button" class="ds-btn ds-btn-sm" data-proof-shift="0.5">半像素</button>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" data-proof-shift="0">归零</button>
+            </div>
+          </div>
           <div class="proof-grid">
             <figure class="proof-figure">
-              <figcaption class="proof-label"><strong>独立控件</strong><span id="proof-dom-kind">面积蒙版</span></figcaption>
+              <figcaption class="proof-label">
+                <strong id="proof-before-title">对齐前</strong>
+                <span id="proof-before" class="num"></span>
+                <span id="proof-dom-kind" hidden>面积蒙版</span>
+              </figcaption>
               <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-dom" aria-hidden="true"></div></div>
             </figure>
-            <figure class="proof-figure">
+            <figure class="proof-figure" id="proof-alignment">
+              <figcaption class="proof-label"><strong>对齐后</strong><span id="proof-after" class="num"></span></figcaption>
+              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-aligned" aria-hidden="true"></div></div>
+            </figure>
+            <figure class="proof-figure" id="proof-rendering" hidden>
               <figcaption class="proof-label">
                 <strong>共享画布</strong><span id="proof-backend" role="status">面积缓存</span>
                 <span class="proof-motion">
@@ -5382,13 +5423,9 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             </figure>
           </div>
           <div class="proof-foot">
+            <p class="proof-caption" id="proof-note"></p>
             <span id="proof-error" class="quiet-meta num"></span>
-            <div class="proof-slide">
-              <label for="proof-phase">平移</label>
-              <input class="ds-range" id="proof-phase" type="range" min="0" max="1" step="0.01" value="0.5">
-              <output class="num" for="proof-phase" id="proof-reading">0.50 设备像素</output>
-            </div>
-            <button type="button" id="proof-apply" class="ds-btn ds-btn-sm">用于全站</button>
+            <button type="button" id="proof-apply" class="ds-btn ds-btn-sm" title="只应用所选曲线，平移量仅用于此处对比">全站使用此曲线</button>
           </div>
           <details id="proof-inspection">
             <summary>放大工具栏左下角<span>620 × 78 px · 两行</span></summary>
@@ -7914,14 +7951,22 @@ function placeSelectPortal() {
   fitMenuScrollbar(selectScroll);
   const box = selectPortal.getBoundingClientRect();
   const top = down ? r.bottom+gap : r.top-gap-box.height;
-  selectPortal.style.left = Math.max(x+pad,Math.min(r.left,x+w-pad-box.width))+'px';
-  selectPortal.style.top = Math.max(y+pad,Math.min(top,y+h-pad-box.height))+'px';
+  placeCornerFrame(selectPortal,Math.max(x+pad,Math.min(r.left,x+w-pad-box.width)),
+    Math.max(y+pad,Math.min(top,y+h-pad-box.height)));
   if (useSmoothPath) [selectPortal,...rows].map(measureSmoothSurface).forEach(drawSmoothSurface);
   // 改变高度时浏览器可能把滚动位置归零。重排保留阅读位置，打开时再定位选中项。
   if(placed)selectScroll.scrollTop=scrollBefore;
   if(!placed||keyboardVisible)revealSelectOption();
   openSelectRef.placed=true;
   clipMenuViewport(selectScroll);
+}
+
+// Position the whole frame before its entrance animation. Leave unrelated
+// layout, the browser's native mask placement and child offsets alone.
+function placeCornerFrame(el,x,y,grid) {
+  const p=alignCornerOrigin(x,y,grid);
+  el.style.left=p.x+'px';
+  el.style.top=p.y+'px';
 }
 
 function dismissSelect(e) {
@@ -8128,6 +8173,21 @@ function initRange(input) {
    ========================================================================== */
 // BEGIN generated geometry
 // Generated by npm run build:ui. Edit src/geometry and src/surfaces.
+
+// src/surfaces/placement.js
+// Snap a stationary placement once, before drawing. The containing block can
+// itself start between pixels. Keep every offset inside the frame unchanged.
+function alignCornerOrigin(x, y, {
+  dpr = globalThis.devicePixelRatio || 1, originX = 0, originY = 0
+} = {}) {
+  if (!(dpr > 0) || ![dpr, x, y, originX, originY].every(Number.isFinite)) {
+    throw new RangeError('Expected finite placement coordinates and a positive device pixel ratio');
+  }
+  return {
+    x: Math.round((originX + x) * dpr) / dpr - originX,
+    y: Math.round((originY + y) * dpr) / dpr - originY
+  };
+}
 
 // src/geometry/cache.js
 // All caches are local to one loaded module. Reading a key moves it to the
@@ -13207,12 +13267,13 @@ const blackCornerInk=[0,0,0,1];
 
 // Transfer the same visible instances, in paint order, to either backend.
 // An invalid item rejects this frame before modifying the displayed image.
-function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, pieces) {
+function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, pieces, pixelAlign) {
   let count=0, run;
   const runs=[];
   const [cx,cy]=fit.circleCenter;
   for (const item of items) {
-    const {x=0,y=0,w,h,capsule=false,strokeWidth=0,gap=0}=item;
+    const {w,h,capsule=false,strokeWidth=0,gap=0}=item;
+    let {x=0,y=0}=item;
     const short=Math.min(w,h), long=Math.max(w,h), d=item.d??Math.min(short/2,12);
     if (![x,y,w,h,d,strokeWidth,gap].every(Number.isFinite) ||
         short<=0 || strokeWidth<0 || gap<0 || (!capsule && (!(d>0) || d>short/2))) {
@@ -13228,6 +13289,8 @@ function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, 
       R=cap.R;
     }
     if (strokeWidth+gap>=R) throw new RangeError('Stroke and gap must fit inside the arc radius');
+    // Work on the canvas grid. The stroke and inset share this one origin.
+    if (pixelAlign) ({x,y}=alignCornerOrigin(x,y,{dpr:ratio}));
     if (x+w<=0 || y+h<=0 || x>=width || y>=height) continue;
     // Bound temporary area allocations even when a device loses its context.
     if ((Math.ceil(w*ratio)+2)*(Math.ceil(h*ratio)+2)>4*1024*1024)
@@ -13323,14 +13386,15 @@ function createCornerLayer(host, {
     area.draw(current,count,runs);
   }
   return Object.freeze({
-    draw(items, {width=host.clientWidth,height=host.clientHeight,dpr=doc.defaultView?.devicePixelRatio||1}={}) {
+    draw(items, {width=host.clientWidth,height=host.clientHeight,dpr=doc.defaultView?.devicePixelRatio||1,pixelAlign=false}={}) {
       if (disposed) throw new Error('Corner layer has been destroyed');
       if (!Array.isArray(items)) throw new TypeError('Expected an array of controls');
+      if (typeof pixelAlign!=='boolean') throw new TypeError('Expected a boolean pixelAlign');
       if (![width,height,dpr].every(v=>Number.isFinite(v)&&v>0) ||
           width*dpr>8192 || height*dpr>8192 || width*height*dpr*dpr>16*1024*1024)
         throw new RangeError('Invalid size or layer exceeds the drawing budget');
       if (next.length<items.length*16) next=new Float32Array(Math.max(512,items.length*16));
-      ({count,runs}=packCornerFrame(items,fit,next,width,height,dpr,strict,degree,pieces));
+      ({count,runs}=packCornerFrame(items,fit,next,width,height,dpr,strict,degree,pieces,pixelAlign));
       [current,next]=[next,current];
       W=Math.max(1,Math.round(width*dpr));H=Math.max(1,Math.round(height*dpr));
       paint();
@@ -18370,13 +18434,15 @@ function wbFloatPosition(x,y,width,height) {
   return {x:bound(x,wbWorkspace.clientWidth-width),y:bound(y,wbWorkspace.clientHeight-height)};
 }
 function positionWbFloats() {
+  if(!wbDockState.floats.length)return;
+  const layer=wbFloatLayer.getBoundingClientRect();
+  const grid={originX:layer.x,originY:layer.y};
   for(const f of wbDockState.floats) {
     const win=wbFloatLayer.querySelector('[data-wb-float="'+f.id+'"]');
     if (!win)continue;
     const {width,height}=win.getBoundingClientRect();
     const {x,y}=wbFloatPosition(f.x,f.y,width,height);
-    win.style.left=x+'px';
-    win.style.top=y+'px';
+    placeCornerFrame(win,x,y,grid);
   }
 }
 let wbWasNarrow=false;
@@ -18520,8 +18586,6 @@ function renderWorkbenchDock() {
     win.className = 'wb-float-win sc-surface';
     win.dataset.scD = '14';
     win.dataset.wbFloat=f.id;
-    win.style.left = f.x + 'px';
-    win.style.top = f.y + 'px';
     win.style.pointerEvents = 'auto';
     win.innerHTML = `
       <div class="wb-pane-head" style="cursor:grab;">
@@ -19227,8 +19291,8 @@ function openCtxMenu(x,y,trigger=document.activeElement,keyboard=false) {
   ctxMenu.inert=false;
   ctxMenu.classList.add('open');
   const mw=ctxMenu.offsetWidth,mh=ctxMenu.offsetHeight;
-  ctxMenu.style.left=Math.max(10,Math.min(innerWidth-mw-10,x))+'px';
-  ctxMenu.style.top=Math.max(10,Math.min(innerHeight-mh-10,y))+'px';
+  placeCornerFrame(ctxMenu,Math.max(10,Math.min(innerWidth-mw-10,x)),
+    Math.max(10,Math.min(innerHeight-mh-10,y)));
   ctxMenu.scrollTop=0;updateSingleSmoothSurface(ctxMenu);
   ctxMenu.querySelectorAll('.ctx-item').forEach(el=>updateSingleSmoothSurface(el));
   if(keyboard)ctxMenu.querySelector('button:not(:disabled)').focus({preventScroll:true});
@@ -19771,7 +19835,6 @@ function positionComboDrop() {
   }
   const w=Math.min(width-2*pad,r.width);
   drop.style.width=w+'px';
-  drop.style.left=Math.max(x+pad,Math.min(x+width-w-pad,r.left))+'px';
   const inputRect=comboInput.getBoundingClientRect();
   // 极矮窗口且标签已铺满多行时，让菜单贴在输入行旁边，避免盖住光标。
   const anchor=(r.height+112>height)?inputRect:r;
@@ -19783,7 +19846,8 @@ function positionComboDrop() {
   view.style.maxHeight=Math.max(1,Math.floor(room-frame))+'px';
   fitMenuScrollbar(view);
   const top=down?anchor.bottom+5:anchor.top-drop.offsetHeight-5;
-  drop.style.top=Math.max(y+pad,Math.min(y+height-drop.offsetHeight-pad,top))+'px';
+  placeCornerFrame(drop,Math.max(x+pad,Math.min(x+width-w-pad,r.left)),
+    Math.max(y+pad,Math.min(y+height-drop.offsetHeight-pad,top)));
 }
 window.visualViewport?.addEventListener('resize',positionComboDrop);
 window.visualViewport?.addEventListener('scroll',positionComboDrop);
@@ -19839,8 +19903,8 @@ renderCombo();
     pop.style.maxWidth=w-20+'px';pop.style.maxHeight=h-20+'px';
     const ph=pop.offsetHeight,pw=pop.offsetWidth;
     const top=r.top-y>ph+16?r.top-ph-8:r.bottom+8;
-    pop.style.left=Math.max(x+10,Math.min(x+w-pw-10,r.right-pw))+'px';
-    pop.style.top=Math.max(y+10,Math.min(y+h-ph-10,top))+'px';
+    placeCornerFrame(pop,Math.max(x+10,Math.min(x+w-pw-10,r.right-pw)),
+      Math.max(y+10,Math.min(y+h-ph-10,top)));
   }
   for(const name of ['scroll','resize']) {
     window.addEventListener(name,()=>{positionComboDrop();position();},{passive:true});
@@ -21227,6 +21291,8 @@ function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active
     const painted=layer?.getBoundingClientRect();
     const onAxis=painted&&(sameRow?Math.abs(painted.y-b.y):Math.abs(painted.x-origin.x))<.5;
     const a=onAxis?painted:origin;
+    // The toolbar owns the pixel origin. Rounding its children separately
+    // would change their inset, including at the first frame of a glide.
     const dx=a.x-b.x,dy=a.y-b.y;
     const box=host.getBoundingClientRect();
     stop();
@@ -21560,6 +21626,7 @@ function mountStrokeInspection(getProfile) {
 // Uses the exact same area and batch implementations as the public modules.
 (function mountSurfaceComparison() {
   const demo=$('#surface-proof'), dom=$('#proof-dom'), batch=$('#proof-batch');
+  const aligned=$('#proof-aligned'), modes=$$('#proof-mode button');
   const phase=$('#proof-phase'), apply=$('#proof-apply'), translate=$('#proof-translate');
   // A preview link never writes preferences. Apply both fields together and
   // accept only profiles that actually shipped with this build.
@@ -21567,7 +21634,7 @@ function mountStrokeInspection(getProfile) {
   let pieces=preset?.pieces??CORNER_DEFAULTS.pieces;
   let method=preset?.degree??CORNER_DEFAULTS.degree;
   let layer=null, samples=[], geometry='', visible=false, scheduled=0;
-  let previousShift=null;
+  let previousShift=null, comparingPlacement=true;
   let law=preset?.law??CORNER_DEFAULTS.law, alpha=preset?.alpha??CORNER_DEFAULTS.alpha;
   const cfg=()=>({degree:method,pieces,law,alpha,capsuleAlpha:alpha,fitMode:'arc',optimize:true,
     smoothCapsule:true,pixelCoverage:true,nest:'offset'});
@@ -21587,7 +21654,7 @@ function mountStrokeInspection(getProfile) {
   });
   function updateStatus() {
     const applied=Object.entries(cfg()).every(([k,v])=>pageCornerCfg[k]===v);
-    const status=applied?'已用于全站':'用于全站';
+    const status=applied?'全站已用此曲线':'全站使用此曲线';
     if(apply.textContent!==status)apply.textContent=status;
     if(apply.getAttribute('aria-disabled')!==String(applied))apply.setAttribute('aria-disabled',String(applied));
     const info=layer?.info();
@@ -21614,8 +21681,8 @@ function mountStrokeInspection(getProfile) {
       cw=Math.ceil(ch*(1+cx)/cy);
       short=resolveHighOrderCapsule(cw,ch,opts);
     }
-    const gap=step(14), h=step(40), n=width>=320?2:1;
-    const w=step(Math.min(132,(width-cw-24)/n-gap)),d=step(18);
+    const gap=step(14), h=40, n=width>=320?2:1;
+    const w=step(Math.min(132,(width-cw-24)/n-gap)),d=18;
     const left=step((width-n*(w+gap)-cw)/2);
     const stroke=parseColorToRgb(getComputedStyle(dom).color).map(c=>c/255);
     const items=Array.from({length:n+1},(_,i)=>{
@@ -21624,24 +21691,41 @@ function mountStrokeInspection(getProfile) {
         d,capsule:i>0,strokeWidth:1,gap:4,stroke,fill:[...stroke,.12]};
     });
     $('#proof-compact').textContent='短胶囊 '+cw+' × '+ch+' px · '+scAngle(short.alpha);
+    // Both columns start on the grid, even if their containing blocks
+    // have fractional positions. The slider then moves a complete group.
+    const grid=plane=>{
+      const {x,y}=plane.getBoundingClientRect();
+      return {originX:x,originY:y,dpr:ratio};
+    };
+    // A previously applied shift may be fractional on a new display.
+    aligned.style.transform='';
+    const beforeGrid=grid(dom), afterGrid=grid(aligned);
     let area=true;
     dom.replaceChildren();
+    aligned.replaceChildren();
     samples=items.map(item=>{
       const box=document.createElement('span'), child=document.createElement('span');
       box.className='proof-box';child.className='proof-interior';
-      const {w,h}=item;
-      box.style.cssText='left:'+item.x+'px;top:'+item.y+'px;width:'+w+'px;height:'+h+'px';
+      const {w,h,strokeWidth,gap}=item, inset=strokeWidth+gap;
+      box.style.cssText='width:'+w+'px;height:'+h+'px';
+      placeCornerFrame(box,item.x,item.y,beforeGrid);
       box.dataset.scAlpha=String(item===items.at(-1)?short.alpha:alpha);
       box.dataset.scDegree=String(method);
       box.dataset.scPieces=String(pieces);
-      child.style.inset='5px';
+      child.style.inset=inset+'px';
       box.append(child);dom.append(box);
-      area=mask(box,item,opts,0,1)&&area;
-      area=mask(child,{...item,w:w-10,h:h-10,d:d-5},opts,5,0)&&area;
+      area=mask(box,item,opts,0,strokeWidth)&&area;
+      area=mask(child,{...item,w:w-2*inset,h:h-2*inset,d:d-inset},opts,inset,0)&&area;
+      if(comparingPlacement){
+        // Reuse the identical masks. Only the outer placement may differ.
+        const twin=box.cloneNode(true);
+        placeCornerFrame(twin,item.x,item.y,afterGrid);
+        aligned.append(twin);
+      }
       return {box,item};
     });
     $('#proof-dom-kind').textContent=area?'面积蒙版':'含矢量裁剪';
-    layer??=createCornerLayer(batch,opts);
+    if(!comparingPlacement) layer??=createCornerLayer(batch,opts);
     const {peak}=measureCornerFit({...opts,alpha:short.alpha,steps:1024});
     const e=peak*100;
     const digits=e>0&&e<.00001?e.toExponential(3).replace(/e-(\d+)/,(_,n)=>
@@ -21653,7 +21737,8 @@ function mountStrokeInspection(getProfile) {
     scheduled=0;
     if (!visible) return;
     inspectStroke();
-    const width=Math.min(dom.clientWidth,batch.clientWidth), height=batch.clientHeight, dpr=window.devicePixelRatio||1;
+    const other=comparingPlacement?aligned:batch;
+    const width=Math.min(dom.clientWidth,other.clientWidth), height=other.clientHeight, dpr=window.devicePixelRatio||1;
     if (width<160 || !height) return;
     const key=[width,height,dpr,method,pieces,law,alpha,getComputedStyle(dom).color].join('/');
     if (geometry!==key) {
@@ -21661,8 +21746,21 @@ function mountStrokeInspection(getProfile) {
       geometry=key;
       previousShift=null;
     }
-    const shift=phase.valueAsNumber/dpr, transform='translate('+shift+'px,'+shift+'px)';
+    const shift=phase.valueAsNumber/dpr, transform=shift?'translate('+shift+'px,'+shift+'px)':'';
     for(const {box} of samples)box.style.transform=transform;
+    if(comparingPlacement){
+      // This is a preview of two resting positions, not a per-frame rule.
+      // The shared starting position above is already on a device pixel.
+      const stop=alignCornerOrigin(shift,shift,{dpr});
+      aligned.style.transform=stop.x?'translate('+stop.x+'px,'+stop.y+'px)':'';
+      $('#proof-before').textContent=phase.valueAsNumber.toFixed(2)+' 设备像素';
+      $('#proof-after').textContent=(stop.x*dpr).toFixed(2)+' 设备像素';
+      $('#proof-note').textContent=phase.valueAsNumber%1===0?
+        '两组起点都在像素边界上。点「半像素」观察直边的清晰度。':
+        '停下时，外框起点对齐到最近的像素边界。描边与填色一起移动，留白不变。';
+      updateStatus();
+      return;
+    }
     // A rigid translation keeps the surface and its pixels. When each item
     // moves in canvas coordinates the shader must evaluate the new positions.
     const together=translate.getAttribute('aria-checked')==='true';
@@ -21670,7 +21768,7 @@ function mountStrokeInspection(getProfile) {
     const offset=together?0:shift;
     if(previousShift!==offset){
       layer.draw(samples.map(({item})=>offset?{...item,x:item.x+offset,y:item.y+offset}:item),
-        {width:batch.clientWidth,height,dpr});
+        {width:batch.clientWidth,height,dpr,pixelAlign:together});
       previousShift=offset;
     }
     updateStatus();
@@ -21685,9 +21783,30 @@ function mountStrokeInspection(getProfile) {
     method=degree;pieces=count;
     release();schedule();
   });
-  phase.addEventListener('input',()=>{
-    $('#proof-reading').value=phase.valueAsNumber.toFixed(2)+' 设备像素';
+  function readPhase(){
+    const text=phase.valueAsNumber.toFixed(2)+' 设备像素';
+    $('#proof-reading').value=text;
+    phase.setAttribute('aria-valuetext',text);
     schedule();
+  }
+  phase.addEventListener('input',readPhase);
+  readPhase();
+  for(const button of $$('[data-proof-shift]'))button.addEventListener('click',()=>{
+    phase.value=button.dataset.proofShift;
+    phase.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  for(const mode of modes)mode.addEventListener('click',()=>{
+    const align=mode.dataset.proofMode==='align';
+    if(comparingPlacement===align)return;
+    comparingPlacement=align;
+    for(const button of modes)scSelectButton(button,button===mode);
+    $('#proof-before-title').textContent=align?'对齐前':'独立控件';
+    $('#proof-before').hidden=!align;
+    $('#proof-dom-kind').hidden=align;
+    $('#proof-alignment').hidden=!align;
+    $('#proof-rendering').hidden=align;
+    if(!align)$('#proof-note').textContent='开启「整层平移」会移动已画好的画布。关闭后按新位置重绘，保留小数。';
+    release();schedule();
   });
   translate.addEventListener('click',()=>{
     translate.setAttribute('aria-checked',String(translate.getAttribute('aria-checked')!=='true'));
@@ -21789,7 +21908,7 @@ function mountStrokeInspection(getProfile) {
   new MutationObserver(schedule).observe(document.documentElement,{
     attributes:true,attributeFilter:['data-theme','data-contrast','data-vision']
   });
-  new ResizeObserver(schedule).observe(batch);
+  new ResizeObserver(schedule).observe(dom);
   window.addEventListener('resize',schedule);
   new IntersectionObserver(entries=>{
     // Loading a hash target can deliver the pre-scroll and final position together.

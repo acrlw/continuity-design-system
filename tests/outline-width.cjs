@@ -5,11 +5,11 @@ const { pathToFileURL } = require('node:url');
 const { chromium, webkit } = require('playwright');
 const file = pathToFileURL(path.join(__dirname, '../specimen.html')).href;
 
-async function measure(page, card, dpr) {
+async function measure(page, card, dpr, profile=false) {
   // WebKit 在截图边界处会截断外延蒙版。先截取视口，再按元素在设备像素网格中的位置取样。
   const box = await card.boundingBox();
   const png = await page.screenshot({ animations: 'disabled' });
-  return page.evaluate(async ({ data, dpr, box }) => {
+  return page.evaluate(async ({ data, dpr, box, profile }) => {
     const image = new Image();
     image.src = 'data:image/png;base64,' + data;
     await image.decode();
@@ -25,8 +25,32 @@ async function measure(page, card, dpr) {
       (_, i) => pixels[4 * ((y + i*dy)*w + x + i*dx)]);
     const edges = [scan(w>>1, 0, 0, 1), scan(w>>1, h-1, 0, -1),
       scan(0, h>>1, 1, 0), scan(w-1, h>>1, -1, 0)];
+    if (profile) return edges.map(line => line.map(red => 255-red));
     return edges.map(line => line.reduce((sum, red) => sum + (255-red)/255, 0));
-  }, { data: png.toString('base64'), dpr, box });
+  }, { data: png.toString('base64'), dpr, box, profile });
+}
+
+// The same amount of ink can be spread over an extra pixel. Check its
+// distribution on the actual specimen as well as the sum of each scan.
+async function checkRestingEdges(page,dpr) {
+  await page.locator('#surface-proof').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await page.addStyleTag({content:`
+    #surface-proof .proof-stage {background:white!important}
+    #surface-proof .proof-box > [data-smooth-outline] {--sc-ink:black!important;transition:none!important}
+    #surface-proof .proof-interior {opacity:0!important}
+  `});
+  await page.locator('[data-proof-shift="0.5"]').click();
+  await page.waitForFunction(()=>document.getElementById('proof-after').textContent.startsWith('1.00'));
+  for(const id of ['proof-dom','proof-aligned']){
+    const box=page.locator('#'+id+' .proof-box').first();
+    for(const edge of await measure(page,box,dpr,true)){
+      const ink=edge.filter(v=>v>2);
+      const expected=id==='proof-dom' ? [128,...Array(dpr-1).fill(255),128] : Array(dpr).fill(255);
+      assert.ok(ink.length===expected.length && ink.every((v,i)=>Math.abs(v-expected[i])<=2),
+        [id,dpr+'×',...edge].join(' '));
+    }
+  }
+  await page.locator('[data-proof-shift="0"]').click();
 }
 
 // 短边取整后像素数相同的胶囊仍有不同的端帽半径。积分横截面，核对实际的短边和缓存复用。
@@ -289,6 +313,7 @@ async function check(browser, dpr) {
       }
     }
     await checkCornerCoverage(page, active, dpr);
+    if(dpr===1 || dpr===2)await checkRestingEdges(page,dpr);
     if (!Number.isInteger(dpr)) {
       await checkFractionalCaps(page, dpr);
       await checkFractionalEdges(page, dpr);
@@ -301,12 +326,23 @@ async function check(browser, dpr) {
   }
 }
 
-(async () => {
-  const browser = process.env.WEBKIT ? await webkit.launch() :
-    await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+async function run(browser, scales) {
   try {
-    for (const dpr of [.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 3]) await check(browser, dpr);
+    for (const dpr of scales) await check(browser, dpr);
   } finally {
     await browser.close();
+  }
+}
+
+(async () => {
+  const scales=[.75, 1, 1.1, 1.25, 1.5, 1.75, 2, 3];
+  if (process.env.WEBKIT) return run(await webkit.launch(),scales);
+  // In Chromium, emulating only the page DPR can resample a composited
+  // outline at the host scale. Match the raster grid to the page, one at a time.
+  for (const dpr of scales) {
+    await run(await chromium.launch({
+      channel: process.env.CHANNEL || 'chrome',
+      args: ['--force-device-scale-factor='+dpr]
+    }),[dpr]);
   }
 })().catch(error => { console.error(error); process.exitCode = 1; });

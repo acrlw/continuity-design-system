@@ -52,6 +52,8 @@ export function bindSelectionMotion(host, {item='button,[role="tab"]',selected='
     const painted=layer?.getBoundingClientRect();
     const onAxis=painted&&(sameRow?Math.abs(painted.y-b.y):Math.abs(painted.x-origin.x))<.5;
     const a=onAxis?painted:origin;
+    // The toolbar owns the pixel origin. Rounding its children separately
+    // would change their inset, including at the first frame of a glide.
     const dx=a.x-b.x,dy=a.y-b.y;
     const box=host.getBoundingClientRect();
     stop();

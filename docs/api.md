@@ -241,7 +241,7 @@ ui.refresh({ alpha: 20 }); // The cap angle remains 32°.
 // Call ui.destroy() when unmounting the root.
 ```
 
-For offline pages, the [classic script](../src/continuous-ui.global.js) exposes `bindContinuousUI` and `bindSelectionMotion` on `window.ContinuityUI`. Load one build per page. The host application controls values, accessible names, ARIA state and keyboard behavior.
+For offline pages, the [classic script](../src/continuous-ui.global.js) exposes `alignCornerOrigin`, `bindContinuousUI` and `bindSelectionMotion` on `window.ContinuityUI`. Load one build per page. The host application controls values, accessible names, ARIA state and keyboard behavior.
 
 For a single-selection toolbar, register motion once after mounting. A horizontal or vertical move uses the measured outlines. A diagonal selection, incompatible outlines and reduced motion switch immediately.
 
@@ -268,6 +268,22 @@ The [binding options](../src/continuous-ui.d.ts) extend the curve options with `
 For a text input, put `data-continuous="12" data-continuous-stroke="1"` on a wrapper. The adapter replaces the ordinary border with an inside stroke. Customize its colors through `--ct-stroke` and `--ct-focus`. Place outer shadows and popovers outside the clip.
 
 The binding watches size changes, inserted or removed controls, `<details>` `open` toggles, class-driven visibility changes (ignoring its own `sc-active` class) and font loading via `document.fonts`. Direct `<button>` and `[role="tab"]` children inside `.ds-toolbar` or `.ds-option-list` are delegated to the group binding rather than mounted twice. `refresh(changes?)` merges changes and rescans the root. Call it after setting a range value programmatically or changing CSS geometry variables. `destroy()` disconnects observers and restores managed styles. Rebinding the same root destroys the previous binding. Forced colors and missing CSS path support leave the base styles in effect.
+
+### Positioning a stationary frame
+
+Use `alignCornerOrigin(x, y, { dpr, originX, originY }?)` when placing a floating control or setting an animation endpoint. It returns the nearest device-pixel origin in local CSS pixels. For a fixed menu anchored to the viewport, the default local origin is (0, 0).
+
+```js
+import { alignCornerOrigin } from 'continuity-design-system';
+
+const { x, y } = alignCornerOrigin(anchor.left, anchor.bottom + 6);
+menu.style.left = x + 'px';
+menu.style.top = y + 'px';
+```
+
+For an unscaled parent, pass the viewport coordinates of its local origin as `originX` and `originY`. The default `dpr` is the current device pixel ratio, or 1 outside a browser. All inputs must be finite and `dpr` must be positive.
+
+Align the outer frame once. Keep its size, stroke and all inset coordinates unchanged. Leave normal-flow boxes to browser layout and preserve fractional coordinates during motion. An extra correction transform can blur a surface that the browser has already aligned. Compare the two placements in the [specimen](../specimen.html#surface-proof).
 
 ## High-order screen profiles
 
@@ -319,7 +335,8 @@ const { peak, rms, at } = measureCornerFit(profile);
 The host must be a sized, positioned HTML element. One decoration layer shares one stacking and clipping context. Keep text, keyboard focus and pointer input on real controls above it. The canvas is hidden from accessibility APIs and ignores pointer events. A layer has no idle animation loop.
 
 - `degree` defaults to 7 and `pieces` to 2. Degrees 4–7 select instanced WebGL 2 with automatic same-degree area rendering if the context is unavailable or lost. Explicit `degree: 3` selects cached area tiles with `segs` 4, 8 or 16 for comparisons. `backend: 'area'` forces CPU tiles. `'webgl2'` requests a GPU for a high-order layer and retains the recovery path. Inspect the actual `backend` and `reason` using `info()`.
-- `draw(items, {width, height, dpr}?)` replaces the frame in array order and returns the count intersecting the layer. Dimensions default to host client dimensions in CSS pixels and the window device pixel ratio. `x` and `y` default to 0. `w` and `h` must be positive. A rectangle uses `d`, a capsule uses `capsule: true`. The inward stroke plus gap must stay below the arc radius. Colors are normalized sRGB arrays with an optional fourth opacity component. The default is black fill, or black stroke with a transparent fill when `strokeWidth` is positive.
+- `draw(items, {width, height, dpr, pixelAlign}?)` replaces the frame in array order and returns the count intersecting the layer. Dimensions default to host client dimensions in CSS pixels and the window device pixel ratio. `x` and `y` default to 0. `w` and `h` must be positive. A rectangle uses `d`, a capsule uses `capsule: true`. The inward stroke plus gap must stay below the arc radius. Colors are normalized sRGB arrays with an optional fourth opacity component. The default is black fill, or black stroke with a transparent fill when `strokeWidth` is positive.
+- `pixelAlign` defaults to `false` for continuous motion. Use `layer.draw(items, {pixelAlign: true})` for independent stationary items. Both renderers align each item's origin to the canvas grid and share it across the stroke and inset fill. If several items form one nested control, [align the group origin](#positioning-a-stationary-frame) once and draw their relative offsets with `pixelAlign: false`.
 - One layer uses one law, degree, piece count and requested angle. Short capsules adapt as above. Consecutive items with the same effective angle share one draw, in their original paint order. `info().angles` reports the sequence of these angles. Use `strict: true` to reject angle adjustment. Unsupported profiles and capsules with no usable high-order fit throw a `RangeError`. A control is limited to 4 Mi device pixels including area padding, and a layer to 8192 pixels per side and 16 Mi device pixels overall. Submit only visible controls. `cacheBytes` bounds retained RGBA tile payloads (default 16 MiB, up to 256 entries). Moving an item reuses the tile. Shape, size, stroke, gap and colors affect the key.
 - `measureCornerFit({law,alpha,degree,pieces,segs,steps})` defaults to degree 7 and 512 integration intervals per piece (32 to 16384). It returns normalized positions, arc length, tangent angle, signed curvature, target and signed error at each sample. `peak` and `rms` are fractions of the target arc curvature. Multiply by 100 for percent. Multiply `at`, `length` and `actualLength` by the physical radius to get lengths in pixels. The calculation samples a single incoming transition. It does not measure pixel coverage.
 

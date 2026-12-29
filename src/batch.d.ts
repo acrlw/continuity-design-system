@@ -39,7 +39,11 @@ export interface CornerLayerOptions {
 
 export interface CornerLayer {
   /** Replace the frame and return the number of visible controls. */
-  draw(items: readonly CornerItem[], size?: {width?: number; height?: number; dpr?: number}): number;
+  draw(items: readonly CornerItem[], size?: {
+    width?: number; height?: number; dpr?: number;
+    /** Snap each outer origin on the canvas grid for a resting frame. Defaults to false for motion. */
+    pixelAlign?: boolean;
+  }): number;
   info(): Readonly<{
     backend: 'webgl2' | 'area' | null;
     reason: string | null;

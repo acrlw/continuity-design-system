@@ -51,8 +51,7 @@
       if (!shape || !supported) return;
       shape.visible=!!(w&&h);
       if (!shape.visible) return;
-      // Clip and SVG stroke must land on the same layout pixels in a fixed layer.
-      if (shape.floating) { w=Math.round(w); h=Math.round(h); }
+      // Keep the actual size. The menu and its inset rows share one origin.
       shape.w=w; shape.h=h;
       const curve=corners.path(w,h,shape.d);
       if (curve===shape.curve) return;
@@ -77,7 +76,7 @@
     function shape(node,d,border=false,shadow=null) {
       node.dataset.controlShape='';
       if (!supported) return node;
-      const spec={d,shadow,floating:shadow!==null || node.classList.contains('note-options')};
+      const spec={d,shadow};
       if (border) {
         const frame=svg('svg'), line=svg('path');
         frame.classList.add('note-edge'); frame.setAttribute('aria-hidden','true');
@@ -347,6 +346,12 @@
 
     const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
     const viewport=()=>({w:document.documentElement.clientWidth,h:window.innerHeight});
+    function placeFloatingFrame(el,x,y) {
+      // The sandboxed editor can run without the optional geometry library.
+      const p=window.NoteDesignShapes?.alignCornerOrigin?.(x,y)??{x,y};
+      el.style.left=p.x+'px';
+      el.style.top=p.y+'px';
+    }
     const expanded=(button,state)=>button.setAttribute('aria-expanded',String(state));
     let active=null, serial=0;
 
@@ -408,9 +413,8 @@
       const ideal=Math.min(300,list.scrollHeight+8);
       const up=below<ideal && above>below;
       list.style.maxHeight=Math.max(44,Math.floor(Math.min(ideal,up?above:below))-8)+'px';
-      host.style.left=Math.round(clamp(rect.left,12,w-host.offsetWidth-12))+'px';
       const y=up?rect.top-6-host.offsetHeight:rect.bottom+6;
-      host.style.top=Math.round(clamp(y,top,h-host.offsetHeight-12))+'px';
+      placeFloatingFrame(host,clamp(rect.left,12,w-host.offsetWidth-12),clamp(y,top,h-host.offsetHeight-12));
     }
     function highlight(i,scroll=true) {
       const a=active, el=a.rows[i];
@@ -739,8 +743,8 @@
         hint.append(shape(html('div','note-tip',message.length>180?message.slice(0,179)+'…':message),12));
         floatAbove(hint,node);
         const pos=node.getBoundingClientRect(), {w,h}=viewport();
-        hint.style.left=clamp(pos.left+pos.width/2-hint.offsetWidth/2,8,w-hint.offsetWidth-8)+'px';
-        hint.style.top=Math.max(8,pos.bottom+hint.offsetHeight+14<h?pos.bottom+7:pos.top-hint.offsetHeight-7)+'px';
+        placeFloatingFrame(hint,clamp(pos.left+pos.width/2-hint.offsetWidth/2,8,w-hint.offsetWidth-8),
+          Math.max(8,pos.bottom+hint.offsetHeight+14<h?pos.bottom+7:pos.top-hint.offsetHeight-7));
       },500);
     });
     document.addEventListener('pointerout',e=>{

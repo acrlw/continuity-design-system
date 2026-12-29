@@ -48,6 +48,7 @@ export function assembleGeometry(read) {
     return names;
   }
 
+  visit('src/surfaces/placement.js');
   visit('src/surfaces/layout.js');
   visit('src/surfaces/coverage.js');
   blocks.push('// END shared geometry');

@@ -320,13 +320,43 @@ async function check(browser, width, height, dpr) {
       await click(host+' button');
       assert.ok(await at('#ds-select-portal').evaluate(el=>{
         const outline=el.querySelector(':scope > [data-sc-grid],:scope > svg[data-smooth-outline]');
-        return (!outline||getComputedStyle(el).overflow==='visible') &&
+        const placed=['left','top'].every(axis=>{
+          const value=parseFloat(el.style[axis])*devicePixelRatio;
+          return Math.abs(value-Math.round(value))<.01;
+        });
+        return placed && (!outline||getComputedStyle(el).overflow==='visible') &&
           getComputedStyle(el.querySelector('.ds-menu-scroll')).overflowY==='auto';
-      }),'clip the menu contents only once, preserve inner scrolling');
+      }),'align the menu as one frame and preserve inner scrolling');
       await at('#ds-select-scroll [role="option"]').filter({hasText:text}).first().click();
       await frame();
     };
     await at('#surface-proof').evaluate(node=>node.scrollIntoView({block:'center'}));
+    await at('#proof-aligned .proof-box').first().waitFor();
+    assert.equal(await value('#proof-phase'),0);
+    assert.equal(await at('#proof-batch canvas').count(),0,'The alignment comparison needs no GPU layer');
+    await click('[data-proof-shift="0.5"]');
+    assert.equal(await at('#proof-before').textContent(),'0.50 设备像素');
+    assert.equal(await at('#proof-after').textContent(),'1.00 设备像素');
+    const sameGeometry=await page.evaluate(()=>{
+      const get=id=>[...document.querySelectorAll(id+' .proof-box')];
+      const before=get('#proof-dom'),after=get('#proof-aligned');
+      const delta=el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).e*devicePixelRatio;
+      return before.length===after.length && before.length>=2 &&
+        Math.abs(delta(document.getElementById('proof-aligned'))-1)<.001 &&
+        before.every((box,i)=>{
+          const twin=after[i];
+          if(Math.abs(delta(box)-.5)>.001 || box.style.webkitMaskBoxImage!==twin.style.webkitMaskBoxImage ||
+             box.style.clipPath!==twin.style.clipPath || box.innerHTML!==twin.innerHTML)return false;
+          return [box,twin].every(el=>{
+            const outer=el.getBoundingClientRect(),inner=el.querySelector('.proof-interior').getBoundingClientRect();
+            return ['left','right','top','bottom'].every(k=>Math.abs(Math.abs(inner[k]-outer[k])-5)<.01);
+          });
+        });
+    });
+    assert.ok(sameGeometry,'Snapping may only translate the identical 1 px stroke and 4 px gap');
+    await click('[data-proof-shift="0"]');
+    assert.equal(await value('#proof-phase'),0);
+    await click('[data-proof-mode="render"]');
     await at('#proof-batch canvas').waitFor();
     // A saved presentation preference must not leave the sample showing a
     // different kind of cap or mask than the one just applied to the page.

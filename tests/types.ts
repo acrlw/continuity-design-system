@@ -6,6 +6,7 @@ import { bindContinuousUI } from 'continuity-design-system/ui';
 import { getCornerCacheInfo } from 'continuity-design-system/standalone';
 import {
   SMOOTH_LAWS,
+  alignCornerOrigin,
   applyAnalyticSmoothMask,
   bindSmoothGroup,
   buildClosedFormOffsetRectPath,
@@ -36,6 +37,7 @@ motion.finish();
 motion.destroy();
 binding.destroy();
 expectType<number>(getCornerCacheInfo().sources.hits);
+expectType<{x:number; y:number}>(alignCornerOrigin(12.5,8.25,{dpr:1.25,originX:10.1,originY:4}));
 // @ts-expect-error Public snapshots are immutable.
 getCornerCacheInfo().units.hits++;
 
@@ -110,6 +112,7 @@ bindContinuousUI(element,quartic);
 measureCornerFit({degree:5,pieces:4});
 const layer = createCornerLayer(element, profile);
 expectType<number>(layer.draw([{w: 140, h: 44, stroke: [0.1,0.2,0.9], strokeWidth: 1, gap: 4}]));
+expectType<number>(layer.draw([{x:.15, y:.75, w:80, h:64, capsule:true}], { pixelAlign:true }));
 expectType<string | null>(layer.info().backend);
 expectType<number>(measureCornerFit(profile).points[0].delta);
 expectType<number | undefined>(resolveHighOrderCorner(120, 40, profile)?.R);

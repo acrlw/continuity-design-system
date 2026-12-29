@@ -461,6 +461,13 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 }
 /* 外框和内描边使用相同的平滑采样，避免分数倍率下最近邻采样重复整行像素。 */
 :where(.sc-active:has(> [data-sc-grid])) {image-rendering:auto}
+/* 低倍率下半像素移动可能让外框与描边各自取整。只合成有描边的
+   多行工具栏，内部选项沿用外框的坐标。 */
+@supports (overflow-clip-margin: 2px) {
+  @media (resolution < 1dppx), (1dppx < resolution < 2dppx) {
+    :where(.ds-toolbar[data-sc-wrapped]:has(> [data-sc-grid])) {will-change:transform}
+  }
+}
 /* WebKit 在分数倍率下会分别插值外框和内描边。换行工具栏的两张图
    已经包含像素面积，只对这一对蒙版使用相同的采样点，内容仍平滑缩放。 */
 @supports (image-rendering:crisp-edges) and (-webkit-mask-box-image:none) {

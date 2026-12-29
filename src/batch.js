@@ -1,4 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from './geometry/defaults.js';
+import { alignCornerOrigin } from './surfaces/placement.js';
 import { findHighOrderFit, highOrderControls, resolveHighOrderCapsule } from './geometry/high-order.js';
 import { createCornerGPU } from './batch/gpu.js';
 import { createCornerArea } from './batch/area.js';
@@ -16,12 +17,13 @@ const blackCornerInk=[0,0,0,1];
 
 // Transfer the same visible instances, in paint order, to either backend.
 // An invalid item rejects this frame before modifying the displayed image.
-function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, pieces) {
+function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, pieces, pixelAlign) {
   let count=0, run;
   const runs=[];
   const [cx,cy]=fit.circleCenter;
   for (const item of items) {
-    const {x=0,y=0,w,h,capsule=false,strokeWidth=0,gap=0}=item;
+    const {w,h,capsule=false,strokeWidth=0,gap=0}=item;
+    let {x=0,y=0}=item;
     const short=Math.min(w,h), long=Math.max(w,h), d=item.d??Math.min(short/2,12);
     if (![x,y,w,h,d,strokeWidth,gap].every(Number.isFinite) ||
         short<=0 || strokeWidth<0 || gap<0 || (!capsule && (!(d>0) || d>short/2))) {
@@ -37,6 +39,8 @@ function packCornerFrame(items, fit, out, width, height, ratio, strict, degree, 
       R=cap.R;
     }
     if (strokeWidth+gap>=R) throw new RangeError('Stroke and gap must fit inside the arc radius');
+    // Work on the canvas grid. The stroke and inset share this one origin.
+    if (pixelAlign) ({x,y}=alignCornerOrigin(x,y,{dpr:ratio}));
     if (x+w<=0 || y+h<=0 || x>=width || y>=height) continue;
     // Bound temporary area allocations even when a device loses its context.
     if ((Math.ceil(w*ratio)+2)*(Math.ceil(h*ratio)+2)>4*1024*1024)
@@ -132,14 +136,15 @@ export function createCornerLayer(host, {
     area.draw(current,count,runs);
   }
   return Object.freeze({
-    draw(items, {width=host.clientWidth,height=host.clientHeight,dpr=doc.defaultView?.devicePixelRatio||1}={}) {
+    draw(items, {width=host.clientWidth,height=host.clientHeight,dpr=doc.defaultView?.devicePixelRatio||1,pixelAlign=false}={}) {
       if (disposed) throw new Error('Corner layer has been destroyed');
       if (!Array.isArray(items)) throw new TypeError('Expected an array of controls');
+      if (typeof pixelAlign!=='boolean') throw new TypeError('Expected a boolean pixelAlign');
       if (![width,height,dpr].every(v=>Number.isFinite(v)&&v>0) ||
           width*dpr>8192 || height*dpr>8192 || width*height*dpr*dpr>16*1024*1024)
         throw new RangeError('Invalid size or layer exceeds the drawing budget');
       if (next.length<items.length*16) next=new Float32Array(Math.max(512,items.length*16));
-      ({count,runs}=packCornerFrame(items,fit,next,width,height,dpr,strict,degree,pieces));
+      ({count,runs}=packCornerFrame(items,fit,next,width,height,dpr,strict,degree,pieces,pixelAlign));
       [current,next]=[next,current];
       W=Math.max(1,Math.round(width*dpr));H=Math.max(1,Math.round(height*dpr));
       paint();

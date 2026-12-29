@@ -36,6 +36,19 @@ assert.deepEqual(cache.info(), { hits:1, misses:1, evictions:1, size:2, limit:2 
 
 // Start from a cold module, then change segmentation, box size and shape.
 for (const mod of [api, standalone]) {
+  // Snap the viewport origin once. A nested inset is deliberately off-grid.
+  for(const dpr of [.75,1,1.25,1.5,2,3]){
+    const grid={dpr,originX:10.35,originY:-2.125};
+    const p=mod.alignCornerOrigin(2.2,-1.75,grid);
+    const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-10);
+    near((p.x+grid.originX)*dpr,Math.round((grid.originX+2.2)*dpr));
+    near((p.y+grid.originY)*dpr,Math.round((grid.originY-1.75)*dpr));
+    assert.deepEqual(mod.alignCornerOrigin(p.x,p.y,grid),p);
+    assert.ok(Math.max(Math.abs(p.x-2.2),Math.abs(p.y+1.75))*dpr<=.5+1e-10);
+  }
+  assert.deepEqual(mod.alignCornerOrigin(.25,-1.25,{dpr:2}),{x:.5,y:-1});
+  assert.throws(()=>mod.alignCornerOrigin(0,0,{dpr:0}),RangeError);
+  assert.throws(()=>mod.alignCornerOrigin(1,NaN),RangeError);
   const render = (segs, w) => mod.buildSmoothRectPath(w,64,{d:24,segs});
   const first = render(4,120);
   render(8,120);

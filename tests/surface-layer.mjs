@@ -99,6 +99,38 @@ async function check(dpr) {
       const stat=area.info();
       if(stat.hits!==1||stat.misses!==1||stat.count!==1||stat.tiles!==1||stat.bytes<=0)
         throw Error('Bad tile cache '+JSON.stringify(stat));
+      // Read a horizontal section across both edges of a nested frame.
+      // The stationary frame must match an integer placement exactly. The
+      // moving frame retains the half pixel and both have the same gap.
+      function checkPlacement(target) {
+        const dpr=devicePixelRatio;
+        const frame=Object.freeze({...item,x:8+.5/dpr,y:8+.5/dpr,gap:4,fill:[1,0,0]});
+        const scan=(box,options)=>{
+          target.draw([box],options);
+          const view=host.querySelector('canvas'),w=view.width,y=30*dpr;
+          if(target.info().backend==='area')return view.getContext('2d').getImageData(0,y,w,1).data;
+          const gl=view.getContext('webgl2'),row=new Uint8Array(w*4);
+          gl.readPixels(0,view.height-1-y,w,1,gl.RGBA,gl.UNSIGNED_BYTE,row);
+          return row;
+        };
+        const moving=scan(frame);
+        const snapped=scan(frame,{pixelAlign:true});
+        const reference=scan({...frame,x:8+1/dpr,y:8+1/dpr});
+        const left=8*dpr*4;
+        if(Math.abs(moving[left+3]-128)>2 || snapped[left+3]!==0 ||
+           snapped[left+7]<254 || !snapped.every((v,i)=>v===reference[i]))
+          throw Error('Incorrect placement '+target.info().backend+' at '+dpr+'×');
+        for (const row of [moving,snapped]) {
+          let stroke=0,all=0;
+          for(let i=0;i<row.length;i+=4) {
+            if(row[i+2])stroke+=row[i+3]/255;
+            all+=row[i+3]/255;
+          }
+          if(Math.abs(stroke/dpr-2)>.03||Math.abs((frame.w-all/dpr)/2-4)>.03)
+            throw Error('Placement changed stroke or inset');
+        }
+      }
+      checkPlacement(area);
       const mixed=[
         {x:2,y:4,w:72,h:26,d:9,fill:[1,0,0]},
         {x:84,y:8,w:80,h:64,capsule:true,fill:[0,1,0]},
@@ -178,6 +210,7 @@ async function check(dpr) {
         limited.destroy();
       }
       const layer=createCornerLayer(host);
+      checkPlacement(layer);
       const defaults=layer.info();
       if(defaults.law!=='poly-g3'||defaults.alpha!==27||defaults.degree!==7)
         throw Error('Unexpected default corner layer '+JSON.stringify(defaults));

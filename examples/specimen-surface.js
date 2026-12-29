@@ -1,6 +1,7 @@
 // Uses the exact same area and batch implementations as the public modules.
 (function mountSurfaceComparison() {
   const demo=$('#surface-proof'), dom=$('#proof-dom'), batch=$('#proof-batch');
+  const aligned=$('#proof-aligned'), modes=$$('#proof-mode button');
   const phase=$('#proof-phase'), apply=$('#proof-apply'), translate=$('#proof-translate');
   // A preview link never writes preferences. Apply both fields together and
   // accept only profiles that actually shipped with this build.
@@ -8,7 +9,7 @@
   let pieces=preset?.pieces??CORNER_DEFAULTS.pieces;
   let method=preset?.degree??CORNER_DEFAULTS.degree;
   let layer=null, samples=[], geometry='', visible=false, scheduled=0;
-  let previousShift=null;
+  let previousShift=null, comparingPlacement=true;
   let law=preset?.law??CORNER_DEFAULTS.law, alpha=preset?.alpha??CORNER_DEFAULTS.alpha;
   const cfg=()=>({degree:method,pieces,law,alpha,capsuleAlpha:alpha,fitMode:'arc',optimize:true,
     smoothCapsule:true,pixelCoverage:true,nest:'offset'});
@@ -28,7 +29,7 @@
   });
   function updateStatus() {
     const applied=Object.entries(cfg()).every(([k,v])=>pageCornerCfg[k]===v);
-    const status=applied?'已用于全站':'用于全站';
+    const status=applied?'全站已用此曲线':'全站使用此曲线';
     if(apply.textContent!==status)apply.textContent=status;
     if(apply.getAttribute('aria-disabled')!==String(applied))apply.setAttribute('aria-disabled',String(applied));
     const info=layer?.info();
@@ -55,8 +56,8 @@
       cw=Math.ceil(ch*(1+cx)/cy);
       short=resolveHighOrderCapsule(cw,ch,opts);
     }
-    const gap=step(14), h=step(40), n=width>=320?2:1;
-    const w=step(Math.min(132,(width-cw-24)/n-gap)),d=step(18);
+    const gap=step(14), h=40, n=width>=320?2:1;
+    const w=step(Math.min(132,(width-cw-24)/n-gap)),d=18;
     const left=step((width-n*(w+gap)-cw)/2);
     const stroke=parseColorToRgb(getComputedStyle(dom).color).map(c=>c/255);
     const items=Array.from({length:n+1},(_,i)=>{
@@ -65,24 +66,41 @@
         d,capsule:i>0,strokeWidth:1,gap:4,stroke,fill:[...stroke,.12]};
     });
     $('#proof-compact').textContent='短胶囊 '+cw+' × '+ch+' px · '+scAngle(short.alpha);
+    // Both columns start on the grid, even if their containing blocks
+    // have fractional positions. The slider then moves a complete group.
+    const grid=plane=>{
+      const {x,y}=plane.getBoundingClientRect();
+      return {originX:x,originY:y,dpr:ratio};
+    };
+    // A previously applied shift may be fractional on a new display.
+    aligned.style.transform='';
+    const beforeGrid=grid(dom), afterGrid=grid(aligned);
     let area=true;
     dom.replaceChildren();
+    aligned.replaceChildren();
     samples=items.map(item=>{
       const box=document.createElement('span'), child=document.createElement('span');
       box.className='proof-box';child.className='proof-interior';
-      const {w,h}=item;
-      box.style.cssText='left:'+item.x+'px;top:'+item.y+'px;width:'+w+'px;height:'+h+'px';
+      const {w,h,strokeWidth,gap}=item, inset=strokeWidth+gap;
+      box.style.cssText='width:'+w+'px;height:'+h+'px';
+      placeCornerFrame(box,item.x,item.y,beforeGrid);
       box.dataset.scAlpha=String(item===items.at(-1)?short.alpha:alpha);
       box.dataset.scDegree=String(method);
       box.dataset.scPieces=String(pieces);
-      child.style.inset='5px';
+      child.style.inset=inset+'px';
       box.append(child);dom.append(box);
-      area=mask(box,item,opts,0,1)&&area;
-      area=mask(child,{...item,w:w-10,h:h-10,d:d-5},opts,5,0)&&area;
+      area=mask(box,item,opts,0,strokeWidth)&&area;
+      area=mask(child,{...item,w:w-2*inset,h:h-2*inset,d:d-inset},opts,inset,0)&&area;
+      if(comparingPlacement){
+        // Reuse the identical masks. Only the outer placement may differ.
+        const twin=box.cloneNode(true);
+        placeCornerFrame(twin,item.x,item.y,afterGrid);
+        aligned.append(twin);
+      }
       return {box,item};
     });
     $('#proof-dom-kind').textContent=area?'面积蒙版':'含矢量裁剪';
-    layer??=createCornerLayer(batch,opts);
+    if(!comparingPlacement) layer??=createCornerLayer(batch,opts);
     const {peak}=measureCornerFit({...opts,alpha:short.alpha,steps:1024});
     const e=peak*100;
     const digits=e>0&&e<.00001?e.toExponential(3).replace(/e-(\d+)/,(_,n)=>
@@ -94,7 +112,8 @@
     scheduled=0;
     if (!visible) return;
     inspectStroke();
-    const width=Math.min(dom.clientWidth,batch.clientWidth), height=batch.clientHeight, dpr=window.devicePixelRatio||1;
+    const other=comparingPlacement?aligned:batch;
+    const width=Math.min(dom.clientWidth,other.clientWidth), height=other.clientHeight, dpr=window.devicePixelRatio||1;
     if (width<160 || !height) return;
     const key=[width,height,dpr,method,pieces,law,alpha,getComputedStyle(dom).color].join('/');
     if (geometry!==key) {
@@ -102,8 +121,21 @@
       geometry=key;
       previousShift=null;
     }
-    const shift=phase.valueAsNumber/dpr, transform='translate('+shift+'px,'+shift+'px)';
+    const shift=phase.valueAsNumber/dpr, transform=shift?'translate('+shift+'px,'+shift+'px)':'';
     for(const {box} of samples)box.style.transform=transform;
+    if(comparingPlacement){
+      // This is a preview of two resting positions, not a per-frame rule.
+      // The shared starting position above is already on a device pixel.
+      const stop=alignCornerOrigin(shift,shift,{dpr});
+      aligned.style.transform=stop.x?'translate('+stop.x+'px,'+stop.y+'px)':'';
+      $('#proof-before').textContent=phase.valueAsNumber.toFixed(2)+' 设备像素';
+      $('#proof-after').textContent=(stop.x*dpr).toFixed(2)+' 设备像素';
+      $('#proof-note').textContent=phase.valueAsNumber%1===0?
+        '两组起点都在像素边界上。点「半像素」观察直边的清晰度。':
+        '停下时，外框起点对齐到最近的像素边界。描边与填色一起移动，留白不变。';
+      updateStatus();
+      return;
+    }
     // A rigid translation keeps the surface and its pixels. When each item
     // moves in canvas coordinates the shader must evaluate the new positions.
     const together=translate.getAttribute('aria-checked')==='true';
@@ -111,7 +143,7 @@
     const offset=together?0:shift;
     if(previousShift!==offset){
       layer.draw(samples.map(({item})=>offset?{...item,x:item.x+offset,y:item.y+offset}:item),
-        {width:batch.clientWidth,height,dpr});
+        {width:batch.clientWidth,height,dpr,pixelAlign:together});
       previousShift=offset;
     }
     updateStatus();
@@ -126,9 +158,30 @@
     method=degree;pieces=count;
     release();schedule();
   });
-  phase.addEventListener('input',()=>{
-    $('#proof-reading').value=phase.valueAsNumber.toFixed(2)+' 设备像素';
+  function readPhase(){
+    const text=phase.valueAsNumber.toFixed(2)+' 设备像素';
+    $('#proof-reading').value=text;
+    phase.setAttribute('aria-valuetext',text);
     schedule();
+  }
+  phase.addEventListener('input',readPhase);
+  readPhase();
+  for(const button of $$('[data-proof-shift]'))button.addEventListener('click',()=>{
+    phase.value=button.dataset.proofShift;
+    phase.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+  for(const mode of modes)mode.addEventListener('click',()=>{
+    const align=mode.dataset.proofMode==='align';
+    if(comparingPlacement===align)return;
+    comparingPlacement=align;
+    for(const button of modes)scSelectButton(button,button===mode);
+    $('#proof-before-title').textContent=align?'对齐前':'独立控件';
+    $('#proof-before').hidden=!align;
+    $('#proof-dom-kind').hidden=align;
+    $('#proof-alignment').hidden=!align;
+    $('#proof-rendering').hidden=align;
+    if(!align)$('#proof-note').textContent='开启「整层平移」会移动已画好的画布。关闭后按新位置重绘，保留小数。';
+    release();schedule();
   });
   translate.addEventListener('click',()=>{
     translate.setAttribute('aria-checked',String(translate.getAttribute('aria-checked')!=='true'));
@@ -230,7 +283,7 @@
   new MutationObserver(schedule).observe(document.documentElement,{
     attributes:true,attributeFilter:['data-theme','data-contrast','data-vision']
   });
-  new ResizeObserver(schedule).observe(batch);
+  new ResizeObserver(schedule).observe(dom);
   window.addEventListener('resize',schedule);
   new IntersectionObserver(entries=>{
     // Loading a hash target can deliver the pre-scroll and final position together.
