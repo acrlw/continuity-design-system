@@ -151,7 +151,9 @@ function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine
 // Cache the source images. A longer straight edge does not change their key.
 const smoothTileCache=new Map();
 const smoothCanSlice=typeof CSS!=='undefined' && CSS.supports('-webkit-mask-box-image','url("x") 1 fill / 1px / 0 stretch');
-const smoothCrispSampling=smoothCanSlice && CSS.supports('image-rendering','crisp-edges');
+// WebKit aliases mask-box-image to mask-border. Chromium also accepts
+// crisp-edges, but on its prefixed path a fractional area stroke is more even.
+const smoothMaskBorder=smoothCanSlice && CSS.supports('mask-border-source','none');
 // 位图覆盖率与矢量裁剪共用这条路径。d 为局部起弯距离，t 为从最外层累计的内缩量。
 export function controlSurfacePath(w,h,d,opts,cap,t) {
   if (opts.quarter) return toolbarPath(w,h,opts.quarter,t);
@@ -168,11 +170,11 @@ export function highOrderSurface(w,h,d,opts,cap,inset) {
 }
 export function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0,ratio=window.devicePixelRatio||1) {
   if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth&&!opts.quarter) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
-  // Match the WebKit sampling branch in the specimen. At fractional zoom its
-  // resampled 1.5 px selection can gain a partial row on the bottom edge.
+  // At fractional zoom a resampled 1.5 px selection can gain a partial row
+  // on the bottom edge of a mask-border.
   // Draw both selection states on the same vector grid in that case.
   const selection=bold||strokeWidth===1.5;
-  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat && !opts.forceCoverage)return null;
+  if(smoothMaskBorder && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat && !opts.forceCoverage)return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
   const svgCap=cap && !shape && !opts.quarter ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts) : null;
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :

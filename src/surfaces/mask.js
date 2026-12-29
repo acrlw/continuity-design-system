@@ -3,7 +3,7 @@ import { curveKey } from '../geometry/laws.js';
 import { smoothRectExtent } from '../geometry/path.js';
 import { smoothDisplayPath } from './flatten.js';
 import { controlSurfacePath, smoothCoverageTile, applySmoothCoverage, applySmoothVector, highOrderSurface } from './coverage.js';
-import { canStretchCoverage, coverageWithinLimit } from './stretch.js';
+import { canStretchCoverage, coverageWithinLimit, hasSizedButtonBox } from './stretch.js';
 
 export function smoothBoxSize(el,cs,grouped=false) {
   const n=name=>parseFloat(cs[name])||0;
@@ -71,12 +71,13 @@ export function applySmoothMasks(entries) {
   const measured=ready.map(({el,options})=>{
     const cs=getComputedStyle(el);
     const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);
-    return {el,options,position:cs.position,stretch,...smoothBoxSize(el,cs,options.grouped)};
+    const sized=stretch && hasSizedButtonBox(el,cs);
+    return {el,options,position:cs.position,stretch,sized,...smoothBoxSize(el,cs,options.grouped)};
   });
   measured.forEach(paintSmoothMask);
 }
 
-function paintSmoothMask({el,options,w,h,position,stretch}) {
+function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   if(!(w>0 && h>0)){
     if(el._scMaskSig)el._scMaskSig.hidden=true;
     return;
@@ -92,6 +93,7 @@ function paintSmoothMask({el,options,w,h,position,stretch}) {
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
     (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){
     prev.hidden=false;
+    prev.sized=sized;
     return;
   }
   const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};
@@ -126,5 +128,5 @@ function paintSmoothMask({el,options,w,h,position,stretch}) {
       line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
     }
   }
-  el._scMaskSig={key,w,h,stretch:tile?.stretch};
+  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};
 }

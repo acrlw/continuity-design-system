@@ -133,6 +133,14 @@ export function bindContinuousUI(root = document, init = {}) {
   const resize = win.ResizeObserver && new win.ResizeObserver(entries => {
     const changed = [], ratio = win.devicePixelRatio;
     for (const entry of entries) {
+      // When a breakpoint switches to intrinsic sizing, release containment
+      // outside this observer delivery so text can reflow without a loop.
+      const paint = entry.target._scMaskSig, box = entry.borderBoxSize?.[0];
+      if (paint?.sized && box && Math.round(box.blockSize * ratio) !== Math.round(paint.h * ratio)
+          && entry.target.computedStyleMap().get('height')?.unit !== 'px') {
+        schedule();
+        continue;
+      }
       if (!resizeSmoothMask(entry, ratio, preview)) changed.push(entry.target);
     }
     preview.settle();
@@ -189,6 +197,7 @@ export function bindContinuousUI(root = document, init = {}) {
   let ratio = win.devicePixelRatio;
   const viewport = () => {
     if (!resize || ratio !== win.devicePixelRatio) schedule();
+    else preview.viewport(managed.keys());
     ratio = win.devicePixelRatio;
   };
   const focus = event => {

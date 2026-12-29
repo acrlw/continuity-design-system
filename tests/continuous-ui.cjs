@@ -12,6 +12,8 @@ async function checkStretch(browser) {
     await page.setContent('<!doctype html><style>button{width:160px;height:64px;padding:0}</style>'+
       '<button id="rect" data-continuous="12" data-continuous-stroke="1"></button>'+
       '<button id="cap" data-continuous="capsule" data-continuous-stroke="1"></button>'+
+      '<div style="display:grid;justify-items:start"><button id="fixed" style="overflow:hidden" data-continuous="12" data-continuous-stroke="1">Fixed</button>'+
+      '<button id="natural" style="overflow:hidden;width:auto;height:auto;min-height:40px" data-continuous="12">Intrinsic width and height</button></div>'+
       '<div style="transform:translate(.25px,.25px)"><button id="moving" data-continuous="12" data-continuous-stroke="1"></button></div>');
     await page.addStyleTag({path:project('templates/base.css')});
     await page.addScriptTag({path:project('src/continuous-ui.global.js')});
@@ -42,6 +44,18 @@ async function checkStretch(browser) {
     await page.waitForFunction(()=>!document.querySelector('[data-sc-resize]'));
     assert.ok(await page.evaluate(()=>getComputedStyle(rect).clipPath==='none' &&
       rect.style.webkitMaskBoxImageSource===source && source.includes('url(')));
+    const layout=await page.evaluate(()=>{
+      const before=natural.getBoundingClientRect();
+      dispatchEvent(new Event('resize'));
+      const one=fixed.hasAttribute('data-sc-resize');
+      dispatchEvent(new Event('resize'));
+      const during=natural.getBoundingClientRect();
+      return {one,active:getComputedStyle(fixed).clipPath.startsWith('polygon('),
+        intrinsic:natural.matches('[data-sc-resize~="sized"]'),
+        same:before.width===during.width && before.height===during.height};
+    });
+    assert.deepEqual(layout,{one:false,active:true,intrinsic:false,same:true});
+    await page.waitForFunction(()=>!document.querySelector('[data-sc-resize]'));
     await page.evaluate(()=>{cap.style.width='80px'});
     await page.waitForFunction(()=>Math.abs(+cap.dataset.scAlpha-14.81792)<.0001);
     await page.evaluate(()=>{cap.style.width='128px'});

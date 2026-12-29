@@ -4520,6 +4520,15 @@ function canStretchCoverage(el,cs,cache) {
     && stableTransform(el,cache);
 }
 
+// Skipping offscreen text must not change an intrinsic button's dimensions.
+// Read the declared units here, before any clips or layers are written.
+function hasSizedButtonBox(el,cs) {
+  if(el.localName!=='button' || cs.contentVisibility!=='visible' || cs.display.startsWith('inline')
+     || cs.overflowX!=='hidden' || cs.overflowY!=='hidden')return false;
+  const style=el.computedStyleMap?.();
+  return style?.get('height')?.unit==='px' && ['px','percent'].includes(style.get('width')?.unit);
+}
+
 function coverageWithinLimit(w,h,pad,limit) {
   const W=w+2*pad,H=h+2*pad;
   return W<=8192 && H<=8192 && W*H<=limit;
@@ -4534,7 +4543,8 @@ function resizeClip(shape,stroke,ratio) {
     radius:radius-stroke,inset:inset+stroke} : shape;
   const coord=(x,size)=>x<size/2 ? +x.toFixed(4)+'px' : 'calc(100% - '+ +(size-x).toFixed(4)+'px)';
   const points=[];
-  eachHighOrderPoint(curve,1/(64*ratio),(x,y)=>{
+  // Only the moving preview uses this 1/16-device-pixel tolerance.
+  eachHighOrderPoint(curve,1/(16*ratio),(x,y)=>{
     points.push(coord(x+stroke,w)+' '+coord(y+stroke,h));
   });
   if(stroke) {
@@ -4555,19 +4565,21 @@ function createResizePreview(root) {
   const supported='adoptedStyleSheets' in scope && win?.CSSStyleSheet?.prototype?.replaceSync
     && win.CSS.supports('clip-path','polygon(evenodd,0 0,0 100%,100% 0)');
   const rules=new Map(),active=new Set();
-  let sheet,timer=0,touched=false;
+  const idle=100;
+  let sheet,timer=0,touched=false,windowActive=false,lastWindow=-Infinity;
   function show(el,grid) {
     if(!supported || !grid?.shape)return;
     touched=true;
     // Leave a single layout change on its sliced mask. Only a second batch
     // within the idle window needs a lighter clip for continuous motion.
-    if(!timer || active.has(el))return;
+    if((!timer && !windowActive) || active.has(el))return;
     if(!sheet) {
       sheet=new win.CSSStyleSheet();
+      sheet.insertRule('[data-sc-resize~="sized"]{content-visibility:auto}');
       scope.adoptedStyleSheets=[...scope.adoptedStyleSheets,sheet];
     }
     if(!rules.has(grid)){
-      const id=++resizeRuleId,selector='[data-sc-resize="'+id+'"]';
+      const id=++resizeRuleId,selector='[data-sc-resize~="'+id+'"]';
       const add=(target,width)=>{
         const clip=resizeClip(grid.shape,width,grid.ratio);
         sheet.insertRule(target+'{-webkit-mask-box-image:none!important;clip-path:'+clip+'!important}');
@@ -4576,7 +4588,7 @@ function createResizePreview(root) {
       if(grid.strokeWidth)add(selector+' > [data-area-line]',grid.strokeWidth);
       rules.set(grid,id);
     }
-    el.dataset.scResize=rules.get(grid);
+    el.dataset.scResize=rules.get(grid)+(el._scMaskSig?.sized?' sized':'');
     active.add(el);
   }
   function clear(el) {
@@ -4585,6 +4597,8 @@ function createResizePreview(root) {
   function finish() {
     win.clearTimeout(timer);
     timer=0;
+    windowActive=touched=false;
+    lastWindow=-Infinity;
     if(!sheet)return;
     for(const el of active)clear(el);
     scope.adoptedStyleSheets=scope.adoptedStyleSheets.filter(s=>s!==sheet);
@@ -4595,9 +4609,26 @@ function createResizePreview(root) {
     if(!touched)return;
     touched=false;
     win.clearTimeout(timer);
-    timer=win.setTimeout(finish,100);
+    timer=win.setTimeout(finish,idle);
   }
-  return {show,clear,settle,finish};
+  function viewport(elements) {
+    if(!supported)return;
+    const now=win.performance.now(),repeated=now-lastWindow<idle;
+    lastWindow=now;
+    if(!repeated)return;
+    // A fixed-width button can move with its column without resizing.
+    // Visit these controls once per drag, never once per frame.
+    if(!windowActive) {
+      windowActive=true;
+      for(const el of elements) {
+        const paint=el._scMaskSig;
+        if(paint && !paint.hidden)show(el,paint.stretch);
+      }
+    }
+    touched=true;
+    settle();
+  }
+  return {show,clear,settle,finish,viewport};
 }
 
 // src/surfaces/coverage.js
@@ -4746,7 +4777,9 @@ function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine
 // Cache the source images. A longer straight edge does not change their key.
 const smoothTileCache=new Map();
 const smoothCanSlice=typeof CSS!=='undefined' && CSS.supports('-webkit-mask-box-image','url("x") 1 fill / 1px / 0 stretch');
-const smoothCrispSampling=smoothCanSlice && CSS.supports('image-rendering','crisp-edges');
+// WebKit aliases mask-box-image to mask-border. Chromium also accepts
+// crisp-edges, but on its prefixed path a fractional area stroke is more even.
+const smoothMaskBorder=smoothCanSlice && CSS.supports('mask-border-source','none');
 // 位图覆盖率与矢量裁剪共用这条路径。d 为局部起弯距离，t 为从最外层累计的内缩量。
 function controlSurfacePath(w,h,d,opts,cap,t) {
   if (opts.quarter) return toolbarPath(w,h,opts.quarter,t);
@@ -4763,11 +4796,11 @@ function highOrderSurface(w,h,d,opts,cap,inset) {
 }
 function smoothCoverageTile(w,h,d,opts,cap,inset,strokeWidth,bold=false,flat=0,gap=0,ratio=window.devicePixelRatio||1) {
   if (!smoothCanSlice || ratio>4 || ratio<.5 || (!Number.isInteger(ratio)&&!strokeWidth&&!opts.quarter) || w<4 || h<4 || strokeWidth*2>=Math.min(w,h))return null;
-  // Match the WebKit sampling branch in the specimen. At fractional zoom its
-  // resampled 1.5 px selection can gain a partial row on the bottom edge.
+  // At fractional zoom a resampled 1.5 px selection can gain a partial row
+  // on the bottom edge of a mask-border.
   // Draw both selection states on the same vector grid in that case.
   const selection=bold||strokeWidth===1.5;
-  if(smoothCrispSampling && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat && !opts.forceCoverage)return null;
+  if(smoothMaskBorder && !Number.isInteger(ratio) && selection && !opts.quarter && !gap && !flat && !opts.forceCoverage)return null;
   const shape=highOrderSurface(w,h,d,opts,cap,inset);
   const svgCap=cap && !shape && !opts.quarter ? resolveSmoothCapsule(w+2*inset,h+2*inset,opts) : null;
   const span=shape ? Math.max(shape.span,shape.rise||0) : opts.quarter ? Math.max(opts.quarter.D,opts.quarter.V)-inset :
@@ -4912,12 +4945,13 @@ function applySmoothMasks(entries) {
   const measured=ready.map(({el,options})=>{
     const cs=getComputedStyle(el);
     const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);
-    return {el,options,position:cs.position,stretch,...smoothBoxSize(el,cs,options.grouped)};
+    const sized=stretch && hasSizedButtonBox(el,cs);
+    return {el,options,position:cs.position,stretch,sized,...smoothBoxSize(el,cs,options.grouped)};
   });
   measured.forEach(paintSmoothMask);
 }
 
-function paintSmoothMask({el,options,w,h,position,stretch}) {
+function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   if(!(w>0 && h>0)){
     if(el._scMaskSig)el._scMaskSig.hidden=true;
     return;
@@ -4933,6 +4967,7 @@ function paintSmoothMask({el,options,w,h,position,stretch}) {
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
     (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){
     prev.hidden=false;
+    prev.sized=sized;
     return;
   }
   const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};
@@ -4967,7 +5002,7 @@ function paintSmoothMask({el,options,w,h,position,stretch}) {
       line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
     }
   }
-  el._scMaskSig={key,w,h,stretch:tile?.stretch};
+  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};
 }
 
 // src/surfaces/group.js

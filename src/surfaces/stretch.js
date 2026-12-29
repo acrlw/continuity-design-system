@@ -23,6 +23,15 @@ export function canStretchCoverage(el,cs,cache) {
     && stableTransform(el,cache);
 }
 
+// Skipping offscreen text must not change an intrinsic button's dimensions.
+// Read the declared units here, before any clips or layers are written.
+export function hasSizedButtonBox(el,cs) {
+  if(el.localName!=='button' || cs.contentVisibility!=='visible' || cs.display.startsWith('inline')
+     || cs.overflowX!=='hidden' || cs.overflowY!=='hidden')return false;
+  const style=el.computedStyleMap?.();
+  return style?.get('height')?.unit==='px' && ['px','percent'].includes(style.get('width')?.unit);
+}
+
 export function coverageWithinLimit(w,h,pad,limit) {
   const W=w+2*pad,H=h+2*pad;
   return W<=8192 && H<=8192 && W*H<=limit;
@@ -37,7 +46,8 @@ function resizeClip(shape,stroke,ratio) {
     radius:radius-stroke,inset:inset+stroke} : shape;
   const coord=(x,size)=>x<size/2 ? +x.toFixed(4)+'px' : 'calc(100% - '+ +(size-x).toFixed(4)+'px)';
   const points=[];
-  eachHighOrderPoint(curve,1/(64*ratio),(x,y)=>{
+  // Only the moving preview uses this 1/16-device-pixel tolerance.
+  eachHighOrderPoint(curve,1/(16*ratio),(x,y)=>{
     points.push(coord(x+stroke,w)+' '+coord(y+stroke,h));
   });
   if(stroke) {
@@ -58,19 +68,21 @@ export function createResizePreview(root) {
   const supported='adoptedStyleSheets' in scope && win?.CSSStyleSheet?.prototype?.replaceSync
     && win.CSS.supports('clip-path','polygon(evenodd,0 0,0 100%,100% 0)');
   const rules=new Map(),active=new Set();
-  let sheet,timer=0,touched=false;
+  const idle=100;
+  let sheet,timer=0,touched=false,windowActive=false,lastWindow=-Infinity;
   function show(el,grid) {
     if(!supported || !grid?.shape)return;
     touched=true;
     // Leave a single layout change on its sliced mask. Only a second batch
     // within the idle window needs a lighter clip for continuous motion.
-    if(!timer || active.has(el))return;
+    if((!timer && !windowActive) || active.has(el))return;
     if(!sheet) {
       sheet=new win.CSSStyleSheet();
+      sheet.insertRule('[data-sc-resize~="sized"]{content-visibility:auto}');
       scope.adoptedStyleSheets=[...scope.adoptedStyleSheets,sheet];
     }
     if(!rules.has(grid)){
-      const id=++resizeRuleId,selector='[data-sc-resize="'+id+'"]';
+      const id=++resizeRuleId,selector='[data-sc-resize~="'+id+'"]';
       const add=(target,width)=>{
         const clip=resizeClip(grid.shape,width,grid.ratio);
         sheet.insertRule(target+'{-webkit-mask-box-image:none!important;clip-path:'+clip+'!important}');
@@ -79,7 +91,7 @@ export function createResizePreview(root) {
       if(grid.strokeWidth)add(selector+' > [data-area-line]',grid.strokeWidth);
       rules.set(grid,id);
     }
-    el.dataset.scResize=rules.get(grid);
+    el.dataset.scResize=rules.get(grid)+(el._scMaskSig?.sized?' sized':'');
     active.add(el);
   }
   function clear(el) {
@@ -88,6 +100,8 @@ export function createResizePreview(root) {
   function finish() {
     win.clearTimeout(timer);
     timer=0;
+    windowActive=touched=false;
+    lastWindow=-Infinity;
     if(!sheet)return;
     for(const el of active)clear(el);
     scope.adoptedStyleSheets=scope.adoptedStyleSheets.filter(s=>s!==sheet);
@@ -98,7 +112,24 @@ export function createResizePreview(root) {
     if(!touched)return;
     touched=false;
     win.clearTimeout(timer);
-    timer=win.setTimeout(finish,100);
+    timer=win.setTimeout(finish,idle);
   }
-  return {show,clear,settle,finish};
+  function viewport(elements) {
+    if(!supported)return;
+    const now=win.performance.now(),repeated=now-lastWindow<idle;
+    lastWindow=now;
+    if(!repeated)return;
+    // A fixed-width button can move with its column without resizing.
+    // Visit these controls once per drag, never once per frame.
+    if(!windowActive) {
+      windowActive=true;
+      for(const el of elements) {
+        const paint=el._scMaskSig;
+        if(paint && !paint.hidden)show(el,paint.stretch);
+      }
+    }
+    touched=true;
+    settle();
+  }
+  return {show,clear,settle,finish,viewport};
 }
