@@ -4737,25 +4737,43 @@ function smoothBoxSize(el,cs,grouped=false) {
  * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时用当前屏幕轮廓直接裁剪。
  * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。
  */
-export function applyAnalyticSmoothMask(el, {
-  law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
-  strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
-}={}) {
-  if(!el || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
-  if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))return;
-  if(params)law=curveKey({law,params});
-  const cs=getComputedStyle(el);
-  // Most calls are resizes or state changes. Avoid invalidating layout
-  // before measuring an already mounted surface.
-  if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){
-    const pre=smoothBoxSize(el,cs,grouped);
-    if(!(pre.w>0 && pre.h>0))return;
+export function applyAnalyticSmoothMask(el,options={}) {
+  applySmoothMasks([{el,options}]);
+}
+
+// 同一批控件先去掉备用边框，再一起测量。逐个插入描边会使下一次测量反复触发布局。
+function applySmoothMasks(entries) {
+  if(!entries.length || !globalThis.CSS?.supports('clip-path','path("M0 0L1 0L0 1Z")'))return;
+  const ready=[], initial=[];
+  for(const entry of entries){
+    const {el,options}=entry;
+    if(!el || !el.getClientRects().length || (el.checkVisibility && !el.checkVisibility()))continue;
+    if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){
+      const {w,h}=smoothBoxSize(el,getComputedStyle(el),options.grouped);
+      if(!(w>0 && h>0))continue;
+      initial.push(el);
+    }
+    ready.push(entry);
+  }
+  for(const el of initial){
     el.classList.add('sc-active');
     el.style.borderRadius='0';
     el.style.borderWidth='0';
   }
-  const {w,h}=smoothBoxSize(el,cs,grouped);
+  const measured=ready.map(({el,options})=>{
+    const cs=getComputedStyle(el);
+    return {el,options,position:cs.position,...smoothBoxSize(el,cs,options.grouped)};
+  });
+  measured.forEach(paintSmoothMask);
+}
+
+function paintSmoothMask({el,options,w,h,position}) {
   if(!(w>0 && h>0))return;
+  let {
+    law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
+    strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
+  }=options;
+  if(params)law=curveKey({law,params});
   const key=[w,h,d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces].join(':');
   const hasPaint=el.style.clipPath&&(el.style.clipPath!=='none'||
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url('));
@@ -4773,7 +4791,7 @@ export function applyAnalyticSmoothMask(el, {
     delete el.dataset.scAlpha;
   }
   strokeWidth=Math.max(0,+strokeWidth||0);
-  if(strokeWidth && cs.position==='static') el.style.position='relative';
+  if(strokeWidth && position==='static') el.style.position='relative';
   const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);
   let layer;
   if(tile)layer=applySmoothCoverage(el,tile,'sc-outline');

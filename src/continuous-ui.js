@@ -1,4 +1,5 @@
-import { DEFAULT_CORNER_PROFILE, applyAnalyticSmoothMask, bindSmoothGroup } from './smooth-corner.js';
+import { DEFAULT_CORNER_PROFILE, bindSmoothGroup } from './smooth-corner.js';
+import { applySmoothMasks } from './surfaces/mask.js';
 import { controlSurfacePath } from './surfaces/coverage.js';
 import { curveKey } from './geometry/laws.js';
 
@@ -81,7 +82,7 @@ function mountSurface(el, win) {
   if (el.matches('input.ds-range')) return mountRail(el, win);
   const restore = saveSurface(el);
   return {
-    paint(options) {
+    paint(options, masks) {
       const mode = el.dataset.continuous;
       const check = el.matches('.ds-check'), toggle = el.matches('.ds-switch');
       const capsule = mode === 'capsule' || (mode == null && el.matches('.ds-switch,.ds-badge'));
@@ -99,7 +100,7 @@ function mountSurface(el, win) {
       if (check) {
         el.style.setProperty('--ct-check-edge', edgeMask(16, 16, profile, focus ? 4.4 : 2.8, 0));
       }
-      applyAnalyticSmoothMask(el, { ...profile, strokeWidth: check ? 0 : strokeWidth, stroke });
+      masks.push({ el, options: { ...profile, strokeWidth: check ? 0 : strokeWidth, stroke } });
     },
     destroy: restore
   };
@@ -119,9 +120,12 @@ export function bindContinuousUI(root = document, init = {}) {
   const forced = win.matchMedia('(forced-colors: active)');
   const supported = win.CSS?.supports('clip-path', 'path("M0 0L1 0L0 1Z")');
   let frame = 0, disposed = false;
-  const resize = win.ResizeObserver && new win.ResizeObserver(entries => {
-    for (const { target } of entries) managed.get(target)?.paint?.(options);
-  });
+  const paint = elements => {
+    const masks = [];
+    for (const el of elements) managed.get(el)?.paint?.(options, masks);
+    applySmoothMasks(masks);
+  };
+  const resize = win.ResizeObserver && new win.ResizeObserver(entries => paint(entries.map(e => e.target)));
   const release = el => {
     resize?.unobserve(el);
     managed.get(el).destroy();
@@ -145,8 +149,12 @@ export function bindContinuousUI(root = document, init = {}) {
     for (const [el, binding] of managed) {
       if (!nodes.has(el) || !!binding.refresh !== el.matches(uiGroups)) release(el);
     }
+    // Finish each group of independent controls before measuring a nested toolbar or list.
+    const surfaces = [];
     for (const el of nodes) {
       if (el.matches(uiGroups)) {
+        paint(surfaces);
+        surfaces.length = 0;
         // A resize can change the shape without a new root scan.
         if (managed.has(el)) managed.get(el).refresh(options);
         else managed.set(el, bindSmoothGroup(el, options));
@@ -155,24 +163,29 @@ export function bindContinuousUI(root = document, init = {}) {
           managed.set(el, mountSurface(el, win));
           resize?.observe(el, { box: 'border-box' });
         }
-        managed.get(el).paint(options);
+        surfaces.push(el);
       }
     }
+    paint(surfaces);
   };
   const schedule = () => {
     if (!frame && !disposed) frame = win.requestAnimationFrame(() => { frame = 0; refresh(); });
   };
   const focus = event => {
     const surface = event.target.closest(uiTargets);
-    if (surface) managed.get(surface)?.paint?.(options);
+    if (surface) paint([surface]);
   };
-  const stripRuntimeClass = str => (str || '').trim().split(/\s+/).filter(c => c && c !== 'sc-active').join(' ');
+  // Selection only changes paint. ResizeObserver still covers a button whose
+  // active style changes its size. Container classes can reveal entire subtrees.
+  const bindingClasses = (str, button) => (str || '').split(/\s+/)
+    .filter(c => c && c !== 'sc-active' && !(button && c === 'active')).join(' ');
   const affectsTargets = el => managed.has(el) || el.matches?.(uiTargets) || !!el.querySelector?.(uiTargets);
   const observer = new win.MutationObserver(records => {
     if (records.some(record => {
       if (record.type === 'attributes') {
         if (record.attributeName === 'class') {
-          if (stripRuntimeClass(record.oldValue) === stripRuntimeClass(record.target.getAttribute('class'))) return false;
+          const button = resize && record.target.matches('button,[role="tab"]');
+          if (bindingClasses(record.oldValue, button) === bindingClasses(record.target.getAttribute('class'), button)) return false;
         }
         return affectsTargets(record.target);
       }
@@ -189,7 +202,7 @@ export function bindContinuousUI(root = document, init = {}) {
   root.addEventListener('reset', schedule);
   forced.addEventListener('change', schedule);
   win.addEventListener('resize', schedule);
-  doc.fonts?.ready?.then(() => { if (!disposed) schedule(); });
+  if (doc.fonts?.status === 'loading') doc.fonts.ready.then(schedule);
   doc.fonts?.addEventListener?.('loadingdone', schedule);
   const api = {
     refresh,

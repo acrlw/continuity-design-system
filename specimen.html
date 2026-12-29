@@ -14111,35 +14111,39 @@ function finishCornerSurfaces(pending){
   }
   batch();
 }
+// 局部展开或新增控件时只测量这一区域。外层尺寸变化由 surfaceRO 处理。
+function refreshSmoothRegion(scope,onlyVisible=false){
+  resetCornerPreview();
+  const nodes=Array.from(scope.querySelectorAll(SMOOTH_SELECTOR));
+  if(scope.matches?.(SMOOTH_SELECTOR))nodes.unshift(scope);
+  const ready=nodes.filter(prepareSmoothSurface);
+  const tasks=(onlyVisible?ready.filter(inCornerView):ready).map(measureSmoothSurface);
+  syncCheckShape(scope);
+  tasks.forEach(drawSmoothSurface);
+}
 function refreshAllSmoothSurfaces(onlyVisible=false,preview=false,deferHidden=false){
   if(!onlyVisible)stopCornerBatches();
   // 同一次拖动中复用视口内的控件列表，滚动、窗口变化和松手时失效。
-  if(!preview)resetCornerPreview();
   if(deferHidden){
+    resetCornerPreview();
     syncCheckShape();
     const pending=Array.from(document.querySelectorAll('.sc-active')).filter(el=>
       el._scSig?.endsWith('|preview')||cornerParameterChanged(el));
     finishCornerSurfaces(pending);
     return;
   }
-  let tasks;
-  if(preview){
-    prepareCornerPreview();
-    tasks=_cornerPreviewElements.filter(cornerParameterChanged).map(liveSurfaceTask);
-  }else{
-    let all=Array.from(document.querySelectorAll(SMOOTH_SELECTOR)).filter(prepareSmoothSurface);
-    if(onlyVisible)all=all.filter(inCornerView);
-    tasks=all.map(measureSmoothSurface);
-  }
-  syncCheckShape(document,preview&&onlyVisible);
+  if(!preview)return refreshSmoothRegion(document,onlyVisible);
+  prepareCornerPreview();
+  const tasks=_cornerPreviewElements.filter(cornerParameterChanged).map(liveSurfaceTask);
+  syncCheckShape(document,onlyVisible);
   tasks.forEach(task=>{
     if(!task)return;
-    task.preview=preview;
+    task.preview=true;
     drawSmoothSurface(task);
   });
 }
 document.addEventListener('toggle', e => {
-  if (e.target instanceof HTMLDetailsElement && e.target.open) refreshAllSmoothSurfaces();
+  if (e.target instanceof HTMLDetailsElement && e.target.open) refreshSmoothRegion(e.target);
 }, true);
 
 
@@ -15143,7 +15147,7 @@ function renderSwatches() {
     });
   };
   fill('#swatches-neutral', NEUTRAL_TOKENS); fill('#swatches-semantic', SEMANTIC_TOKENS); fill('#swatches-viz', VIZ_TOKENS);
-  requestAnimationFrame(()=>refreshAllSmoothSurfaces(true));
+  requestAnimationFrame(()=>$$('.swatch-grid').forEach(grid=>refreshSmoothRegion(grid)));
 }
 function openInspector(token,trigger=document.activeElement) {
   closeOverlays();toggleSettings(false);
@@ -17234,7 +17238,7 @@ for(const id of ['sc-fit-toggle','sc-pieces-toggle']){
     if(!panel.hidden&&id==='sc-pieces-toggle')scInspectFit(scCurrentOutline());
     if(!panel.hidden&&id==='sc-fit-toggle'&&scShown?.options.n!=null)syncSquircleErrors(scShown);
     if(!panel.hidden)requestAnimationFrame(()=>{
-      refreshAllSmoothSurfaces(true);
+      refreshSmoothRegion(panel);
       if(panel.getBoundingClientRect().bottom>innerHeight-76)panel.scrollIntoView({block:'nearest'});
     });
   });
@@ -19147,7 +19151,7 @@ restoreFilters.addEventListener('click',()=>{
     del.innerHTML='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M5 15L15 5"/></svg>';
     sp.append(label,del);filterTags.insertBefore(sp,restoreFilters);
   }
-  requestAnimationFrame(()=>refreshAllSmoothSurfaces(true));
+  requestAnimationFrame(()=>refreshSmoothRegion(filterTags));
 });
 
 const taEl = $('#demo-textarea');
@@ -19364,7 +19368,7 @@ $$('#density-seg button').forEach(btn => btn.addEventListener('click', () => {
   box.style.setProperty('--d-igap', p.igap); box.style.setProperty('--d-ctrl', p.ctrl);
   box.style.setProperty('--d-fs', p.fs);
   $('#density-meta').textContent = p.meta;
-  requestAnimationFrame(()=>refreshAllSmoothSurfaces(true));
+  requestAnimationFrame(()=>refreshSmoothRegion(box));
 }));
 // 每个示例都直接占据十二栏中的若干栏。栏间距和参考线共用同一变量。
 function setGrid12(mode){

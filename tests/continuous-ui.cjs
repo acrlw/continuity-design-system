@@ -72,11 +72,15 @@ async function checkTabs(page) {
   // Verify Section 06 adaptive toolbar presets, closed <details> repaint and Section 11 6-series legend.
   const foldBtn = page.locator('#demo-fold-btn');
   assert.equal(await foldBtn.evaluate(el => el.classList.contains('sc-active')), false, 'Closed details button must keep fallback styles');
+  const previousLayout = await list.evaluateHandle(el => surfaceLayouts.get(el));
   await page.locator('#demo-fold-1 > summary').click();
   await page.waitForFunction(() => {
     const el = document.querySelector('#demo-fold-btn');
     return el.classList.contains('sc-active') && !!el._scGeometry;
   });
+  assert.ok(await list.evaluate((el, before) => before && surfaceLayouts.get(el) === before, previousLayout),
+    'Opening one disclosure should not remeasure the unrelated tab strip');
+  await previousLayout.dispose();
   await page.locator('#demo-toolbar-width-seg [data-tb-w="narrow"]').click();
   await page.waitForFunction(() => {
     const bar = document.querySelector('#demo-adaptive-bar');
@@ -225,7 +229,7 @@ async function checkPagesEntry(page) {
 
 async function checkAdapter(page) {
   await page.goto('about:blank');
-  await page.setContent(`<main data-continuous="20">
+  await page.setContent(`<style>#added.active {width:208px}</style><main data-continuous="20">
     <button role="tab" aria-selected="true">Selected</button>
     <button class="ds-switch" role="switch" aria-checked="true"></button>
     <input class="ds-range" type="range">
@@ -253,7 +257,23 @@ async function checkAdapter(page) {
   const item = page.locator('#added');
   const clip = () => item.evaluate(el => el.style.clipPath);
   const original = await clip();
-  await item.evaluate(el => { el.style.width = '208px'; });
+  // A selection can change the width. Only the resized control should need measurement.
+  const reads = await item.evaluate(async el => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    await document.fonts.ready;
+    await frame();
+    const sibling = document.querySelector('.ds-switch');
+    const measure = sibling.getClientRects;
+    let count = 0;
+    sibling.getClientRects = () => { count++; return measure.call(sibling); };
+    try {
+      el.classList.add('active');
+      await frame();
+      await frame();
+      return count;
+    } finally { delete sibling.getClientRects; }
+  });
+  assert.equal(reads, 0, 'Selecting one tab should not measure unrelated controls');
   await page.waitForFunction(before => document.querySelector('#added').style.clipPath !== before, original);
   const wide = await clip();
   await page.evaluate(() => binding.refresh({alpha:20}));
