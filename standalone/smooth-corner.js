@@ -4524,7 +4524,7 @@ function canStretchCoverage(el,cs,cache) {
 // Read the declared units here, before any clips or layers are written.
 function hasSizedButtonBox(el,cs) {
   if(el.localName!=='button' || cs.contentVisibility!=='visible' || cs.display.startsWith('inline')
-     || cs.overflowX!=='hidden' || cs.overflowY!=='hidden')return false;
+     || !['clip','hidden'].includes(cs.overflowX) || !['clip','hidden'].includes(cs.overflowY))return false;
   const style=el.computedStyleMap?.();
   return style?.get('height')?.unit==='px' && ['px','percent'].includes(style.get('width')?.unit);
 }
