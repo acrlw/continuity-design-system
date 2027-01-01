@@ -33,29 +33,35 @@ function scBindValue(range) {
   const label=range.labels[0].textContent.trim();
   const unit=range.id==='sc-a'?'°':range.id==='sc-comb-gain'?'×':range.id==='sc-n'||range.id.startsWith('sc-param-')?'':'px';
   const factor=unit==='×'?100:1;
+  const field=document.createElement('span');
+  field.className='ds-input-wrap sc-surface sc-value-field';
+  field.dataset.scD='11';
   const button=document.createElement('button'), input=document.createElement('input');
   button.type='button';
   button.className='sc-readout';
   button.title='点击输入'+label;
   button.setAttribute('aria-labelledby',range.id+'-label '+output.id);
   range.labels[0].id=range.id+'-label';
-  input.className='sc-entry num';
+  input.className='ds-input sc-entry num';
   input.id=range.id+'-input';
   input.inputMode='decimal';
   input.enterKeyHint='done';
   input.autocomplete='off';
   input.setAttribute('aria-label',label+(unit?'（'+unit+'）':''));
   input.hidden=true;
-  output.before(button,input);
+  input.setAttribute('aria-describedby','sc-edit-help');
+  output.before(field);
+  field.append(button,input);
   button.append(output);
   let original;
   button.addEventListener('click',()=>{
     if(range.disabled)return;
     original=scNumber(range.valueAsNumber/factor);
     input.value=original;
-    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit;
+    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit+' · 回车确认，Esc 取消';
     button.hidden=true;
     input.hidden=false;
+    updateSingleSmoothSurface(field);
     input.focus({preventScroll:true});
     input.select();
   });
@@ -92,6 +98,65 @@ function scBindValue(range) {
     close(e.key==='Enter',true);
   });
 }
+
+// Keep history local to the corner studio. A drag is committed on release,
+// never per animation frame. No derived paths, DOM or page settings are saved.
+const scHistory=[];
+function scRemember() {
+  const state=JSON.stringify(scState);
+  const entry={state,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
+  if(scHistory.at(-1)?.state===state)scHistory[scHistory.length-1]=entry;
+  else{
+    scHistory.push(entry);
+    if(scHistory.length>32)scHistory.shift();
+  }
+  const button=$('#sc-undo');
+  if(button.disabled!==(scHistory.length<2))button.disabled=scHistory.length<2;
+}
+function scRestore(entry) {
+  const state=entry?JSON.parse(entry.state):scDefaults;
+  const viewChanged=scState.view!==state.view||scState.capSize!==state.capSize;
+  // Optional width and user-defined curve parameters must disappear on reset.
+  for(const key of Object.keys(scState))delete scState[key];
+  Object.assign(scState,state);
+  if(entry?.previous)previousCornerFit.set(scState,entry.previous);
+  else previousCornerFit.delete(scState);
+  scFitOpen=entry?.open??false;
+  scLastHigh=entry?.high??{degree:scDefaults.degree,pieces:scDefaults.pieces};
+  scSvgPrefs=entry?.svg??null;
+  scPinnedId=null;scHeldProbe=null;
+  SELECT_INSTANCES.get('sc-law').setValue(scState.law);
+  for(const [id,value] of [['d',state.d],['comb-gain',state.combGain*100]]){
+    const range=$('#sc-'+id);
+    scRangeValue(range,value,scRangeTick(range));
+    syncRangeVisual(range);
+  }
+  $('#sc-d-val').textContent=scState.d+' px';
+  $('#sc-comb-gain-val').textContent=scState.combGain.toFixed(2)+'×';
+  if(!entry||viewChanged)resetScCamera();
+  renderSmoothCorner();
+}
+function scUndo() {
+  if(scHistory.length<2)return;
+  scHistory.pop();
+  scRestore(scHistory.at(-1));
+  showToast('已撤销上一步');
+}
+$('#sc-reset').addEventListener('click',()=>{
+  scCurrentOutline();
+  scRemember();
+  scRestore(null);
+  showToast('已恢复默认图标参数');
+});
+$('#sc-undo').addEventListener('click',scUndo);
+$('.corner-studio').addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||(!e.metaKey&&!e.ctrlKey)||e.shiftKey||e.altKey||
+     e.key.toLowerCase()!=='z'||e.target.closest('input:not([type=range],[type=checkbox]),textarea,[contenteditable]'))return;
+  if(scHistory.length>1){
+    e.preventDefault();
+    scUndo();
+  }
+});
 
 function scDegreeName(degree) {return '零一二三四五六七'[degree]+'次';}
 function scDegreeLabel(degree,pieces=2) {
@@ -142,27 +207,36 @@ function scFitError(law,alpha,degree,pieces) {
   const stats=pieces===2&&degree>=6?fit.metrics?.[degree]:fit.variants?.[value]?.metrics;
   return scFitGridCache.set(key,stats?.maxK??measureCornerFit({law,alpha,degree,pieces,steps:384}).peak);
 }
-function scUpdateGrid({degree,screen,options,cap,compact},valid) {
-  const toggle=$('#sc-models-toggle'),panel=$('#sc-fit-grid');
-  const current=screen?scDegreeLabel(degree,screen.shape.pieces):'高阶拟合';
-  if(toggle.firstElementChild.textContent!==current)toggle.firstElementChild.textContent=current;
-  scSelectButton(toggle,!!screen);
-  scSelectButton($('#sc-svg-choice'),!screen);
-  toggle.disabled=!valid;
-  if(!valid)toggle.setAttribute('aria-expanded','false');
-  panel.hidden=toggle.getAttribute('aria-expanded')!=='true';
-  if(panel.hidden)return;
-  const {law}=options;
-  let {alpha}=options;
-  if(law!=='poly-g3'&&!findHighOrderFit(law,alpha)) {
-    const max=cap?scLimits(law,compact).max:45;
-    const candidates=scAvailableAngles(law).filter(x=>x<=max);
-    if(candidates.length)alpha=candidates.reduce((a,b)=>Math.abs(b-alpha)<Math.abs(a-alpha)?b:a);
+// The preview determines which controls are usable. Collapse/expand is
+// independent of the method, so switching methods never leaves a stale grid.
+let scFitOpen=false;
+let scLastHigh={degree:DEFAULT_CORNER_PROFILE.degree,pieces:DEFAULT_CORNER_PROFILE.pieces};
+let scSvgPrefs=null;
+function scUpdateGrid({degree,screen,options},valid) {
+  const high=$('#sc-models-toggle'),svg=$('#sc-svg-choice');
+  if(high.disabled===valid){
+    high.disabled=!valid;
+    high.title=valid?'比较高阶贝塞尔拟合的段数与次数':'当前曲线或尺寸仅支持 SVG';
   }
+  for(const button of [high,svg]){
+    const selected=button===(screen?high:svg);
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    const open=selected&&scFitOpen;
+    scSelectButton(button,selected);
+    if(panel.hidden===open){
+      panel.hidden=!open;
+      button.setAttribute('aria-expanded',String(open));
+      if(open)requestAnimationFrame(()=>{if(!panel.hidden)refreshSmoothRegion(panel);});
+    }
+  }
+  if(!screen)return;
+  if(scLastHigh.degree!==degree||scLastHigh.pieces!==screen.shape.pieces)scLastHigh={degree,pieces:screen.shape.pieces};
+  if(!scFitOpen)return;
+  const {law,alpha}=options,panel=$('#sc-fit-grid');
   const errors=scFitChoices.map(({degree,pieces})=>scFitError(law,alpha,degree,pieces));
   $('#sc-grid-angle').textContent=scAngle(alpha)+' · '+(findHighOrderFit(law,alpha)?.source==='hermite'?'按接点构造':'预先拟合');
   const details=alpha>45?'超过 45° 时，仅提供两段六次和两段七次。':
-    errors.includes(null)?'只开放通过曲率单调性检查的组合。':'横向比较次数，纵向比较每侧段数。';
+    errors.includes(null)?'横线表示该组合不可用。':'';
   $('#sc-grid-guide').textContent=details;
   $('#sc-grid-guide').classList.toggle('sc-restricted',errors.includes(null));
   for (const [i,{value,degree:n,pieces,label}] of scFitChoices.entries()) {
@@ -192,18 +266,46 @@ function scMountGrid() {
       b.addEventListener('click',()=>scShowMethod(option.degree,pieces));
     }
   }
-  function expand(open) {
-    toggle.setAttribute('aria-expanded',String(open));
-    scUpdateGrid(scCurrentOutline(),true);
-    if(open)requestAnimationFrame(()=>matrix.querySelectorAll('button').forEach(b=>updateSingleSmoothSurface(b)));
+  const svg=$('#sc-svg-choice');
+  for(const button of [toggle,svg]){
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    const collapse=()=>{
+      scFitOpen=false;
+      scUpdateMethods(scCurrentOutline());
+      scRemember();
+      button.focus({preventScroll:true});
+    };
+    button.addEventListener('click',()=>{
+      const current=scCurrentOutline();
+      if(button===(current.screen?toggle:svg)){
+        scFitOpen=!scFitOpen;
+        scUpdateMethods(current);
+        if(scFitOpen&&current.options.n!=null)syncSquircleErrors(current);
+        scRemember();
+        return;
+      }
+      scFitOpen=true;
+      if(button===toggle){
+        const {law,fitMode,optimize}=scState;
+        scSvgPrefs={law,fitMode,optimize};
+        scShowMethod(scLastHigh.degree,scLastHigh.pieces);
+      }else{
+        if(scSvgPrefs?.law===scState.law)Object.assign(scState,scSvgPrefs);
+        scShowMethod(3);
+      }
+    });
+    panel.querySelector('.sc-fit-close').addEventListener('click',collapse);
+    const onKey=e=>{
+      if(e.key!=='Escape'||panel.hidden||e.defaultPrevented)return;
+      e.preventDefault();
+      e.stopPropagation();
+      collapse();
+    };
+    panel.addEventListener('keydown',onKey);
+    button.addEventListener('keydown',onKey);
   }
-  toggle.addEventListener('click',()=>expand(toggle.getAttribute('aria-expanded')!=='true'));
-  $('#sc-grid-close').addEventListener('click',()=>{expand(false);toggle.focus({preventScroll:true});});
-  $('#sc-fit-grid').addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();expand(false);toggle.focus({preventScroll:true});}
-  });
   if(new URLSearchParams(location.search).get('compare')==='fits') {
-    toggle.setAttribute('aria-expanded','true');
+    scFitOpen=true;
     Object.assign(scState,{colored:true,colorMode:'pieces'});
   }
 }
@@ -417,11 +519,9 @@ function scUpdateMethods(current) {
   const fixed=screen&&!continuous;
   scUpdateGrid(current,valid);
   const note=$('#sc-method-note');
-  note.textContent=screen?(screen.source==='hermite'?'按当前角度构造':'预先拟合')+' · G³ 连续':
-    (!valid?'仅支持 SVG · ':'SVG · ')+current.topology;
+  note.textContent=screen?scDegreeLabel(degree,screen.shape.pieces)+' · G³':
+    (valid?'SVG · ':'仅 SVG · ')+current.topology;
   $('#sc-toggle-segments').checked=scState.colorMode==='pieces';
-  $('#sc-fast-row').hidden=!!screen||resolveSmoothLaw(law)?.kind!=='ramp';
-  for(const b of $$('#sc-fast button'))scSelectButton(b,+b.dataset.previewSegs===options.segs);
   $('#sc-a-row').hidden=!variable||!!fixed;
   $('#sc-run-row').hidden=!inverse||!!fixed;
   $('.sc-angle-actions').hidden=!inverse||!!fixed;
@@ -431,7 +531,7 @@ function scUpdateMethods(current) {
   $('#sc-width-row').hidden=!inverse;
   if(inverse){
     const input=$('#sc-width');
-    if(input.valueAsNumber!==w){input.value=String(w);syncRangeVisual(input);}
+    if(input.valueAsNumber!==w){scRangeValue(input,w,scRangeTick(input));syncRangeVisual(input);}
     $('#sc-width-val').textContent=w+' px';
   }
   const preset=$('#sc-cap-size [data-size=compact]');
@@ -513,13 +613,6 @@ function scShowMethod(degree,pieces=scState.pieces??2) {
   renderSmoothCorner();
 }
 scMountGrid();
-$('#sc-svg-choice').addEventListener('click',()=>scShowMethod(3));
-for (const button of $$('#sc-fast button')) {
-  button.addEventListener('click',()=>{
-    applySurfaceSettings(scState,{segs:+button.dataset.previewSegs});
-    scShowMethod(3);
-  });
-}
 $('#sc-use-12').addEventListener('click',()=>scSetAngle(12));
 $('#sc-width').addEventListener('input',e=>{
   scSetWidth(e.target.valueAsNumber);

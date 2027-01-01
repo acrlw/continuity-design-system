@@ -28,6 +28,11 @@ async function check(browser,width) {
     const before=(await get(id).boundingBox()).width;
     await (mobile?out.tap():out.click());
     assert.ok(await input.evaluate(el=>el===document.activeElement && el.selectionEnd===el.value.length));
+    assert.ok(await input.evaluate(el=>{
+      const field=el.closest('.ds-input-wrap.sc-active');
+      const g=field?._scGeometry;
+      return g?.d>0&&!g.cap&&field.querySelector(':scope > .sc-ring')&&getComputedStyle(el).boxShadow==='none';
+    }),id+' uses the continuous input surface');
     assert.equal((await get(id).boundingBox()).width,before,'editing must not move the slider');
     await input.fill(String(number));
     if(action==='blur')await input.blur();
@@ -52,8 +57,45 @@ async function check(browser,width) {
   try {
     await page.goto(pathToFileURL(join(__dirname,'../specimen.html')).href+'#sec-corner');
     await page.waitForSelector('html[data-page-ready]');
+    assert.deepEqual(await page.evaluate(()=>['.corner-studio','.export-head','#surface-proof','.elev-grid']
+      .map(s=>document.querySelector(s).closest('section').id)),['sec-corner','sec-export','sec-ui','sec-motion']);
     assert.equal(await at('#sc-view-seg .active[data-sview]').getAttribute('data-sview'),'rect');
     assert.equal(await at('#export-fmt-seg .active').getAttribute('data-efmt'),'svg');
+    // The menu must end at a row boundary, including with an inset
+    // scrollbar. Compare the first AND last visible highlight to the frame.
+    await click('#sc-law-host button');
+    const menu=at('#ds-select-portal');
+    for(const key of ['Home','End']){
+      await menu.press(key);
+      await frame();
+      const bounds=await menu.evaluate(host=>{
+        const view=host.querySelector('.ds-menu-scroll');
+        const frame=host.getBoundingClientRect(),box=view.getBoundingClientRect();
+        const rows=[...view.children].filter(el=>{
+          const rect=el.getBoundingClientRect();
+          return rect.bottom>box.top+.1 && rect.top<box.bottom-.1;
+        });
+        const first=rows[0],last=rows.at(-1),a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
+        const {gap,d,degree}=host._scGeometry;
+        return {gap,edges:[a.top-frame.top,frame.bottom-b.bottom,a.left-frame.left,frame.right-b.right],
+          nested:[first,last].every(el=>{
+            const g=el._scGeometry;
+            return g.t===gap&&g.degree===degree&&Math.abs(g.d+g.t-d)<.001;
+          })};
+      });
+      assert.ok(bounds.nested&&bounds.edges.every(n=>Math.abs(n-bounds.gap)<.1),key+' '+JSON.stringify(bounds));
+    }
+    await at('#ds-select-scroll').evaluate(view=>{view.scrollTop=12;});
+    await frame();
+    assert.ok(await menu.evaluate(host=>{
+      const g=host._scGeometry,view=host.firstElementChild,option=view.firstElementChild._scGeometry;
+      const path=controlSurfacePath(option.w,g.h-2*g.gap,option.d,option,false,option.t);
+      const style=document.createElement('span').style;
+      style.clipPath='path("'+smoothDisplayPath(path)+'")';
+      // A native scrollbar may add one subpath outside the option itself.
+      return !!style.clipPath&&view.style.clipPath.startsWith(style.clipPath.split('Z')[0]);
+    }),'clipped highlights use the option’s own degree and offset');
+    await menu.press('Escape');
     const original=await code();
     assert.match(original,/width="1024" height="1024" viewBox="0 0 1024 1024"/);
     const path=buildSmoothRectPath(1024,1024,{d:373,alpha:27,segs:4});
@@ -67,12 +109,55 @@ async function check(browser,width) {
     assert.equal(await code(),original);
     await edit('d','376°');
     assert.equal(await value('d'),373);
+    assert.ok(await get('undo').isDisabled(),'abandoned edits must not create undo entries');
+    await edit('d',443.12345);
+    assert.ok(await get('d-val').evaluate(out=>out.parentElement.scrollWidth<=out.parentElement.clientWidth));
+    await get('d-val').locator('..').press('Control+z');
+    await frame();
+    assert.equal(await value('d'),373);
+    assert.ok(await get('undo').isDisabled());
     await edit('d','３７６．１２５ px');
     await edit('a','24,5°','blur');
     await edit('t',12.75,'Tab');
     assert.deepEqual(await page.evaluate(()=>[scState.d,scState.alpha,scCurrentOutline().t]),[376.125,24.5,12.75]);
     const adjusted=buildSmoothRectPath(1024,1024,{d:376.125,alpha:24.5,segs:4});
     assert.equal(await sample(),adjusted);
+    const local=await page.evaluate(()=>JSON.stringify(pageCornerCfg));
+    await click('#sc-undo');
+    assert.deepEqual(await page.evaluate(()=>[scState.d,scState.alpha,scCurrentOutline().t]),[376.125,24.5,16]);
+    await edit('t',12.75);
+    await click('#sc-models-toggle');
+    await click('[data-model="1x6"]');
+    await click('#sc-svg-choice');
+    assert.ok(await get('fit-grid').isHidden() && await get('fit-panel').isVisible());
+    assert.equal(await get('models-toggle').getAttribute('aria-expanded'),'false');
+    await click('[data-sfit="pure"]');
+    await click('[data-ssegs="8"]');
+    await click('[data-nest="scaled"]');
+    const svg8=await code();
+    await click('#sc-models-toggle');
+    assert.equal(await at('#sc-fit-grid .active').getAttribute('data-model'),'1x6');
+    assert.ok(await get('fit-panel').isHidden());
+    await click('#sc-svg-choice');
+    assert.equal(await code(),svg8);
+    await at('[data-ssegs="8"]').press('Escape');
+    assert.ok(await get('fit-panel').isHidden()&&await get('svg-choice').evaluate(el=>el===document.activeElement));
+    await click('#sc-tb-inner');
+    assert.ok(await get('nest-row').isHidden() && await get('t-row').isHidden());
+    await click('#sc-reset');
+    assert.equal(await code(),original);
+    assert.equal((await download('#btn-download-sc-svg')).data,original);
+    assert.equal(await get('models-toggle').getAttribute('aria-pressed'),'true');
+    assert.ok(await get('fit-grid').isHidden() && await get('fit-panel').isHidden());
+    assert.ok(await get('nest-row').isVisible() && await get('t-row').isVisible());
+    assert.equal(await page.evaluate(()=>JSON.stringify(pageCornerCfg)),local);
+    await click('#sc-undo');
+    assert.equal(await code(),svg8);
+    assert.ok(await get('nest-row').isHidden());
+    await click('#sc-reset');
+    await edit('d',376.125);
+    await edit('a',24.5);
+    await edit('t',12.75);
     const direct=await download('#btn-download-sc-svg');
     await click('.sc-studio-actions a[href="#sec-export"]');
     assert.equal(new URL(page.url()).hash,'#sec-export');
@@ -125,7 +210,7 @@ async function check(browser,width) {
     await click('#sc-svg-choice');
     await click('[data-svg-segs="8"]');
     assert.equal(await sample(),buildSmoothRectPath(1024,1024,{d:373,alpha:27,segs:8}));
-    assert.equal(await at('[data-preview-segs="8"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await at('[data-ssegs="8"]').getAttribute('aria-pressed'),'true');
     assert.equal((await download('#btn-download-sc-svg')).data,await code());
     await click('.sc-presets-menu summary');
     await click('[data-preset="icon"]');
@@ -170,6 +255,8 @@ async function check(browser,width) {
         assert.notEqual(await code(),before,view+' drag did not update export');
         assert.equal(await sample(),await page.evaluate(()=>scShown.path),view);
         assert.equal(await code(),await page.evaluate(()=>scSvgFile().svg),view);
+        await click('#sc-undo');
+        assert.equal(await code(),before,view+' drag is a single undo step');
       }
     }
     assert.equal(await page.evaluate(()=>pageCornerCfg.alpha),27,'local edits must not affect global controls');

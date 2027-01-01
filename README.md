@@ -14,7 +14,8 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 
 | 用途 | 操作 |
 | --- | --- |
-| [调整圆角](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 01 节可查看单角、1024 × 1024 px 方形和胶囊。默认方形参照 iOS 图标模板，起弯距离 373 px，接入角 27°。拖动滑杆或点击右侧数值输入小数。回车或移开焦点确认，Esc 取消。 |
+| [调整圆角](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 01 节可查看单角、1024 × 1024 px 方形和胶囊。默认方形参照 iOS 图标模板，起弯距离 373 px，接入角 27°。点击滑杆右侧数值输入小数，回车或移开焦点确认，Esc 取消。确认后仍可撤销。「重置」只恢复本节预览。 |
+| [切换拟合方式](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) | 选「高阶拟合」可在误差表里切换段数与次数。选「SVG」可直接预览下载路径并调整贝塞尔段数。打开「内框」后，在「内缩」下方选择内框画法。 |
 | [导出当前轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 第 02 节跟随画布，直接复制或下载 SVG、React、CSS 和 Tailwind。SVG 和样式代码使用固定尺寸，React 会随宽高重算。 |
 | [比较控件上的圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | 在「圆角曲线」中切换指数缓和、超椭圆和传统圆弧，观察标签、焦点环和按钮的变化。矩形与胶囊可分别调整接入角。 |
 
@@ -72,7 +73,7 @@ python3 -B "$READER/site.py" build content public
 
 ### 高阶圆角与批量绘制
 
-在[第 01 节](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
+在[第 07 节的描边对比](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
 
 在[拟合对比](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner)选择每侧一至三段、每段四至七次。放大[多行工具栏的左下角](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection)，核对直边、缓和段与圆弧的描边覆盖面积。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
 

@@ -1152,8 +1152,8 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 #set-high:not([hidden]) {display:grid;gap:7px}
 #set-degree-note {margin:0;line-height:1.65;text-wrap:pretty}
 #set-degree button {white-space:nowrap}
+.proof-card {margin-top:18px;}
 #surface-proof {
-  margin-block:20px; padding-block:18px; border-block:1px solid var(--border-hairline);
   display:grid;gap:14px;min-width:0;container:proof / inline-size;scroll-margin-top:20px;
 }
 .proof-head,.proof-controls,.proof-foot,.proof-slide,.proof-label {display:flex;align-items:center;gap:10px}
@@ -4219,7 +4219,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 }
 
 /* 01 · 外框与当前曲率并排显示，窄屏将参数移到图下方。 */
-#sec-corner [hidden], #settings-popover [hidden], #btn-toggle-zero-feat[hidden] { display:none !important; }
+#sec-corner [hidden], #surface-proof [hidden], #settings-popover [hidden], #btn-toggle-zero-feat[hidden] { display:none !important; }
 .corner-studio {
   --sc-inner:color-mix(in srgb,var(--ink-secondary) 76%,var(--accent));
   --sc-comb:color-mix(in srgb,#187d83 86%,var(--ink-primary));
@@ -4277,9 +4277,9 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 #sc-name-inner::before {background:var(--sc-inner);}
 #sc-name-comb::before {background:var(--sc-comb);}
 .sc-inspect {display:grid;grid-template-rows:minmax(154px,1fr) auto;align-items:stretch;}
-.sc-adjust {min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 0 14px;}
-.sc-adjust .slider-row { display:grid; grid-template-columns:58px minmax(40px,1fr) 78px; align-items:center;gap:10px;min-height:33px; }
-.sc-adjust .slider-row[data-curve-param] {grid-template-columns:minmax(58px,max-content) minmax(44px,1fr) 78px;}
+.sc-adjust {--sc-value-width:92px;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 0 14px;}
+.sc-adjust .slider-row { display:grid; grid-template-columns:58px minmax(40px,1fr) var(--sc-value-width); align-items:center;gap:10px;min-height:33px; }
+.sc-adjust .slider-row[data-curve-param] {grid-template-columns:minmax(58px,max-content) minmax(44px,1fr) var(--sc-value-width);}
 .slider-row[data-curve-param] label {overflow-wrap:anywhere;max-width:10em;}
 .sc-adjust .slider-row label {font-size:13px;color:var(--ink-primary);cursor:pointer;}
 .sc-readout,.sc-entry {
@@ -4287,12 +4287,18 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   color:var(--accent-fg,var(--accent));background:transparent;border:0;
   font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;
 }
-.sc-readout {cursor:text;white-space:nowrap;}
-.sc-readout:enabled:hover output {text-decoration:underline dotted;text-underline-offset:4px;}
+.sc-value-field {display:block;min-width:0;height:32px;background:var(--surface-subtle);}
+.sc-value-field:not(:focus-within) > .sc-outline.sc-ring {--sc-ink:var(--border-hairline);}
+.sc-value-field:has(.sc-readout:enabled:hover) {background:var(--accent-soft);}
+.sc-value-field:focus-within {background:var(--surface);}
+.sc-value-field:not(.sc-active) {border-radius:8px;box-shadow:inset 0 0 0 1px var(--border-strong);}
+.sc-value-field:not(.sc-active):focus-within {box-shadow:inset 0 0 0 2px var(--accent);}
+.sc-readout {cursor:text;white-space:nowrap;padding:0 3px;}
 .sc-readout:disabled {opacity:.55;cursor:default;}
-.sc-readout:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
-.sc-entry:focus {outline:none;background:var(--accent-soft);box-shadow:inset 0 -2px var(--accent);padding-inline:4px;}
-.sc-gain :is(.sc-readout,.sc-entry) {width:54px;}
+.sc-value-field .sc-entry,.sc-value-field .sc-readout {outline:none;box-shadow:none;text-align:center;}
+.sc-value-field .sc-entry {padding:0 4px;color:var(--ink-primary);}
+.sc-gain .sc-value-field {width:58px;}
+.sc-gain .sc-readout {padding-inline:4px;}
 @media (pointer:coarse) {.sc-entry {font-size:16px;}}
 .sc-adjust .ds-range, #sc-float-pop .ds-range { height:30px; min-width:0; cursor:ew-resize; background-size:100% 3px;background-position:center;background-repeat:no-repeat; }
 .sc-adjust .ds-range:focus-visible, #sc-float-pop .ds-range:focus-visible {outline:2px solid var(--accent);outline-offset:1px;border-radius:5px;}
@@ -4333,17 +4339,18 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-studio-actions > button {appearance:none;display:inline-flex;align-items:center;gap:5px;padding:3px 0;min-height:30px;color:var(--ink-secondary);cursor:pointer;border:none;background:none;font-size:12.5px;font-weight:500;}
 .sc-studio-actions > button[aria-expanded=true],.sc-studio-actions > button:hover,.sc-appendix summary:hover {color:var(--accent-fg,var(--accent));}
 .sc-studio-actions > button[aria-expanded=true] svg {transform:rotate(180deg);}
-#sc-topology {font-size:11.5px;margin-left:1px;}
+#sc-topology {font-size:12px;margin-left:4px;color:var(--accent-fg,var(--accent));}
 .sc-studio-actions > a {font-size:12px;display:inline-flex;align-items:center;min-height:30px;text-decoration:none;}
 .sc-out-actions {margin-left:auto;gap:6px;}
 .sc-out-actions .ds-btn {font-size:12px; padding-inline:11px;}
 #btn-apply-sc-global {color:var(--accent-fg,var(--accent));background:var(--accent-soft);}
 #btn-apply-sc-global:hover {background:color-mix(in srgb,var(--accent) 8%,var(--accent-soft));}
-#sc-fit-panel {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(262px,100%),1fr));align-items:end;gap:14px 19px;margin:9px 0;}
-#sc-fit-panel > * {min-width:0;}
-#sc-fit-panel .ds-seg button {min-height:26px;}
+.sc-svg-options {display:grid;gap:10px 16px;align-items:end;}
+.sc-svg-options > div {min-width:0;}
+.sc-svg-options span {display:block;margin-bottom:5px;}
+.sc-svg-options .ds-seg {width:100%;display:grid;grid-template-columns:1fr 1fr;background:var(--surface-soft);}
+.sc-svg-options .ds-seg button {min-width:0;min-height:28px;padding-inline:3px;font-size:12px;}
 :is(#sc-fitmode-seg,#sc-segs-seg,#set-cfit-seg,#set-csegs-seg) button:disabled {opacity:.5;cursor:default;}
-/* 经过 n=2 时保留误差行的高度，避免整张样本卡和子控件重新测量。 */
 .sc-optimize-row {grid-column:1/-1;min-height:28px;display:flex;align-items:center;flex-wrap:wrap;gap:3px 12px;color:var(--ink-secondary);font-size:12px;}
 .sc-optimize-row label {display:flex;align-items:center;gap:9px;min-height:28px;white-space:nowrap;color:var(--ink-primary);font-size:12.5px;cursor:pointer;}
 .sc-optimize-row label:has(:disabled),#sc-optimize:disabled {cursor:default;color:var(--ink-note);}
@@ -4360,7 +4367,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .sc-optimize-row {flex-direction:column;align-items:flex-start;gap:3px;}
 }
 @media (pointer:coarse) { .sc-optimize-row label {min-height:40px;} }
-#sec-corner .ctrl-group [data-sfit],#set-cfit-seg button {padding-inline:2px!important;font-size:11.5px}
+#set-cfit-seg button {padding-inline:2px!important;font-size:11.5px}
 #sc-piece-strip {margin:12px 0 6px;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior:contain;flex-wrap:nowrap;}
 #sc-strip-groups {flex-wrap:nowrap;white-space:nowrap;flex:none;}
 #sc-strip-groups .sc-strip-phase>* {flex:none;}
@@ -4385,38 +4392,46 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-appendix details[open]{width:100%;order:1;}
 .sc-normal-rule[open] .eq-line {margin:4px 0 12px;}
 #sc-gesture-hint {margin-left:auto;font-size:11.5px;}
-#sec-corner :is(button,input,summary,#sc-fit-panel,#sc-pieces,#sc-kappa-svg) {scroll-margin-block:80px;}
+:is(#sec-corner,#surface-proof) :is(button,input,summary,#sc-fit-panel,#sc-pieces,#sc-kappa-svg) {scroll-margin-block:80px;}
 #sc-hover-hud {font-variant-numeric:tabular-nums;}
-#sc-fit-panel .ds-select-val {min-width:0;}
 #corner-svg {overflow:hidden;}
 #sc-hover-hud:empty {visibility:hidden;}
 #sc-canvas-shell, .sc-adjust, .sc-studio-actions {scroll-margin-bottom:80px;}
 #btn-download-sc-svg {scroll-margin-top:24px;}
 /* The curve, preview method and SVG output share one compact header. */
 #sc-law-host {min-width:0;width:clamp(180px,24cqw,264px);margin-left:auto;}
-#sc-models-toggle {display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;}
-#sc-models-toggle[aria-expanded=true] svg {transform:rotate(180deg);}
-#sc-fit-grid:not([hidden]) {display:grid;grid-template-columns:minmax(176px,1fr) minmax(335px,1.7fr) auto;align-items:center;gap:16px;background:var(--surface-subtle);padding:12px 14px;margin:0 0 14px;font-size:12px;line-height:1.55;color:var(--ink-secondary);}
-#sc-fit-grid .sc-grid-caption {min-width:0;}
+#sc-method button {display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;}
+#sc-method [aria-expanded=true] svg {transform:rotate(180deg);}
+.sc-fit-section:not([hidden]) {display:grid;grid-template-columns:minmax(176px,1fr) minmax(335px,1.7fr) auto;align-items:center;gap:16px;background:var(--surface-subtle);padding:12px 14px;margin:0 0 14px;font-size:12px;line-height:1.55;color:var(--ink-secondary);}
+.sc-fit-section > * {min-width:0;}
+.sc-fit-section:has(.sc-svg-options[hidden]) .sc-grid-caption {grid-column:1/3;}
+.sc-fit-section .sc-optimize-row {padding-top:9px;border-top:1px solid var(--border-hairline);}
+#sc-grid-guide:empty {display:none;}
+@container studio (max-width:480px) {
+  .sc-svg-options {grid-template-columns:1fr!important;}
+}
+
 .sc-grid-caption strong {display:block;color:var(--ink-primary);font-size:14px;}
 .sc-grid-caption p {font-size:12px;margin:5px 0 0;line-height:1.6;}
 #sc-grid-angle {font-size:12px;color:var(--ink-secondary);}
-#sc-grid-close {align-self:start;background:none;color:var(--ink-secondary);width:28px;height:28px;min-width:0;min-height:0;padding:0;}
-#sc-grid-close:hover {background:var(--surface-hover);}
+.sc-fit-close.ds-btn {align-self:start;background:none;color:var(--ink-secondary);width:28px;height:28px;min-width:0;min-height:0;padding:0;}
+.sc-fit-close.ds-btn:hover {background:var(--surface-hover);}
 #sc-fit-matrix {display:grid;grid-template-columns:3em repeat(4,minmax(0,1fr));gap:5px;align-items:center;text-align:center;font-size:12px;}
 #sc-fit-matrix .sc-metric {font-family:inherit;display:flex;justify-content:center;min-width:0;min-height:34px;height:auto;padding:4px 1px;letter-spacing:-.015em;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--ink-primary);}
 #sc-fit-matrix .sc-metric:disabled {opacity:.55;cursor:default;}
 #sc-fit-matrix .sc-metric:not(:disabled):not(.active):hover {background:var(--surface-hover);}
 #sc-fit-matrix .sc-metric.active {background:var(--accent);color:var(--accent-ink);}
 @container (max-width:680px) {
-  #sc-fit-grid:not([hidden]) {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;}
-  #sc-grid-close {grid-area:1/2;}
-  #sc-fit-matrix {grid-column:1/-1;}
+  .sc-fit-section:not([hidden]) {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;}
+  .sc-fit-close.ds-btn {grid-area:1/2;}
+  :is(#sc-fit-matrix,.sc-svg-options) {grid-column:1/-1;}
+  .sc-fit-section:has(.sc-svg-options[hidden]) .sc-grid-caption {grid-column:1;}
   #sc-grid-guide:not(.sc-restricted) {display:none;}
 }
 @media(max-width:740px) {
-  #sc-fit-grid:not([hidden]) {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;}
-  #sc-grid-close {grid-area:1/2;}
+  .sc-fit-section:not([hidden]) {grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px;}
+  .sc-fit-close.ds-btn {grid-area:1/2;}
+  .sc-svg-options {grid-column:1/-1;}
   #sc-fit-matrix {grid-column:1/-1;gap:3px;grid-template-columns:2.4em repeat(4,minmax(0,1fr));}
   #sc-fit-matrix .sc-metric {font-size:clamp(9px,2.75vw,12px);}
 }
@@ -4424,7 +4439,18 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 #sc-method button:disabled {opacity:.42;cursor:default;}
 #btn-download-sc-svg {margin-left:0;}
 .sc-method-row,.sc-fit-choice,#sc-dim-note {display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;min-width:0;color:var(--ink-secondary);}
-.sc-method-row {min-height:28px;grid-column:1/-1;}
+.sc-method-row {min-height:30px;grid-column:1/-1;flex-wrap:wrap;gap:4px 10px;}
+#sc-method-note {margin-right:auto;white-space:nowrap;}
+.sc-edit-actions {display:flex;gap:2px;align-items:center;}
+.sc-edit-actions .ds-btn {min-height:30px;padding-inline:6px;font-size:12.5px;color:var(--accent-fg,var(--accent));}
+#sc-undo {min-width:30px;gap:4px;}
+#sc-undo:disabled {opacity:.4;cursor:default;color:var(--ink-secondary);}
+#sc-nest-row {display:grid;grid-template-columns:58px minmax(0,1fr);grid-column:1/-1;align-items:center;gap:10px;font-size:13px;}
+#sc-nest-seg {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:390px;}
+#sc-nest-seg button {min-width:0;padding:4px 2px;min-height:26px;font-size:12px;}
+@container studio (max-width:359px) {
+  #sc-method-note {flex-basis:100%;}
+}
 .sc-method-row label {flex:none;font-size:12.5px;color:var(--ink-primary);}
 .sc-fit-choice button,#sc-method button {min-height:26px;font-size:12px;padding:4px 10px;}
 #sc-dim-note {grid-column:1/-1;flex-wrap:wrap;}
@@ -4485,7 +4511,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
  #corner-svg {height:clamp(233px,32vh,340px);min-height:0;}
  .sc-inspect {grid-template-rows:auto auto;}
  .sc-adjust {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:6px 18px;align-items:center;padding:4px 0 12px;}
- .sc-adjust .slider-row {grid-template-columns:auto minmax(38px,1fr) 72px;gap:7px;}
+ .sc-adjust .slider-row {grid-template-columns:auto minmax(38px,1fr) var(--sc-value-width);gap:7px;}
  .sc-adjust .sc-cap-row {grid-column:1/-1;justify-content:flex-start;gap:13px;}
  #corner-caliper-badge {grid-column:1/-1;}
  #sc-kappa-svg {height:100px;}
@@ -4494,7 +4520,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 @container studio (max-width:739px) {
  .sc-playground:has(.is-expanded) .sc-inspect {grid-template-columns:minmax(0,1fr);gap:5px;}
  .sc-adjust {display:flex; align-items:stretch;gap:2px;}
- .sc-adjust .slider-row {grid-template-columns:60px minmax(40px,1fr) 78px;}
+ .sc-adjust .slider-row {grid-template-columns:60px minmax(40px,1fr) var(--sc-value-width);}
+ #sc-nest-row {grid-template-columns:60px minmax(0,1fr);gap:7px;}
  .sc-adjust .sc-cap-row {justify-content:space-between;gap:5px;}
  .sc-studio-actions {gap:6px 15px;}
  .sc-out-actions {margin-left:0;}
@@ -4620,7 +4647,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 @media(max-width:390px) {
   #async-fsm-bar .fsm-scroll{gap:3px;padding-inline:3px;}
   #async-fsm-bar .fsm-node{font-size:10.5px;padding-inline:5px;text-align:center}
-  #sec-corner .ctrl-group>div:has(#sc-fitmode-seg) { grid-template-columns:minmax(0,1fr)!important; gap:5px!important }
   .set-2col:has(#set-cfit-seg) {grid-template-columns:minmax(0,1fr)!important}
   .dock-wrap .dock-btn {padding-inline:5px;}
   .dock-wrap #btn-dock-cmd {min-width:42px;}
@@ -4830,7 +4856,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
     <section class="section" id="sec-corner">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">01</span><h2 class="sec-title">连续圆角与胶囊体</h2></div>
-        <span class="sec-hint">点数值精确输入，点轮廓或曲率图锁定读数。</span>
+        <span class="sec-hint">点数值直接输入，按 Esc 取消。点轮廓或曲率图锁定读数。</span>
       </div>
 
       <div class="card sc-surface" data-sc-d="28">
@@ -4840,25 +4866,68 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             <span id="corner-stage-title"></span>
             <div id="sc-law-host" class="sc-model"></div>
             <div class="ds-seg ds-toolbar" id="sc-method" role="group" aria-label="画布绘制方式">
-              <button type="button" id="sc-models-toggle" aria-expanded="false" aria-controls="sc-fit-grid" class="active" title="比较一至三段、四至七次 Bézier 拟合"><span>两段七次</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
-              <button type="button" id="sc-svg-choice" data-sdegree="3" aria-pressed="false" title="预览从原式独立拟合的 SVG 路径">SVG</button>
+              <button type="button" id="sc-models-toggle" aria-expanded="false" aria-controls="sc-fit-grid" class="active" title="比较高阶贝塞尔拟合的段数与次数"><span>高阶拟合</span><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
+              <button type="button" id="sc-svg-choice" data-sdegree="3" aria-pressed="false" aria-expanded="false" aria-controls="sc-fit-panel" title="预览并设置 SVG 下载路径">SVG<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
             </div>
             <button type="button" class="ds-btn ds-btn-sm" id="btn-download-sc-svg">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载 SVG
             </button>
           </header>
 
-          <div id="sc-fit-grid" class="sc-surface" hidden>
+          <div id="sc-fit-grid" class="sc-fit-section sc-surface" role="group" aria-label="高阶拟合参数" hidden>
             <div class="sc-grid-caption">
-              <strong>最大曲率误差（%）</strong>
+              <strong title="在相同弧长处比较曲率，取最大差值与目标曲率峰值之比。">最大曲率误差（%）</strong>
               <span id="sc-grid-angle"></span>
-              <p>从直边起量，在相同弧长处比较曲率。表中数值为最大差值占原式峰值的百分比。</p>
+              <p>点表中数值切换拟合。数值越小，曲率越接近目标曲线。</p>
               <p id="sc-grid-guide"></p>
             </div>
             <div id="sc-fit-matrix" role="group" aria-label="选择拟合段数与次数"></div>
-            <button type="button" id="sc-grid-close" class="ds-btn ds-btn-sm" aria-label="收起拟合对比">
+            <button type="button" id="sc-grid-close" class="ds-btn ds-btn-sm sc-fit-close" aria-label="收起拟合对比">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M4 12l8-8"/></svg>
             </button>
+          </div>
+
+          <div id="sc-fit-panel" class="sc-fit-section sc-surface" role="group" aria-label="SVG 拟合参数" hidden>
+            <div class="sc-grid-caption">
+              <strong>SVG 路径 <span class="num" id="sc-topology"></span></strong>
+              <p id="sc-svg-guide"></p>
+            </div>
+            <div class="sc-svg-options">
+              <div>
+                <span>拟合方式</span>
+                <div class="ds-seg ds-toolbar" id="sc-fitmode-seg" role="group" aria-label="SVG 拟合方式">
+                  <button type="button" class="active" data-sfit="arc">保留圆弧</button>
+                  <button type="button" data-sfit="pure">全用贝塞尔</button>
+                </div>
+              </div>
+              <div>
+                <span>每侧段数</span>
+                <div class="ds-seg ds-toolbar" id="sc-segs-seg" role="group" aria-label="每侧曲线段数">
+                  <button type="button" data-ssegs="2" hidden>2C</button>
+                  <button type="button" data-ssegs="3" hidden>3C</button>
+                  <button type="button" data-ssegs="4" class="active">4C</button>
+                  <button type="button" data-ssegs="8">8C</button>
+                  <button type="button" data-ssegs="16">16C</button>
+                </div>
+              </div>
+            </div>
+            <button type="button" id="sc-svg-close" class="ds-btn ds-btn-sm sc-fit-close" aria-label="收起 SVG 参数">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M4 12l8-8"/></svg>
+            </button>
+            <div class="sc-optimize-row">
+              <label>优化拟合<button type="button" class="ds-switch on" id="sc-optimize" role="switch" aria-checked="true" aria-label="优化拟合" aria-describedby="sc-optimize-hint" aria-controls="corner-svg sc-kappa-svg"></button></label>
+              <div id="sc-squircle-errors" hidden title="对同一指数和尺寸，沿过中心的射线比较拟合外框与解析超椭圆。显示采样偏差的最大绝对值。">
+                <span>最大采样径向偏差</span>
+                <span class="num">2C　<output id="sc-error-2"></output></span>
+                <span class="num">3C　<output id="sc-error-3"></output></span>
+                <span class="num">4C　<output id="sc-error-4"></output></span>
+                <span class="num">8C　<output id="sc-error-8"></output></span>
+                <span class="num">16C　<output id="sc-error-16"></output></span>
+                <span class="num current" id="sc-error-active" hidden></span>
+                <span id="sc-error-large"></span>
+              </div>
+              <span id="sc-optimize-hint"></span>
+            </div>
           </div>
 
           <div class="sc-playground">
@@ -4943,16 +5012,15 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
                 </div>
               </div>
               <div class="sc-adjust" role="group" aria-label="外框与内缩参数">
+                <span hidden id="sc-edit-help">回车或移开焦点确认，Esc 取消输入。</span>
                 <div class="sc-method-row">
                   <span class="num" id="sc-method-note"></span>
                   <label class="ds-check-label"><input type="checkbox" class="ds-check" id="sc-toggle-segments">显示分段</label>
-                </div>
-                <div class="sc-fit-choice" id="sc-fast-row" hidden>
-                  <span>SVG 拟合</span>
-                  <div class="ds-seg ds-toolbar" id="sc-fast" role="group" aria-label="SVG 预览段数">
-                    <button type="button" data-preview-segs="4">4C</button>
-                    <button type="button" data-preview-segs="8">8C</button>
-                    <button type="button" data-preview-segs="16">16C</button>
+                  <div class="sc-edit-actions">
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="sc-undo" disabled aria-label="撤销上一步" aria-keyshortcuts="Control+z Meta+z" title="撤销上一步">
+                      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 3 11l6 6M3 11h11a7 7 0 0 1 7 7v1"/></svg>撤销
+                    </button>
+                    <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="sc-reset" title="恢复默认图标参数与画布">重置</button>
                   </div>
                 </div>
                 <div class="sc-cap-row" hidden>
@@ -5004,6 +5072,14 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
                   <output class="num" id="sc-t-val" for="sc-t">16 px</output>
                 </div>
                 <span id="sc-inset-note" hidden></span>
+                <div id="sc-nest-row">
+                  <span>内框</span>
+                  <div class="ds-seg ds-toolbar" id="sc-nest-seg" role="group" aria-label="内框画法">
+                    <button type="button" class="active" data-nest="offset" title="沿外框法线内缩，整个轮廓等距">法向等距</button>
+                    <button type="button" data-nest="scaled" title="按内缩距离减小圆角，保留曲线形状">同形缩角</button>
+                    <button type="button" data-nest="same" title="内外框使用相同的起弯距离">同尺寸</button>
+                  </div>
+                </div>
                 <span id="corner-caliper-badge"></span>
               </div>
               <div class="sc-kappa-box">
@@ -5017,57 +5093,13 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           </div>
 
           <div class="sc-studio-actions">
-            <button type="button" id="sc-fit-toggle" aria-controls="sc-fit-panel" aria-expanded="false">SVG 拟合<span class="num" id="sc-topology"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
             <button type="button" id="sc-pieces-toggle" aria-controls="sc-pieces" aria-expanded="false">分段详情<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
             <a class="sc-action-link" href="#sec-export">样式导出</a>
+            <a class="sc-action-link" href="#surface-proof">控件描边对比</a>
             <div class="sc-out-actions">
               <button class="ds-btn ds-btn-sm ds-btn-ghost" type="button" id="btn-copy-sc-svg">复制 SVG</button>
               <button class="ds-btn ds-btn-sm ds-btn-ghost" type="button" id="btn-copy-sc-json">复制参数</button>
               <button class="ds-btn ds-btn-sm" type="button" id="btn-apply-sc-global" title="将目标曲线、角度和嵌套方式用于全站。有对应的高阶拟合时，界面保留当前次数，SVG 段数单独生效。">应用到全站</button>
-            </div>
-          </div>
-          <div class="ctrl-group" id="sc-fit-panel" hidden>
-            <div class="sc-optimize-row">
-              <label>优化拟合<button type="button" class="ds-switch on" id="sc-optimize" role="switch" aria-checked="true" aria-label="优化拟合" aria-describedby="sc-optimize-hint" aria-controls="corner-svg sc-kappa-svg"></button></label>
-              <div id="sc-squircle-errors" hidden title="对同一指数和尺寸，沿过中心的射线比较拟合外框与解析超椭圆。显示采样偏差的最大绝对值。">
-                <span>最大采样径向偏差</span>
-                <span class="num">2C　<output id="sc-error-2"></output></span>
-                <span class="num">3C　<output id="sc-error-3"></output></span>
-                <span class="num">4C　<output id="sc-error-4"></output></span>
-                <span class="num">8C　<output id="sc-error-8"></output></span>
-                <span class="num">16C　<output id="sc-error-16"></output></span>
-                <span class="num current" id="sc-error-active" hidden></span>
-                <span id="sc-error-large"></span>
-              </div>
-              <span id="sc-optimize-hint"></span>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <div>
-                <div class="muted" style="margin-bottom:5px; font-size:12px;">拟合方式</div>
-                <div class="ds-seg ds-toolbar" id="sc-fitmode-seg" style="width:100%; display:grid; grid-template-columns:1fr 1fr;">
-                  <button class="active" data-sfit="arc" style="padding:4px 3px; font-size:11.5px;" title="两侧缓和段各 n 段 + 中段精确真圆弧 1A（nC+1A+nC）">nC+1A+nC</button>
-                  <button data-sfit="pure" style="padding:4px 3px; font-size:11.5px;" title="整角纯 n 段 G² 三次 Bézier 拟合，不含圆弧 A">整角纯 nC</button>
-                </div>
-              </div>
-              <div>
-                <div class="muted" style="margin-bottom:5px; font-size:12px;">每侧段数</div>
-                <div class="ds-seg ds-toolbar" id="sc-segs-seg" style="width:100%; display:grid; grid-template-columns:repeat(3,1fr);">
-                  <button type="button" data-ssegs="2" style="padding:4px; font-size:11.5px;" hidden>2C</button>
-                  <button type="button" data-ssegs="3" style="padding:4px; font-size:11.5px;" hidden>3C</button>
-                  <button class="active" data-ssegs="4" style="padding:4px 4px; font-size:11.5px;" title="nC+1A+nC 为 4C+1A+4C；整角纯 nC 为整角 4C">4C</button>
-                  <button data-ssegs="8" style="padding:4px 4px; font-size:11.5px;" title="nC+1A+nC 为 8C+1A+8C；整角纯 nC 为整角 8C">8C</button>
-                  <button data-ssegs="16" style="padding:4px 4px; font-size:11.5px;" title="nC+1A+nC 为 16C+1A+16C；整角纯 nC 为整角 16C">16C</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="sc-nest-row">
-              <div class="muted" style="margin-bottom:5px; font-size:12px;">内角画法</div>
-              <div class="ds-seg ds-toolbar" id="sc-nest-seg" style="width:100%; display:grid; grid-template-columns:repeat(3,1fr);">
-                <button class="active" data-nest="offset" style="padding:4px 4px; font-size:12px;">法向等距</button>
-                <button data-nest="scaled" style="padding:4px 4px; font-size:12px;">同形缩角</button>
-                <button data-nest="same" style="padding:4px 4px; font-size:12px;">同尺寸</button>
-              </div>
             </div>
           </div>
           <div id="sc-pieces" hidden>
@@ -5096,9 +5128,9 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
                 <button class="ds-btn ds-btn-sm" data-preset="join20" title="指数缓和 · 4C+1A+4C · 切换优化拟合比较首个接点">20° 首接点</button>
                 <button class="ds-btn ds-btn-sm" data-preset="hi16">16C+1A+16C</button>
                 <button class="ds-btn ds-btn-sm" data-preset="pure8">整角纯 8C</button>
-                <button class="ds-btn ds-btn-sm" data-preset="g3single">1C+1A+1C (圆弧端 G³)</button>
-                <button class="ds-btn ds-btn-sm" data-preset="g3k5">1C+1A+1C (k=1/5)</button>
-                <button class="ds-btn ds-btn-sm" data-preset="g2single">1C+1A+1C（固定圆心）</button>
+                <button class="ds-btn ds-btn-sm" data-preset="g3single">贝塞尔（直边 G²，圆弧 G³）</button>
+                <button class="ds-btn ds-btn-sm" data-preset="g3k5">G² 贝塞尔（内移系数 1/5）</button>
+                <button class="ds-btn ds-btn-sm" data-preset="g2single">G² 贝塞尔（固定圆心）</button>
                 <button class="ds-btn ds-btn-sm" data-preset="bump">G∞ 整角单峰</button>
                 <button class="ds-btn ds-btn-sm" data-preset="capsule">指数缓和胶囊</button>
               </div>
@@ -5129,114 +5161,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             </details>
             <span id="sc-gesture-hint"></span>
           </div>
-        </div>
-
-        <div id="surface-proof" role="group" aria-labelledby="proof-title">
-          <div class="proof-head">
-            <div>
-              <h3 id="proof-title">细描边与像素对齐</h3>
-              <p>内描边 1 px，描边与填色间留白 4 px。<span class="num" id="proof-compact"></span></p>
-            </div>
-            <div class="proof-choices">
-              <div id="proof-target-host"></div>
-              <div id="proof-method"></div>
-            </div>
-          </div>
-          <div class="proof-controls">
-            <div id="proof-mode" class="ds-seg ds-toolbar" role="group" aria-label="细描边对比方式">
-              <button type="button" data-proof-mode="align" class="active" aria-pressed="true">对齐前后</button>
-              <button type="button" data-proof-mode="render" aria-pressed="false">绘制方式</button>
-            </div>
-            <div class="proof-slide">
-              <label for="proof-phase">平移</label>
-              <input class="ds-range" id="proof-phase" type="range" min="0" max="1" step="0.01" value="0" autocomplete="off" aria-describedby="proof-note">
-              <output class="num" for="proof-phase" id="proof-reading">0.00 设备像素</output>
-            </div>
-            <div class="proof-shortcuts">
-              <button type="button" class="ds-btn ds-btn-sm" data-proof-shift="0.5">半像素</button>
-              <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" data-proof-shift="0">归零</button>
-            </div>
-          </div>
-          <div class="proof-grid">
-            <figure class="proof-figure">
-              <figcaption class="proof-label">
-                <strong id="proof-before-title">对齐前</strong>
-                <span id="proof-before" class="num"></span>
-                <span id="proof-dom-kind" hidden>面积蒙版</span>
-              </figcaption>
-              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-dom" aria-hidden="true"></div></div>
-            </figure>
-            <figure class="proof-figure" id="proof-alignment">
-              <figcaption class="proof-label"><strong>对齐后</strong><span id="proof-after" class="num"></span></figcaption>
-              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-aligned" aria-hidden="true"></div></div>
-            </figure>
-            <figure class="proof-figure" id="proof-rendering" hidden>
-              <figcaption class="proof-label">
-                <strong>共享画布</strong><span id="proof-backend" role="status">面积缓存</span>
-                <span class="proof-motion">
-                  <label for="proof-translate">整层平移</label>
-                  <button type="button" id="proof-translate" class="ds-switch" role="switch" aria-checked="true"
-                    title="开启时移动已绘制的画布。关闭后按每个控件的新位置重绘。"></button>
-                </span>
-              </figcaption>
-              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-batch" aria-hidden="true"></div></div>
-            </figure>
-          </div>
-          <div class="proof-foot">
-            <p class="proof-caption" id="proof-note"></p>
-            <span id="proof-error" class="quiet-meta num"></span>
-            <button type="button" id="proof-apply" class="ds-btn ds-btn-sm" title="只应用所选曲线，平移量仅用于此处对比">全站使用此曲线</button>
-          </div>
-          <details id="proof-inspection">
-            <summary>放大工具栏左下角<span>620 × 78 px · 两行</span></summary>
-            <span id="proof-ink" aria-hidden="true"></span>
-            <div id="proof-visual">
-              <div id="proof-pixels" class="sc-surface" data-sc-d="14">
-                <canvas id="proof-raster" role="img" aria-label="左下角的描边覆盖率与按钮位置"></canvas>
-                <svg id="proof-boundary" aria-hidden="true"><path/><path/><path/></svg>
-              </div>
-              <div>
-                <div class="inspection-controls">
-                  <div id="proof-zoom" class="ds-seg ds-toolbar" role="group" aria-label="蒙版的设备像素比">
-                    <button type="button" data-ratio="1">1×</button>
-                    <button type="button" data-ratio="1.25">1.25×</button>
-                    <button type="button" data-ratio="2">2×</button>
-                  </div>
-                  <label class="ds-check-label"><input class="ds-check" id="proof-strength" type="checkbox" checked>增强对比</label>
-                  <label class="ds-check-label"><input class="ds-check" id="proof-show-guide" type="checkbox" checked>叠加轮廓</label>
-                </div>
-                <h4>描边覆盖面积<span id="proof-magnification"></span></h4>
-                <div id="proof-measures">
-                  <span>直边<strong>—</strong></span><span>缓和曲线<strong>—</strong></span><span>圆弧<strong>—</strong></span>
-                </div>
-                <p>两条实线夹着 1 px 内描边。虚线是按钮外缘，与工具栏外缘等距 4 px，扣除描边后留白 3 px。</p>
-                <p>把合成前的蒙版放大，逐区比较像素覆盖面积与几何面积。100% 表示两者相等。平移对最终显示的影响见上方实物。</p>
-              </div>
-            </div>
-            <p id="proof-mask-warning" hidden>当前环境无法读取面积蒙版，可在上方查看实际轮廓。</p>
-          </details>
-          <details id="proof-check">
-            <summary>核对全站轮廓<span id="proof-active"></span></summary>
-            <div class="proof-status">
-              <div role="status" aria-live="polite" aria-atomic="true">
-                <strong id="proof-matched"></strong>
-                <p id="proof-routes"></p>
-              </div>
-              <div id="proof-check-actions">
-                <button type="button" id="proof-recheck" class="ds-btn ds-btn-sm ds-btn-ghost">重新核对</button>
-                <button type="button" id="proof-copy" class="ds-btn ds-btn-sm">复制全站配置</button>
-              </div>
-            </div>
-            <p id="proof-exceptions" hidden></p>
-            <p class="quiet-meta">按曲率函数和拟合方式核对当前布局中的控件。正圆单列，图表内容和实验预览不计。</p>
-          </details>
-        </div>
-
-        <div class="elev-grid">
-          <div class="elev-card" style="box-shadow:none; background:var(--surface-subtle);"><strong style="font-size:13px;">0 层 · 平面</strong><span class="quiet-meta">页面背景与静态分区</span></div>
-          <div class="elev-card" style="box-shadow:var(--shadow-1);"><strong style="font-size:13px;">1 层 · 常规卡片</strong><span class="quiet-meta">细线边框配极轻投影</span></div>
-          <div class="elev-card" style="box-shadow:var(--shadow-2);"><strong style="font-size:13px;">2 层 · 下拉浮层</strong><span class="quiet-meta">菜单、提示框与悬停态</span></div>
-          <div class="elev-card" style="box-shadow:var(--shadow-3);"><strong style="font-size:13px;">3 层 · 悬浮工具条</strong><span class="quiet-meta">底栏、设置浮层与抽屉</span></div>
         </div>
       </div>
     </section>
@@ -5790,6 +5714,109 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
               </details>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div class="card sc-surface proof-card" data-sc-d="28">
+        <div id="surface-proof" role="group" aria-labelledby="proof-title">
+          <div class="proof-head">
+            <div>
+              <h3 id="proof-title">细描边与像素对齐</h3>
+              <p>内描边 1 px，描边与填色间留白 4 px。<span class="num" id="proof-compact"></span></p>
+            </div>
+            <div class="proof-choices">
+              <div id="proof-target-host"></div>
+              <div id="proof-method"></div>
+            </div>
+          </div>
+          <div class="proof-controls">
+            <div id="proof-mode" class="ds-seg ds-toolbar" role="group" aria-label="细描边对比方式">
+              <button type="button" data-proof-mode="align" class="active" aria-pressed="true">对齐前后</button>
+              <button type="button" data-proof-mode="render" aria-pressed="false">绘制方式</button>
+            </div>
+            <div class="proof-slide">
+              <label for="proof-phase">平移</label>
+              <input class="ds-range" id="proof-phase" type="range" min="0" max="1" step="0.01" value="0" autocomplete="off" aria-describedby="proof-note">
+              <output class="num" for="proof-phase" id="proof-reading">0.00 设备像素</output>
+            </div>
+            <div class="proof-shortcuts">
+              <button type="button" class="ds-btn ds-btn-sm" data-proof-shift="0.5">半像素</button>
+              <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" data-proof-shift="0">归零</button>
+            </div>
+          </div>
+          <div class="proof-grid">
+            <figure class="proof-figure">
+              <figcaption class="proof-label">
+                <strong id="proof-before-title">对齐前</strong>
+                <span id="proof-before" class="num"></span>
+                <span id="proof-dom-kind" hidden>面积蒙版</span>
+              </figcaption>
+              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-dom" aria-hidden="true"></div></div>
+            </figure>
+            <figure class="proof-figure" id="proof-alignment">
+              <figcaption class="proof-label"><strong>对齐后</strong><span id="proof-after" class="num"></span></figcaption>
+              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-aligned" aria-hidden="true"></div></div>
+            </figure>
+            <figure class="proof-figure" id="proof-rendering" hidden>
+              <figcaption class="proof-label">
+                <strong>共享画布</strong><span id="proof-backend" role="status">面积缓存</span>
+                <span class="proof-motion">
+                  <label for="proof-translate">整层平移</label>
+                  <button type="button" id="proof-translate" class="ds-switch" role="switch" aria-checked="true"
+                    title="开启时移动已绘制的画布。关闭后按每个控件的新位置重绘。"></button>
+                </span>
+              </figcaption>
+              <div class="proof-stage sc-surface"><div class="proof-plane" id="proof-batch" aria-hidden="true"></div></div>
+            </figure>
+          </div>
+          <div class="proof-foot">
+            <p class="proof-caption" id="proof-note"></p>
+            <span id="proof-error" class="quiet-meta num"></span>
+            <button type="button" id="proof-apply" class="ds-btn ds-btn-sm" title="只应用所选曲线，平移量仅用于此处对比">全站使用此曲线</button>
+          </div>
+          <details id="proof-inspection">
+            <summary>放大工具栏左下角<span>620 × 78 px · 两行</span></summary>
+            <span id="proof-ink" aria-hidden="true"></span>
+            <div id="proof-visual">
+              <div id="proof-pixels" class="sc-surface" data-sc-d="14">
+                <canvas id="proof-raster" role="img" aria-label="左下角的描边覆盖率与按钮位置"></canvas>
+                <svg id="proof-boundary" aria-hidden="true"><path/><path/><path/></svg>
+              </div>
+              <div>
+                <div class="inspection-controls">
+                  <div id="proof-zoom" class="ds-seg ds-toolbar" role="group" aria-label="蒙版的设备像素比">
+                    <button type="button" data-ratio="1">1×</button>
+                    <button type="button" data-ratio="1.25">1.25×</button>
+                    <button type="button" data-ratio="2">2×</button>
+                  </div>
+                  <label class="ds-check-label"><input class="ds-check" id="proof-strength" type="checkbox" checked>增强对比</label>
+                  <label class="ds-check-label"><input class="ds-check" id="proof-show-guide" type="checkbox" checked>叠加轮廓</label>
+                </div>
+                <h4>描边覆盖面积<span id="proof-magnification"></span></h4>
+                <div id="proof-measures">
+                  <span>直边<strong>—</strong></span><span>缓和曲线<strong>—</strong></span><span>圆弧<strong>—</strong></span>
+                </div>
+                <p>两条实线夹着 1 px 内描边。虚线是按钮外缘，与工具栏外缘等距 4 px，扣除描边后留白 3 px。</p>
+                <p>把合成前的蒙版放大，逐区比较像素覆盖面积与几何面积。100% 表示两者相等。平移对最终显示的影响见上方实物。</p>
+              </div>
+            </div>
+            <p id="proof-mask-warning" hidden>当前环境无法读取面积蒙版，可在上方查看实际轮廓。</p>
+          </details>
+          <details id="proof-check">
+            <summary>核对全站轮廓<span id="proof-active"></span></summary>
+            <div class="proof-status">
+              <div role="status" aria-live="polite" aria-atomic="true">
+                <strong id="proof-matched"></strong>
+                <p id="proof-routes"></p>
+              </div>
+              <div id="proof-check-actions">
+                <button type="button" id="proof-recheck" class="ds-btn ds-btn-sm ds-btn-ghost">重新核对</button>
+                <button type="button" id="proof-copy" class="ds-btn ds-btn-sm">复制全站配置</button>
+              </div>
+            </div>
+            <p id="proof-exceptions" hidden></p>
+            <p class="quiet-meta">按曲率函数和拟合方式核对当前布局中的控件。正圆单列，图表内容和实验预览不计。</p>
+          </details>
         </div>
       </div>
     </section>
@@ -7124,6 +7151,13 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
             </div>
           </div>
         </div>
+
+        <div class="elev-grid">
+          <div class="elev-card" style="box-shadow:none; background:var(--surface-subtle);"><strong style="font-size:13px;">0 层 · 平面</strong><span class="quiet-meta">页面背景与静态分区</span></div>
+          <div class="elev-card" style="box-shadow:var(--shadow-1);"><strong style="font-size:13px;">1 层 · 常规卡片</strong><span class="quiet-meta">细线边框配极轻投影</span></div>
+          <div class="elev-card" style="box-shadow:var(--shadow-2);"><strong style="font-size:13px;">2 层 · 下拉浮层</strong><span class="quiet-meta">菜单、提示框与悬停态</span></div>
+          <div class="elev-card" style="box-shadow:var(--shadow-3);"><strong style="font-size:13px;">3 层 · 悬浮工具条</strong><span class="quiet-meta">底栏、设置浮层与抽屉</span></div>
+        </div>
       </div>
     </section>
 
@@ -7711,7 +7745,7 @@ const VIZ_KEY_SERIES = [{"id":"S1","color":1,"dash":"","marker":"circle","symbol
 const CHART_DEFAULTS = {"band":true,"raw":true,"ema":0.88,"hoverIdx":30};
 // examples/specimen-data/corners.json
 const highOrderLabels = {"exp-default":"G∞ 指数 · √3/2","exp-soft":"G∞ 指数 · 0.45","exp-steep":"G∞ 指数 · 2","poly-g3":"G³ 三次多项式","poly-g4":"G⁴ 五次多项式","poly-g5":"G⁵ 七次多项式"};
-const cornerMenuLabels = {"exp-default":"G∞ 指数缓和（a = √3/2）","exp-soft":"G∞ 指数缓和（a = 0.45，增长率双峰）","exp-steep":"G∞ 指数缓和（a = 2）","bump":"G∞ 整角单峰（无圆弧平台）","poly-g5":"G⁵ 七次多项式平滑（order = 5）","poly-g4":"G⁴ 五次多项式平滑（order = 4）","poly-g3":"G³ 三次多项式","poly-g2":"G² 欧拉回旋曲线（Clothoid）","cubic-g3":"直边 G²、圆弧端 G³（单段贝塞尔）","cubic-g3-k5":"两端 G²（圆心内移系数 1/5）","cubic-g2":"两端 G²（固定圆心）","squircle-4":"超椭圆 Squircle（Lamé）","circle":"G¹ 传统 1/4 圆弧（标准 CSS 对照）","micro":"纸感微圆角（5px，出版/报告）"};
+const cornerMenuLabels = {"exp-default":"G∞ 指数缓和（a = √3/2）","exp-soft":"G∞ 指数缓和（a = 0.45）","exp-steep":"G∞ 指数缓和（a = 2）","bump":"G∞ 整角单峰（无圆弧平台）","poly-g5":"G⁵ 七次多项式","poly-g4":"G⁴ 五次多项式","poly-g3":"G³ 三次多项式","poly-g2":"G² 欧拉螺线","cubic-g3":"贝塞尔（直边 G²，圆弧 G³）","cubic-g3-k5":"G² 贝塞尔（内移系数 1/5）","cubic-g2":"G² 贝塞尔（固定圆心）","squircle-4":"超椭圆（Lamé）","circle":"G¹ 普通圆弧（CSS 对照）","micro":"纸感微圆角（5 px）"};
 const SC_PRESETS = {"join20":{"view":"corner","law":"exp-default","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":20,"optimize":true,"colored":true,"knots":true,"comb":true,"overlay":true},"card":{"view":"corner","law":"exp-default","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"hi16":{"view":"corner","law":"exp-default","fitMode":"arc","segs":16,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"pure8":{"view":"corner","law":"exp-default","fitMode":"pure","segs":8,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"g3single":{"view":"corner","law":"cubic-g3","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"g3k5":{"view":"corner","law":"cubic-g3-k5","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"g2single":{"view":"corner","law":"cubic-g2","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"bump":{"view":"corner","law":"bump","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"alpha":27,"colored":true,"knots":true,"comb":true,"overlay":true},"capsule":{"view":"capsule","law":"exp-default","fitMode":"arc","segs":4,"nest":"offset","d":54,"t":16,"capsuleAlpha":27,"colored":true,"knots":true,"comb":true,"overlay":true}};
 const paperCorners = [["页面卡片",54,16],["模态弹窗",64,20],["控件面板",32,8],["输入框",18,6]];
 const SC_PHASE_NAMES = {"entry":"缓入","middle":"中段","arc":"圆弧","exit":"缓出"};
@@ -7971,7 +8005,7 @@ function placeSelectPortal() {
   selectPortal.dataset.side=down?'down':'up';
   const room=Math.max(44,down?bottomRoom:topRoom);
   selectScroll.style.maxHeight = Math.max(1,Math.floor(Math.min(280,room,h-2*pad)-frame))+'px';
-  fitMenuScrollbar(selectScroll);
+  fitMenuViewport(selectScroll);
   const box = selectPortal.getBoundingClientRect();
   const top = down ? r.bottom+gap : r.top-gap-box.height;
   placeCornerFrame(selectPortal,Math.max(x+pad,Math.min(r.left,x+w-pad-box.width)),
@@ -13781,13 +13815,25 @@ function fitFrameExtent(el,d,gap) {
   }
   return d;
 }
-function fitMenuScrollbar(view) {
+// The clipping window ends at the last complete row, not in the gap
+// after it. Measure after laying out the scrollbar and any wrapped labels.
+function fitMenuViewport(view) {
   const gutter=view.offsetWidth-view.clientWidth;
   const margin=gutter?-gutter+'px':'';
   if(view.style.marginRight!==margin){
     view.style.marginRight=margin;
     view.style.setProperty('--scroll-space',gutter+'px');
   }
+  if(view.scrollHeight<=view.clientHeight)return;
+  const first=view.firstElementChild?.getBoundingClientRect();
+  if(!first)return;
+  let height=0;
+  for(const row of view.children){
+    const bottom=row.getBoundingClientRect().bottom-first.top;
+    if(bottom>view.clientHeight+.01)break;
+    height=bottom;
+  }
+  if(height>0)view.style.maxHeight=height+'px';
 }
 // 滚动时只裁被窗口截断的一端，完整的首末项已经有自己的蒙版。
 function clipMenuViewport(view) {
@@ -13822,15 +13868,17 @@ function clipMenuViewport(view) {
     host.toggleAttribute('data-scroll-cue',true);
   }else host.removeAttribute('data-scroll-cue');
   const mode=pageCornerCfg.nest;
-  const key=[g.w,g.h,g.d,g.gap,g.law,g.alpha,g.n,g.segs,g.fitMode,g.optimize,mode,+above,+below,gutter].join(':');
+  const key=[g.w,g.h,g.d,g.gap,g.law,g.alpha,g.n,g.segs,g.fitMode,g.optimize,g.degree,g.pieces,mode,+above,+below,gutter].join(':');
   if(view._clipKey===key)return;
   view._clipKey=key;
   if(!above&&!below){view.style.clipPath='';return;}
   const shift=above?0:g.d;
   const H=g.h+shift+(below?0:g.d);
-  const outline=mode==='offset'
-    ? buildExactOffsetRectPath(g.w,H,g.gap,g.d,g.law,g.alpha,g.segs,g.fitMode,g.optimize,g.n)
-    : buildSmoothRectPath(g.w-2*g.gap,H-2*g.gap,{...g,d:innerExtent(g.d,g.gap,mode,g.law,g.alpha,g.n)});
+  // A partially visible row must use the same curve, order and normal
+  // inset as the fully visible options, even when the fit changes in place.
+  const t=mode==='offset'?g.gap:0;
+  const d=t?g.d-t:innerExtent(g.d,g.gap,mode,g.law,g.alpha,g.n);
+  const outline=controlSurfacePath(g.w-2*g.gap,H-2*g.gap,d,{...g,d},false,t);
   if(!outline){view.style.clipPath='';return;}
   let path=smoothDisplayPath(outline);
   if(shift)path=path.replace(/,([-\d.]+)/g,(_,y)=>','+(Number(y)-shift));
@@ -14594,7 +14642,7 @@ function syncSurfaceOptions(cfg,local){
   const noArc=law.kind==='whole'||law.kind==='squircle';
   const fit=$(local?'#sc-fitmode-seg':'#set-cfit-seg'),count=$(local?'#sc-segs-seg':'#set-csegs-seg');
   const group=fit.parentElement.parentElement;
-  group.hidden=circle;
+  group.hidden=circle||(local&&law.kind==='squircle'&&cfg.n===2);
   syncSquircleButtons(cfg,group);
   count.parentElement.hidden=single&&!pure;
   const squircle=law.kind==='squircle', shortFits=squircle&&pure;
@@ -14911,7 +14959,6 @@ function setPageCorner(modeOrPatch,{scrub=false,fromLab=false,reset=false}={}) {
     if('capsuleAlpha' in patch){scState.compactAlpha=null;scState.straight=null;}
     if(reset)scState.compactWidth=null;
     if (SELECT_INSTANCES.has('sc-law')) SELECT_INSTANCES.get('sc-law').setValue(scState.law);
-    $$('#sc-nest-seg button').forEach(x => x.classList.toggle('active', x.dataset.nest === scState.nest));
     if(!scrub)renderSmoothCorner();
     else queueScRender();
   }
@@ -15148,7 +15195,6 @@ $('#btn-set-sync-lab').addEventListener('click', () => {
   scState.compactAlpha=null;scState.straight=null;scPinnedId=null;scHeldProbe=null;
   scState.nest = pageCornerCfg.nest;
   if (SELECT_INSTANCES.has('sc-law')) SELECT_INSTANCES.get('sc-law').setValue(scState.law);
-  $$('#sc-nest-seg button').forEach(x => x.classList.toggle('active', x.dataset.nest === scState.nest));
   renderSmoothCorner();
   showToast('已同步到 04 实验室');
 });
@@ -15501,7 +15547,8 @@ $('#ellipsis-width').addEventListener('input',e=>{sampleBox.style.width=e.target
 // 参考 1024 px 图标模板的直边端点（651, 0），用本项目自己的连续曲线绘制。
 const scIconDefaults = { ...DEFAULT_CORNER_PROFILE, fitMode:'arc', optimize:true, nest:'offset',
   view:CANVAS_DEFAULTS.view, d:CANVAS_DEFAULTS.d, t:CANVAS_DEFAULTS.t, colored:false, knots:true, comb:true, overlay:true };
-const scState = { ...SHARED_CORNER_DEFAULTS, ...CANVAS_DEFAULTS, degree:DEFAULT_CORNER_PROFILE.degree, pieces:DEFAULT_CORNER_PROFILE.pieces };
+const scDefaults = { ...SHARED_CORNER_DEFAULTS, ...CANVAS_DEFAULTS, degree:DEFAULT_CORNER_PROFILE.degree, pieces:DEFAULT_CORNER_PROFILE.pieces };
+const scState = { ...scDefaults };
 // BEGIN generated corner studio
 // Geometry adapters for the single-file corner studio. SVG is fitted to the
 // same law and angle on demand. It is never used to measure a high-order fit.
@@ -15538,29 +15585,35 @@ function scBindValue(range) {
   const label=range.labels[0].textContent.trim();
   const unit=range.id==='sc-a'?'°':range.id==='sc-comb-gain'?'×':range.id==='sc-n'||range.id.startsWith('sc-param-')?'':'px';
   const factor=unit==='×'?100:1;
+  const field=document.createElement('span');
+  field.className='ds-input-wrap sc-surface sc-value-field';
+  field.dataset.scD='11';
   const button=document.createElement('button'), input=document.createElement('input');
   button.type='button';
   button.className='sc-readout';
   button.title='点击输入'+label;
   button.setAttribute('aria-labelledby',range.id+'-label '+output.id);
   range.labels[0].id=range.id+'-label';
-  input.className='sc-entry num';
+  input.className='ds-input sc-entry num';
   input.id=range.id+'-input';
   input.inputMode='decimal';
   input.enterKeyHint='done';
   input.autocomplete='off';
   input.setAttribute('aria-label',label+(unit?'（'+unit+'）':''));
   input.hidden=true;
-  output.before(button,input);
+  input.setAttribute('aria-describedby','sc-edit-help');
+  output.before(field);
+  field.append(button,input);
   button.append(output);
   let original;
   button.addEventListener('click',()=>{
     if(range.disabled)return;
     original=scNumber(range.valueAsNumber/factor);
     input.value=original;
-    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit;
+    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit+' · 回车确认，Esc 取消';
     button.hidden=true;
     input.hidden=false;
+    updateSingleSmoothSurface(field);
     input.focus({preventScroll:true});
     input.select();
   });
@@ -15597,6 +15650,65 @@ function scBindValue(range) {
     close(e.key==='Enter',true);
   });
 }
+
+// Keep history local to the corner studio. A drag is committed on release,
+// never per animation frame. No derived paths, DOM or page settings are saved.
+const scHistory=[];
+function scRemember() {
+  const state=JSON.stringify(scState);
+  const entry={state,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
+  if(scHistory.at(-1)?.state===state)scHistory[scHistory.length-1]=entry;
+  else{
+    scHistory.push(entry);
+    if(scHistory.length>32)scHistory.shift();
+  }
+  const button=$('#sc-undo');
+  if(button.disabled!==(scHistory.length<2))button.disabled=scHistory.length<2;
+}
+function scRestore(entry) {
+  const state=entry?JSON.parse(entry.state):scDefaults;
+  const viewChanged=scState.view!==state.view||scState.capSize!==state.capSize;
+  // Optional width and user-defined curve parameters must disappear on reset.
+  for(const key of Object.keys(scState))delete scState[key];
+  Object.assign(scState,state);
+  if(entry?.previous)previousCornerFit.set(scState,entry.previous);
+  else previousCornerFit.delete(scState);
+  scFitOpen=entry?.open??false;
+  scLastHigh=entry?.high??{degree:scDefaults.degree,pieces:scDefaults.pieces};
+  scSvgPrefs=entry?.svg??null;
+  scPinnedId=null;scHeldProbe=null;
+  SELECT_INSTANCES.get('sc-law').setValue(scState.law);
+  for(const [id,value] of [['d',state.d],['comb-gain',state.combGain*100]]){
+    const range=$('#sc-'+id);
+    scRangeValue(range,value,scRangeTick(range));
+    syncRangeVisual(range);
+  }
+  $('#sc-d-val').textContent=scState.d+' px';
+  $('#sc-comb-gain-val').textContent=scState.combGain.toFixed(2)+'×';
+  if(!entry||viewChanged)resetScCamera();
+  renderSmoothCorner();
+}
+function scUndo() {
+  if(scHistory.length<2)return;
+  scHistory.pop();
+  scRestore(scHistory.at(-1));
+  showToast('已撤销上一步');
+}
+$('#sc-reset').addEventListener('click',()=>{
+  scCurrentOutline();
+  scRemember();
+  scRestore(null);
+  showToast('已恢复默认图标参数');
+});
+$('#sc-undo').addEventListener('click',scUndo);
+$('.corner-studio').addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.isComposing||(!e.metaKey&&!e.ctrlKey)||e.shiftKey||e.altKey||
+     e.key.toLowerCase()!=='z'||e.target.closest('input:not([type=range],[type=checkbox]),textarea,[contenteditable]'))return;
+  if(scHistory.length>1){
+    e.preventDefault();
+    scUndo();
+  }
+});
 
 function scDegreeName(degree) {return '零一二三四五六七'[degree]+'次';}
 function scDegreeLabel(degree,pieces=2) {
@@ -15647,27 +15759,36 @@ function scFitError(law,alpha,degree,pieces) {
   const stats=pieces===2&&degree>=6?fit.metrics?.[degree]:fit.variants?.[value]?.metrics;
   return scFitGridCache.set(key,stats?.maxK??measureCornerFit({law,alpha,degree,pieces,steps:384}).peak);
 }
-function scUpdateGrid({degree,screen,options,cap,compact},valid) {
-  const toggle=$('#sc-models-toggle'),panel=$('#sc-fit-grid');
-  const current=screen?scDegreeLabel(degree,screen.shape.pieces):'高阶拟合';
-  if(toggle.firstElementChild.textContent!==current)toggle.firstElementChild.textContent=current;
-  scSelectButton(toggle,!!screen);
-  scSelectButton($('#sc-svg-choice'),!screen);
-  toggle.disabled=!valid;
-  if(!valid)toggle.setAttribute('aria-expanded','false');
-  panel.hidden=toggle.getAttribute('aria-expanded')!=='true';
-  if(panel.hidden)return;
-  const {law}=options;
-  let {alpha}=options;
-  if(law!=='poly-g3'&&!findHighOrderFit(law,alpha)) {
-    const max=cap?scLimits(law,compact).max:45;
-    const candidates=scAvailableAngles(law).filter(x=>x<=max);
-    if(candidates.length)alpha=candidates.reduce((a,b)=>Math.abs(b-alpha)<Math.abs(a-alpha)?b:a);
+// The preview determines which controls are usable. Collapse/expand is
+// independent of the method, so switching methods never leaves a stale grid.
+let scFitOpen=false;
+let scLastHigh={degree:DEFAULT_CORNER_PROFILE.degree,pieces:DEFAULT_CORNER_PROFILE.pieces};
+let scSvgPrefs=null;
+function scUpdateGrid({degree,screen,options},valid) {
+  const high=$('#sc-models-toggle'),svg=$('#sc-svg-choice');
+  if(high.disabled===valid){
+    high.disabled=!valid;
+    high.title=valid?'比较高阶贝塞尔拟合的段数与次数':'当前曲线或尺寸仅支持 SVG';
   }
+  for(const button of [high,svg]){
+    const selected=button===(screen?high:svg);
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    const open=selected&&scFitOpen;
+    scSelectButton(button,selected);
+    if(panel.hidden===open){
+      panel.hidden=!open;
+      button.setAttribute('aria-expanded',String(open));
+      if(open)requestAnimationFrame(()=>{if(!panel.hidden)refreshSmoothRegion(panel);});
+    }
+  }
+  if(!screen)return;
+  if(scLastHigh.degree!==degree||scLastHigh.pieces!==screen.shape.pieces)scLastHigh={degree,pieces:screen.shape.pieces};
+  if(!scFitOpen)return;
+  const {law,alpha}=options,panel=$('#sc-fit-grid');
   const errors=scFitChoices.map(({degree,pieces})=>scFitError(law,alpha,degree,pieces));
   $('#sc-grid-angle').textContent=scAngle(alpha)+' · '+(findHighOrderFit(law,alpha)?.source==='hermite'?'按接点构造':'预先拟合');
   const details=alpha>45?'超过 45° 时，仅提供两段六次和两段七次。':
-    errors.includes(null)?'只开放通过曲率单调性检查的组合。':'横向比较次数，纵向比较每侧段数。';
+    errors.includes(null)?'横线表示该组合不可用。':'';
   $('#sc-grid-guide').textContent=details;
   $('#sc-grid-guide').classList.toggle('sc-restricted',errors.includes(null));
   for (const [i,{value,degree:n,pieces,label}] of scFitChoices.entries()) {
@@ -15697,18 +15818,46 @@ function scMountGrid() {
       b.addEventListener('click',()=>scShowMethod(option.degree,pieces));
     }
   }
-  function expand(open) {
-    toggle.setAttribute('aria-expanded',String(open));
-    scUpdateGrid(scCurrentOutline(),true);
-    if(open)requestAnimationFrame(()=>matrix.querySelectorAll('button').forEach(b=>updateSingleSmoothSurface(b)));
+  const svg=$('#sc-svg-choice');
+  for(const button of [toggle,svg]){
+    const panel=document.getElementById(button.getAttribute('aria-controls'));
+    const collapse=()=>{
+      scFitOpen=false;
+      scUpdateMethods(scCurrentOutline());
+      scRemember();
+      button.focus({preventScroll:true});
+    };
+    button.addEventListener('click',()=>{
+      const current=scCurrentOutline();
+      if(button===(current.screen?toggle:svg)){
+        scFitOpen=!scFitOpen;
+        scUpdateMethods(current);
+        if(scFitOpen&&current.options.n!=null)syncSquircleErrors(current);
+        scRemember();
+        return;
+      }
+      scFitOpen=true;
+      if(button===toggle){
+        const {law,fitMode,optimize}=scState;
+        scSvgPrefs={law,fitMode,optimize};
+        scShowMethod(scLastHigh.degree,scLastHigh.pieces);
+      }else{
+        if(scSvgPrefs?.law===scState.law)Object.assign(scState,scSvgPrefs);
+        scShowMethod(3);
+      }
+    });
+    panel.querySelector('.sc-fit-close').addEventListener('click',collapse);
+    const onKey=e=>{
+      if(e.key!=='Escape'||panel.hidden||e.defaultPrevented)return;
+      e.preventDefault();
+      e.stopPropagation();
+      collapse();
+    };
+    panel.addEventListener('keydown',onKey);
+    button.addEventListener('keydown',onKey);
   }
-  toggle.addEventListener('click',()=>expand(toggle.getAttribute('aria-expanded')!=='true'));
-  $('#sc-grid-close').addEventListener('click',()=>{expand(false);toggle.focus({preventScroll:true});});
-  $('#sc-fit-grid').addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();expand(false);toggle.focus({preventScroll:true});}
-  });
   if(new URLSearchParams(location.search).get('compare')==='fits') {
-    toggle.setAttribute('aria-expanded','true');
+    scFitOpen=true;
     Object.assign(scState,{colored:true,colorMode:'pieces'});
   }
 }
@@ -15922,11 +16071,9 @@ function scUpdateMethods(current) {
   const fixed=screen&&!continuous;
   scUpdateGrid(current,valid);
   const note=$('#sc-method-note');
-  note.textContent=screen?(screen.source==='hermite'?'按当前角度构造':'预先拟合')+' · G³ 连续':
-    (!valid?'仅支持 SVG · ':'SVG · ')+current.topology;
+  note.textContent=screen?scDegreeLabel(degree,screen.shape.pieces)+' · G³':
+    (valid?'SVG · ':'仅 SVG · ')+current.topology;
   $('#sc-toggle-segments').checked=scState.colorMode==='pieces';
-  $('#sc-fast-row').hidden=!!screen||resolveSmoothLaw(law)?.kind!=='ramp';
-  for(const b of $$('#sc-fast button'))scSelectButton(b,+b.dataset.previewSegs===options.segs);
   $('#sc-a-row').hidden=!variable||!!fixed;
   $('#sc-run-row').hidden=!inverse||!!fixed;
   $('.sc-angle-actions').hidden=!inverse||!!fixed;
@@ -15936,7 +16083,7 @@ function scUpdateMethods(current) {
   $('#sc-width-row').hidden=!inverse;
   if(inverse){
     const input=$('#sc-width');
-    if(input.valueAsNumber!==w){input.value=String(w);syncRangeVisual(input);}
+    if(input.valueAsNumber!==w){scRangeValue(input,w,scRangeTick(input));syncRangeVisual(input);}
     $('#sc-width-val').textContent=w+' px';
   }
   const preset=$('#sc-cap-size [data-size=compact]');
@@ -16018,13 +16165,6 @@ function scShowMethod(degree,pieces=scState.pieces??2) {
   renderSmoothCorner();
 }
 scMountGrid();
-$('#sc-svg-choice').addEventListener('click',()=>scShowMethod(3));
-for (const button of $$('#sc-fast button')) {
-  button.addEventListener('click',()=>{
-    applySurfaceSettings(scState,{segs:+button.dataset.previewSegs});
-    scShowMethod(3);
-  });
-}
 $('#sc-use-12').addEventListener('click',()=>scSetAngle(12));
 $('#sc-width').addEventListener('input',e=>{
   scSetWidth(e.target.valueAsNumber);
@@ -16227,8 +16367,8 @@ function updateScHighlight() {
 const scShortNames = {
   ...Object.fromEntries(CORNER_MODES.map(({value,label})=>[value,label])),
   'exp-default':'指数缓和', 'exp-soft':'指数缓和（缓）','exp-steep':'指数缓和（陡）',
-  'poly-g2':'欧拉回旋曲线','poly-g3':'三次多项式','poly-g4':'五次多项式','poly-g5':'七次多项式',
-  'cubic-g3':'单段贝塞尔 · 圆弧端 G³','cubic-g3-k5':'单段贝塞尔 · 圆心内移','cubic-g2':'单段贝塞尔 · 固定圆心',
+  'poly-g2':'欧拉螺线','poly-g3':'三次多项式','poly-g4':'五次多项式','poly-g5':'七次多项式',
+  'cubic-g3':'贝塞尔 · 直边 G²，圆弧 G³','cubic-g3-k5':'G² 贝塞尔 · 内移系数 1/5','cubic-g2':'G² 贝塞尔 · 固定圆心',
   'circle':'圆弧','micro':'微圆角','squircle-4':'超椭圆','bump':'整角单峰'
 };
 function scDegrees(n){return scAngle(n);}
@@ -16348,7 +16488,7 @@ function syncScControls(current,dragging) {
     options.alpha===20,options.alpha===27,options.alpha===45,options.segs,options.segs<minimum?minimum:0].join(':');
   syncSquircleRange(scState,true);
   syncCurveParams(scState,true);
-  if(options.n!=null&&!$('#sc-fit-panel').hidden)syncSquircleErrors(current);
+  if(options.n!=null&&scFitOpen&&!current.screen)syncSquircleErrors(current);
   if(dragging&&key===scControlsKey)return;
   scControlsKey=key;
   syncScCompositing();
@@ -16372,33 +16512,39 @@ function syncScControls(current,dragging) {
   if(surface.dataset.color!==scState.colorMode)surface.dataset.color=scState.colorMode;
   const title=$('#corner-stage-title');
   const type=document.createElement('span');
-  type.textContent=cap?'胶囊':'圆角正方形';
+  type.textContent=cap?'胶囊':single?$('#sc-view-seg [data-sview="ramp"]').textContent:view==='corner'?'单角':'圆角正方形';
   const size=document.createElement('span');
   size.textContent=w+' × '+h+' px';
   title.replaceChildren(type,'　',size);
   title.title=title.textContent;
   $('#sc-topology').textContent=topology;
+  const directArc=topology==='1A';
+  const pieces=parseInt(topology,10),unit=cap?'每个端帽':'每个圆角';
+  $('#sc-svg-guide').textContent=directArc
+    ? (options.n===2?'n = 2，':'')+'直接使用圆弧，无需拟合。'
+    : topology.includes('+1A+')?'两侧各 '+pieces+' 段三次贝塞尔，中间保留圆弧。'
+    : unit+'用 '+pieces+' 段三次贝塞尔。';
+  $('.sc-optimize-row').hidden=directArc;
   const optimize=$('#sc-optimize'), hint=$('#sc-optimize-hint');
   const kind=SMOOTH_LAWS[law].kind;
-  optimize.closest('label').hidden=kind==='squircle';
   $('#sc-squircle-errors').hidden=kind!=='squircle';
   const singleCubic=kind==='cubic_g2'||kind==='cubic_g3';
   const canOptimize=kind==='ramp'||kind==='whole'||(singleCubic&&fitMode==='pure');
+  optimize.closest('label').hidden=!canOptimize;
   const active=canOptimize&&scState.optimize;
   if(optimize.disabled===canOptimize)optimize.disabled=!canOptimize;
   if(optimize.getAttribute('aria-checked')!==String(active)){
     optimize.setAttribute('aria-checked',String(active));
     optimize.classList.toggle('on',active);
   }
-  const note=law==='cubic-g2'?'固定圆心的原曲线在接入圆弧前会先升后降。'
-    : options.n===2?'n = 2 为正圆，直接用 SVG 圆弧。与直边相切，曲率由 0 跳至 1/R。'
+  const note=law==='cubic-g2'?'固定圆心时，曲率在接入圆弧前先升后降。'
     : minimum===4&&options.segs<minimum?'当前指数接近圆，已自动用 4C 保持曲率单峰。'
     : options.segs<minimum?'2C 在当前指数会出现额外曲率峰，已自动用 3C。增至 2.25 时恢复 2C。'
     : kind==='squircle' ? (options.segs===2?'2C 在 45° 处连接，两段互为镜像。'
       : options.segs===3?'3C 的中段跨过 45°，两处接点的曲率和变化率连续。'
       : fitMode==='pure'||cap?'4C、8C 和 16C 分别优化接点、切线和控制柄，曲率在 45° 达到峰值。'
       : '分半拟合按每侧选段数，偏差按整个 90° 角比较。')
-    : !canOptimize ? (singleCubic?'单段曲线由公式直接确定。':'圆弧直接绘制，无需拟合。')
+    : !canOptimize?'控制点由接点条件直接确定。'
     : law==='exp-default'&&fitMode==='arc'&&options.alpha===27?'27° 沿用原始控制点。切换到 20° 可比较首个接点。'
     : law==='exp-default'&&!cap&&fitMode==='arc'&&options.alpha===20&&options.segs===4
       ? (active?'四段缓入曲线的曲率均单调不减。关闭优化可查看 C1 末端的回落。':'C1 的曲率在接入 C2 前回落约 2.18%。两段在接点处仍满足 G²。')
@@ -16419,11 +16565,18 @@ function syncScControls(current,dragging) {
     !(view==='rect'&&overlay&&nest!=='offset')&&!single;
   $('#sc-tb-inner').disabled=!hasOverlay;
   $('#sc-knots').checked=scState.knots;
+  $('#sc-ctrl-always').checked=scState.ctrlAlways;
+  $('#sc-measure').checked=scState.ruler;
+  $('#sc-cap-guide').checked=scState.guide;
+  surface.dataset.bg=scState.bg;
+  for(const b of $$('#sc-nest-seg button'))scSelectButton(b,b.dataset.nest===nest);
   $('#sc-ctrl-always').disabled=!scState.knots;
   $('#sc-fp-off').hidden=comb;
   for(const b of $$('#sc-comb-gain,.sc-gain .sc-readout,#sc-density-seg button'))if(b.disabled===comb)b.disabled=!comb;
   for(const x of $$('#sc-color-seg button,#sc-density-seg button,#sc-bg-seg button')){
     if(x.dataset.cmode)x.classList.toggle('active',x.dataset.cmode===scState.colorMode);
+    if(x.dataset.cdens)x.classList.toggle('active',+x.dataset.cdens===scState.combDensity);
+    if(x.dataset.cbg)x.classList.toggle('active',x.dataset.cbg===scState.bg);
     x.setAttribute('aria-pressed',String(x.classList.contains('active')));
   }
 }
@@ -16447,7 +16600,7 @@ function syncScStudio(current) {
   const readout=$('#sc-t-val'),title='最大内缩 '+tMax+' px';
   if(+slider.max!==tMax||slider.valueAsNumber!==t||slider.title!==title||readout.textContent!==t+' px'){
     slider.max=tMax;
-    slider.value=t;
+    scRangeValue(slider,t,scRangeTick(slider));
     readout.textContent=slider.value+' px';
     slider.title=title;
     syncRangeVisual(slider);
@@ -16694,6 +16847,7 @@ function finishCornerRange(range){
   }
   activeCornerRange=null;
   finishScRender();
+  scRemember();
   if(_finishCorners)scheduleGlobalSmoothRefresh(false,true);
   else if(range.id.startsWith('set-'))resetCornerPreview();
 }
@@ -16763,6 +16917,7 @@ function renderSmoothCorner(dragging=false) {
   syncScControls(scShown,dragging);
   syncScStudio(scShown);
   scUpdateMethods(scShown);
+  if(!activeCornerRange)scRemember();
   const {view,law,fitMode,segs,nest,d,knots,comb,overlay,combGain,combDensity,ctrlAlways}=scState;
   const {t,options:{alpha,optimize,n}}=scShown;
   const stroke=scState.colorMode==='mono'?'var(--accent)':SC_ROLE_COLORS.straight;
@@ -17518,12 +17673,10 @@ function renderSmoothCorner(dragging=false) {
     queueScRender();
   });
   $$('#sc-density-seg button').forEach(b => b.addEventListener('click', () => {
-    $$('#sc-density-seg button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); scState.combDensity = +b.dataset.cdens; renderSmoothCorner();
+    scState.combDensity = +b.dataset.cdens; renderSmoothCorner();
   }));
   $$('#sc-color-seg button').forEach(b => b.addEventListener('click', () => {
-    $$('#sc-color-seg button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); scState.colorMode = b.dataset.cmode;
+    scState.colorMode = b.dataset.cmode;
     scState.colored = scState.colorMode !== 'mono';
     renderSmoothCorner();
   }));
@@ -17532,6 +17685,7 @@ function renderSmoothCorner(dragging=false) {
     b.classList.add('active'); scState.bg = b.dataset.cbg;
     $('#sc-canvas-shell').dataset.bg = scState.bg;
     $$('#sc-bg-seg button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn===b)));
+    scRemember();
   }));
   $('#sc-ctrl-always').addEventListener('change', e => { scState.ctrlAlways = e.target.checked; renderSmoothCorner(); });
   for(const [id,key] of [['sc-knots','knots'],['sc-measure','ruler'],['sc-cap-guide','guide']]){
@@ -17548,13 +17702,12 @@ $('#sc-cap-rule').addEventListener('toggle',e=>{
       rule.scrollIntoView({block:rule.offsetHeight>innerHeight-110?'start':'nearest'});
   });
 });
-for(const id of ['sc-fit-toggle','sc-pieces-toggle']){
-  const b=$('#'+id),panel=document.getElementById(b.getAttribute('aria-controls'));
+{
+  const b=$('#sc-pieces-toggle'),panel=$('#sc-pieces');
   b.addEventListener('click',()=>{
     panel.hidden=!panel.hidden;
     b.setAttribute('aria-expanded',String(!panel.hidden));
-    if(!panel.hidden&&id==='sc-pieces-toggle')scInspectFit(scCurrentOutline());
-    if(!panel.hidden&&id==='sc-fit-toggle'&&scShown?.options.n!=null)syncSquircleErrors(scShown);
+    if(!panel.hidden)scInspectFit(scCurrentOutline());
     if(!panel.hidden)requestAnimationFrame(()=>{
       refreshSmoothRegion(panel);
       if(panel.getBoundingClientRect().bottom>innerHeight-76)panel.scrollIntoView({block:'nearest'});
@@ -17594,7 +17747,10 @@ $$('#sc-segs-seg button').forEach(b => b.addEventListener('click', () => {
   applySurfaceSettings(scState,{segs:+b.dataset.ssegs});
   scPinnedId=null; scHeldProbe=null; renderSmoothCorner();
 }));
-$$('#sc-nest-seg button').forEach(b => b.addEventListener('click', () => { $$('#sc-nest-seg button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); scState.nest=b.dataset.nest; renderSmoothCorner(); }));
+$$('#sc-nest-seg button').forEach(b=>b.addEventListener('click',()=>{
+  scState.nest=b.dataset.nest;
+  renderSmoothCorner();
+}));
 $('#sc-n').addEventListener('input', e => {
   scState.n=squircleExponent(e.target.valueAsNumber);
   syncSquircleRange(scState,true);
@@ -17613,18 +17769,15 @@ $('#sc-a').addEventListener('input', e => {
 
 $$('#sc-presets button').forEach(b => b.addEventListener('click', () => {
   const p=b.dataset.preset==='icon'?scIconDefaults:SC_PRESETS[b.dataset.preset];
+  scSvgPrefs=null;
+  scFitOpen=b.dataset.preset==='join20';
   scState.degree=p.degree??3;
   applySurfaceSettings(scState,p);
   scState.colorMode = p.colored ? 'pieces' : 'mono'; scPinnedId = null; scHeldProbe = null;
   SELECT_INSTANCES.get('sc-law').setValue(p.law);
   scRangeValue($('#sc-d'),p.d,1); $('#sc-d-val').textContent=`${p.d} px`; syncRangeVisual($('#sc-d'));
-  $('#sc-t').value=p.t; $('#sc-t-val').textContent=`${p.t} px`; syncRangeVisual($('#sc-t'));
   if(p.view==='capsule')scState.capSize='wide';
-  $$('#sc-color-seg button').forEach(x=>x.classList.toggle('active', x.dataset.cmode===scState.colorMode));
-  $$('#sc-view-seg [data-sview]').forEach(x=>x.classList.toggle('active', x.dataset.sview===p.view));
-  $$('#sc-nest-seg button').forEach(x=>x.classList.toggle('active', x.dataset.nest===p.nest));
   resetScCamera(); renderSmoothCorner();
-  if(b.dataset.preset==='join20'&&$('#sc-fit-panel').hidden)$('#sc-fit-toggle').click();
   showToast('已载入 '+b.textContent);
 }));
 // 参数修改和导出可能发生在同一帧。先完成最后一次绘制，三个出口使用相同的外框。
@@ -18595,6 +18748,7 @@ createCustomSelect('#sc-law-host', {
   id:'sc-law', full:true, size:'sm', value:scState.law,
   options: CORNER_MODES,
   onChange: v => {
+    scSvgPrefs=null;
     applySurfaceSettings(scState,selectCornerLaw(v));
     scShowMethod(scState.degree);
   }
@@ -20166,7 +20320,7 @@ function positionComboDrop() {
   drop.dataset.side=down?'down':'up';
   const room=Math.min(260,height-2*pad,Math.max(44,down?below:above));
   view.style.maxHeight=Math.max(1,Math.floor(room-frame))+'px';
-  fitMenuScrollbar(view);
+  fitMenuViewport(view);
   const top=down?anchor.bottom+5:anchor.top-drop.offsetHeight-5;
   placeCornerFrame(drop,Math.max(x+pad,Math.min(x+width-w-pad,r.left)),
     Math.max(y+pad,Math.min(y+height-drop.offsetHeight-pad,top)));

@@ -26,7 +26,7 @@ async function check(browser, width, height, dpr) {
     await click('.sc-presets-menu summary');
     await click('[data-preset="join20"]');
     assert.equal(await value('#sc-a'), 20);
-    assert.equal(await at('#sc-fit-toggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(await at('#sc-svg-choice').getAttribute('aria-expanded'), 'true');
     assert.equal(await page.evaluate(() => pageCornerCfg.alpha), 27, '预设只修改局部预览');
     await click('.sc-presets-menu summary');
     const outline = () => page.evaluate(() => scCurrentOutline().path);
@@ -120,6 +120,7 @@ async function check(browser, width, height, dpr) {
 
     // 超椭圆低段数按整个 90° 计。半角预览可以切开 C2，实际 SVG 不增加接点。
     await click('[data-sview="corner"]');
+    await click('#sc-svg-choice');
     await click('[data-ssegs="8"]');
     await click('#sc-law-host button');
     await click('.ds-opt:has-text("超椭圆")');

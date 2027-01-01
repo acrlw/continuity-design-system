@@ -119,6 +119,10 @@ async function check(page) {
     assert.equal(shape.svg,four.svg);
   }
   await click('[data-model="2x6"]');
+  await click('#sc-svg-choice');
+  assert.ok(await page.locator('#sc-fit-grid').isHidden());
+  await click('#sc-models-toggle');
+  assert.equal(await page.locator('#sc-fit-grid .active').getAttribute('data-model'),'2x6');
   await click('#sc-models-toggle');
   const sixth=await model();
   assert.deepEqual(sixth.controls,[7,7,0,7,7,7,7,0,7,7]);
@@ -131,14 +135,18 @@ async function check(page) {
   await click('#btn-close-settings');
   assert.deepEqual(await display(),baseline);
   await click('[data-sdegree="3"]');
+  assert.ok(await page.locator('#sc-fit-grid').isHidden());
+  assert.ok(await page.locator('#sc-fit-panel').isVisible());
   for(const segs of [16,8,4]){
-    await click('[data-preview-segs="'+segs+'"]');
+    await click('[data-ssegs="'+segs+'"]');
     const svg=await model();
     checkAngle(svg.alpha,start.alpha);
     assert.equal(svg.controls.length,4*segs+2);
     assert.equal(svg.svg.match(/d="([^"]+)"/)[1],buildSmoothCapsulePath(80,64,{segs,alpha:start.alpha}));
   }
   await click('#sc-models-toggle');
+  assert.ok(await page.locator('#sc-fit-panel').isHidden());
+  assert.equal(await page.locator('#sc-fit-grid .active').getAttribute('data-model'),'2x7');
   await click('[data-model="2x7"]');
   await click('#sc-models-toggle');
   await click('#btn-apply-sc-global');
@@ -170,9 +178,9 @@ async function check(page) {
   await click('[data-efmt="react"]');
   assert.match(await page.locator('#export-code-pre').textContent(),/"degree":7/);
   assert.ok(await page.locator('#export-svg-settings').isHidden());
-  await click('#sc-fit-toggle');
+  await click('[data-efmt="svg"]');
   assert.deepEqual(await current(), ['poly-g3', 'poly-g3']);
-  await click('[data-ssegs="8"]');
+  await click('[data-svg-segs="8"]');
   await click('#btn-apply-sc-global');
   assert.deepEqual(await display(),baseline);
   assert.equal(await page.evaluate(()=>exportState().shape.segs),8);

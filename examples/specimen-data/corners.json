@@ -9,19 +9,19 @@
   },
   "cornerMenuLabels": {
     "exp-default": "G∞ 指数缓和（a = √3/2）",
-    "exp-soft": "G∞ 指数缓和（a = 0.45，增长率双峰）",
+    "exp-soft": "G∞ 指数缓和（a = 0.45）",
     "exp-steep": "G∞ 指数缓和（a = 2）",
     "bump": "G∞ 整角单峰（无圆弧平台）",
-    "poly-g5": "G⁵ 七次多项式平滑（order = 5）",
-    "poly-g4": "G⁴ 五次多项式平滑（order = 4）",
+    "poly-g5": "G⁵ 七次多项式",
+    "poly-g4": "G⁴ 五次多项式",
     "poly-g3": "G³ 三次多项式",
-    "poly-g2": "G² 欧拉回旋曲线（Clothoid）",
-    "cubic-g3": "直边 G²、圆弧端 G³（单段贝塞尔）",
-    "cubic-g3-k5": "两端 G²（圆心内移系数 1/5）",
-    "cubic-g2": "两端 G²（固定圆心）",
-    "squircle-4": "超椭圆 Squircle（Lamé）",
-    "circle": "G¹ 传统 1/4 圆弧（标准 CSS 对照）",
-    "micro": "纸感微圆角（5px，出版/报告）"
+    "poly-g2": "G² 欧拉螺线",
+    "cubic-g3": "贝塞尔（直边 G²，圆弧 G³）",
+    "cubic-g3-k5": "G² 贝塞尔（内移系数 1/5）",
+    "cubic-g2": "G² 贝塞尔（固定圆心）",
+    "squircle-4": "超椭圆（Lamé）",
+    "circle": "G¹ 普通圆弧（CSS 对照）",
+    "micro": "纸感微圆角（5 px）"
   },
   "SC_PRESETS": {
     "join20": {

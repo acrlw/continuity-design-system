@@ -170,7 +170,7 @@ async function check(page, segs) {
     await page.evaluate(()=>document.fonts.ready.then(()=>document.querySelector('#sec-corner').scrollIntoView({behavior:'instant'})));
     await page.waitForFunction(()=>scStudioVisible && document.querySelector('#corner-svg').getBoundingClientRect().top<innerHeight);
     if (process.env.FULL_RECT) await page.locator('[data-sview="rect"]').click();
-    if (squircle) await page.locator('#sc-fit-toggle').click();
+    if (squircle) await page.locator('#sc-svg-choice').click();
     await page.locator('#btn-toggle-settings').click();
     await page.locator('[data-set-goto=corners]').click();
     await page.evaluate(() => {
