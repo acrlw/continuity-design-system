@@ -86,6 +86,17 @@ async function checkStretch(browser) {
 async function checkTabs(page) {
   await page.goto(pathToFileURL(project('specimen.html')).href + '#surface-tabs');
   await page.waitForSelector('html[data-page-ready]');
+  const repo = page.getByRole('link', {name:/GitHub 仓库/});
+  assert.equal(await repo.count(), 1, 'Show one repository link at each viewport size');
+  assert.equal(await repo.getAttribute('href'), 'https://github.com/acrlw/continuity-design-system');
+  assert.equal(await repo.getAttribute('target'), '_blank');
+  const inView = () => repo.evaluate(a => {
+    const r = a.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+  });
+  assert.ok(await inView(), 'Repository link must be visible on a deep link');
+  await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight, behavior:'instant'}));
+  assert.ok(await inView(), 'Repository link must remain visible at the end of the specimen');
   const list = page.locator('#surface-tabs');
   await list.evaluate(async el => {
     await document.fonts.ready;

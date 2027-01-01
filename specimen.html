@@ -948,6 +948,7 @@ svg.sc-outline.sc-ring > path {
   transition: background 0.14s, color 0.14s;
 }
 .dock-btn:hover { background: var(--surface-soft); }
+.dock-btn.repo-link { display:none; flex:none; justify-content:center; border-radius:999px; }
 #dock-quick-themes { height:31px; flex:none; }
 #dock-quick-themes button { min-width:46px; line-height:1.15; padding-block:0; }
 .floating-dock .ds-seg button:not(.active):hover, .dock-btn:active { background:var(--surface-hover); }
@@ -1294,7 +1295,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .shell {
   max-width: 1300px;
   margin: 0 auto;
-  padding: 40px 28px 116px;
+  padding: 40px 28px 0;
   display: grid;
   grid-template-columns: 192px minmax(0, 1fr);
   gap: 48px;
@@ -1302,14 +1303,20 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 }
 .sidebar {
   position:sticky;top:32px;max-height:calc(100dvh - 64px);
-  overflow-y: auto; padding-right: 6px;
+  display:flex; flex-direction:column; padding-right:6px;
 }
 .side-title {
+  display:flex; align-items:center; justify-content:space-between; flex:none;
   font-family: var(--font-heading); font-size: 14px; font-weight: 600;
   padding: 0 8px 14px; margin-bottom: 10px;
   border-bottom: 1px solid var(--border-hairline);
 }
-.toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.repo-link {
+  display:inline-flex; align-items:center; gap:3px; min-height:24px;
+  color:var(--accent-fg,var(--accent)); font-size:13px; font-weight:500; text-decoration:none;
+}
+.side-title .repo-link:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:.22em; }
+.toc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; overflow-y:auto; }
 .toc-link {
   display: flex; align-items: center; gap: 9px; padding: 6px 8px;
   border-radius: var(--r-inner); text-decoration: none; font-size: 13px; color: var(--ink-secondary);
@@ -1320,7 +1327,8 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .toc-num { font-size: 11.5px; color: var(--ink-note); min-width: 18px; }
 .toc-link.active .toc-num { color: var(--accent-fg,var(--accent)); }
 
-.content { min-width: 0; }
+/* 把底部工具条的留白算进正文，滚到最后一节时目录仍可吸顶。 */
+.content { min-width: 0; padding-bottom:116px; }
 .hero {
   padding: 0 0 34px; border-bottom: 1px solid var(--border-hairline); margin-bottom: 52px;
   display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap;
@@ -4253,6 +4261,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 @media (max-width: 1080px) {
   .shell { grid-template-columns: 1fr; gap: 24px; }
   .sidebar {display:none;}
+  .dock-btn.repo-link {display:inline-flex;}
   #btn-page-index {display:inline-flex;align-items:center;gap:6px;background:var(--surface);flex:none;}
   .hero>div:first-child{flex:1;}
   .hero {align-items:center;padding-bottom:22px;margin-bottom:30px;}
@@ -4670,8 +4679,12 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .hero-desc {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
   .hero-desc a {min-height:36px;white-space:normal;}
 }
+@media (max-width:640px) {
+  #btn-dock-cmd .dock-shortcut {display:none;}
+}
 @media (max-width:600px) {
-  .shell {padding:20px 13px 92px;grid-template-columns:minmax(0,1fr);}
+  .shell {padding:20px 13px 0;grid-template-columns:minmax(0,1fr);}
+  .content {padding-bottom:92px;}
   .hero h1 {font-size:clamp(21px,6.6vw,26px);}
   .hero-desc {font-size:12.5px;gap:6px clamp(8px,3vw,15px);}
   .hero {margin-bottom:25px;padding-bottom:17px;}
@@ -4687,7 +4700,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .spec-grid-2,.grid-2,.grid-3 {grid-template-columns:minmax(0,1fr)}
   .dock-wrap {bottom:max(env(safe-area-inset-bottom),10px);}
   .floating-dock {max-width:calc(100vw - 12px); gap:2px}
-  #dock-quick-themes,.floating-dock .dock-sep,#btn-dock-cmd .dock-shortcut {display:none}
+  #dock-quick-themes,.floating-dock .dock-sep {display:none}
   .dock-wrap .dock-btn {font-size:12px; padding-inline:8px; min-width:0;}
 }
 @media(max-width:390px) {
@@ -4708,6 +4721,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
   .sidebar, .hero, .section:not(#sec-pdf), .sec-head, .pdf-toolbar, .drawer-backdrop, .inspector-drawer, .dock-wrap, .settings-wrap, .overlay-backdrop, .cmd-wrap, .modal-wrap, .ctx-menu, .toast, .float-tip, .ds-menu, .sc-outline { display: none !important; }
   .shell { display: block !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  .content { padding-bottom:0; }
   #sec-pdf { margin: 0 !important; padding:0 !important; border:0 !important; box-shadow:none !important; }
   /* 纸张单独分页。工作台的外框、裁剪和描边只用于屏幕预览。 */
   #sec-pdf .pdf-workbench {
@@ -4848,7 +4862,12 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 <div class="shell vision-scope">
   <!-- 章节目录 -->
   <aside class="sidebar" aria-label="规范目录">
-    <div class="side-title">目录</div>
+    <div class="side-title">
+      目录
+      <a class="repo-link" href="https://github.com/acrlw/continuity-design-system" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库（在新标签页打开）">
+        GitHub 仓库<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12.5l9-9m-8 0h8v8"/></svg>
+      </a>
+    </div>
     <ul class="toc-list">
       <li><a class="toc-link active" href="#sec-corner"><span class="toc-num num">01</span>连续圆角与胶囊体</a></li>
       <li><a class="toc-link" href="#sec-export"><span class="toc-num num">02</span>样式导出</a></li>
@@ -4887,7 +4906,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <a href="#sec-export">样式导出</a>
           <a href="./playground.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
           <a href="#sec-pdf">设计手册</a>
-          <a href="https://github.com/acrlw/continuity-design-system">GitHub</a>
         </nav>
       </div>
       <div class="hero-status" id="hero-status">
@@ -7694,6 +7712,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       <button data-quick-theme="studio-dark">深色</button>
     </div>
     <div class="dock-sep"></div>
+    <a class="dock-btn repo-link" data-sc-capsule="1" href="https://github.com/acrlw/continuity-design-system" target="_blank" rel="noopener noreferrer" aria-label="GitHub 仓库（在新标签页打开）">GitHub</a>
     <button class="dock-btn" id="btn-toggle-settings" aria-controls="settings-popover" aria-haspopup="dialog" aria-expanded="false">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><circle cx="9" cy="7" r="2"/><path d="M4 12h16"/><circle cx="15" cy="12" r="2"/><path d="M4 17h16"/><circle cx="10" cy="17" r="2"/></svg>
       外观设置
@@ -15365,11 +15384,11 @@ window.addEventListener('pageshow',()=>{
 motionPreference.addEventListener('change', e => {
   if (followMotionPreference) setGlobalMotion(e.matches, true);
 });
-const sections=$$('.section[id]'),sideLinks=$$('.toc-link'),sidebar=$('.sidebar');
+const sections=$$('.section[id]'),sideLinks=$$('.toc-link'),tocList=$('.toc-list');
 let lastSection='',tocScrollQueued=false;
 function locateCurrentSection(){
   tocScrollQueued=false;
-  if(!sidebar.getClientRects().length)return;
+  if(!tocList.getClientRects().length)return;
   const line=Math.min(155,innerHeight*.25);
   const current=(scrollY+innerHeight>=document.documentElement.scrollHeight-2?sections.at(-1):sections.findLast(s=>s.getBoundingClientRect().top<=line))||sections[0];
   if(current.id===lastSection)return;
@@ -15379,10 +15398,10 @@ function locateCurrentSection(){
     a.classList.toggle('active',a===link);
     if(a===link)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
   }
-  if(!link||sidebar.matches(':hover,:focus-within'))return;
-  const box=sidebar.getBoundingClientRect(),sel=link.getBoundingClientRect();
-  if(sel.top<box.top+6)sidebar.scrollTop+=sel.top-box.top-33;
-  if(sel.bottom>box.bottom-6)sidebar.scrollTop+=sel.bottom-box.bottom+33;
+  if(!link||tocList.matches(':hover,:focus-within'))return;
+  const box=tocList.getBoundingClientRect(),sel=link.getBoundingClientRect();
+  if(sel.top<box.top+6)tocList.scrollTop+=sel.top-box.top-33;
+  if(sel.bottom>box.bottom-6)tocList.scrollTop+=sel.bottom-box.bottom+33;
 }
 function refreshLocation(){
   if(tocScrollQueued)return;
