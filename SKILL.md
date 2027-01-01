@@ -7,7 +7,7 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 ## 任务与参考文件
 
-- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单文件项目复制 [standalone/smooth-corner.js](standalone/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](playground.html) 和 [第 04 节](specimen.html#sec-corner)。
+- 生成几何时先查 [API](docs/api.md) 和 [连续圆角与等距内缩](rules/shape-and-corners.md)。单文件项目复制 [standalone/smooth-corner.js](standalone/smooth-corner.js) 即可，几何函数无运行时依赖。可对照 [精简演示](playground.html) 和 [第 01 节](specimen.html#sec-corner)。
 - 生成界面时，所有原本需要圆角的表面默认使用连续曲线。标签栏、标签、按钮、卡片、菜单、输入框、开关和滑轨都要覆盖。悬停、选中底色、切换动画、焦点线和遮罩沿用相应轮廓。保留正圆图元和直角。完整的 19 节 [交互样本](specimen.html) 可在本地直接打开。
 - 制作其他媒介时按下表选用相应模板。优先读 [手册](docs/handbook.html) 的相关章节。
 
@@ -15,9 +15,9 @@ description: 使用 Continuity Design System 的曲率连续圆角矩形、胶�
 
 ## 参数来源
 
-1. 用户明确要求优先。若附带第 18 节的设置快照，沿用其中的主题、颜色、排版、密度、动效、形状与按钮设置。用 `node scripts/brief.mjs ui --settings my.json` 读取第 18 节导出的 JSON 或 DTCG。文件路径相对命令执行目录。无需安装依赖。
+1. 用户明确要求优先。若附带第 15 节的设置快照，沿用其中的主题、颜色、排版、密度、动效、形状与按钮设置。用 `node scripts/brief.mjs ui --settings my.json` 读取第 15 节导出的 JSON 或 DTCG。文件路径相对命令执行目录。无需安装依赖。
 2. 未提供快照时，读 [spec.json](spec.json) 的 `defaults`、`media[用途]` 和相关 `themes[id]`。例如 `node scripts/brief.mjs print --theme swiss-editorial`。默认用瓷白清透、纯平明度、Fira Sans 与本机中文回退。单换主题不改字体和架构。用户指定其他介质时可从下表选最接近的一项。
-3. 无 Node 时直接读 JSON。普通设置逐项读取 `$value`。DTCG 的 `$extensions["design.continuity"]` 保存该组内的自定义字段，根组含 meta。颜色保留 alpha，尺寸保留单位。`tokens/design-settings.json` 与 `tokens/design-tokens.dtcg.json` 是基础库，字段与快照不同。需要按当前版本核实时看 [样本第 18 节](specimen.html#sec-export)。
+3. 无 Node 时直接读 JSON。普通设置逐项读取 `$value`。DTCG 的 `$extensions["design.continuity"]` 保存该组内的自定义字段，根组含 meta。颜色保留 alpha，尺寸保留单位。`tokens/design-settings.json` 与 `tokens/design-tokens.dtcg.json` 是基础库，字段与快照不同。需要按当前版本核实时看 [样本第 15 节](specimen.html#sec-pdf)。
 
 自定义曲线的快照含 `shape.cornerLaw` 和 `shape.params`。对照同一版本 `spec.json` 的 `customCurves`，将标识与参数一起传入几何模块，或直接用 `brief.mjs` 输出的 `geometry.rect` 和 `geometry.capsule`。缺少对应曲线时先取得匹配的版本。开发新曲率函数时，在项目的 `src/algorithms/` 中按[单文件示例](examples/blend.mjs)和[接口说明](docs/api.md#custom-profiles)定义曲线。改动后运行 `npm run fit -- <id> --write` 与 `npm run fit -- --check`，详见[重新拟合](docs/fitting.md#重新拟合)。
 

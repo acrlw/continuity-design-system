@@ -147,7 +147,7 @@ async function checkTabs(page) {
   await tabs.last().click();
   assert.equal(await list.locator('.ds-selection-paint').count(), 0);
 
-  // Verify Section 06 adaptive toolbar presets, closed <details> repaint and Section 11 6-series legend.
+  // Verify Section 07 adaptive toolbar presets, closed <details> repaint and Section 12 6-series legend.
   const foldBtn = page.locator('#demo-fold-btn');
   assert.equal(await foldBtn.evaluate(el => el.classList.contains('sc-active')), false, 'Closed details button must keep fallback styles');
   const previousLayout = await list.evaluateHandle(el => surfaceLayouts.get(el));
@@ -233,7 +233,7 @@ async function checkTabs(page) {
   await legendItems.nth(3).click();
   assert.equal(await page.locator('#viz-key > g').count(), 6);
 
-  // Verify Section 12 Gantt orthogonal dependency connectors and collapse fallback.
+  // Verify Section 13 Gantt orthogonal dependency connectors and collapse fallback.
   await page.locator('#gantt-body').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelectorAll('#gantt-body .gantt-dep').length === 4);
   const depCheck = await page.evaluate(() => [...document.querySelectorAll('#gantt-body .gantt-dep-path')].every(p => {

@@ -15,6 +15,84 @@ if (new URLSearchParams(location.search).get('capsule')==='80x64') {
 }
 function scNumber(value, digits=5) { return String(+value.toFixed(digits)); }
 function scAngle(value) {return scNumber(value)+'°';}
+
+// The range remains the single input to the studio. Off-tick entries must
+// survive native range sanitization, including when a profile is restored.
+function scRangeValue(range,value,step) {
+  const ticks=(value-Number(range.min))/step;
+  const attr=Math.abs(ticks-Math.round(ticks))<1e-9?String(step):'any';
+  if(range.step!==attr)range.step=attr;
+  range.valueAsNumber=value;
+}
+function scRangeTick(range) {
+  if(range.id==='sc-a'&&scState.view==='capsule')return scState.capSize==='compact'?.1:.5;
+  return Number(range.dataset.tick);
+}
+function scBindValue(range) {
+  const output=document.getElementById(range.id+'-val');
+  const label=range.labels[0].textContent.trim();
+  const unit=range.id==='sc-a'?'°':range.id==='sc-comb-gain'?'×':range.id==='sc-n'||range.id.startsWith('sc-param-')?'':'px';
+  const factor=unit==='×'?100:1;
+  const button=document.createElement('button'), input=document.createElement('input');
+  button.type='button';
+  button.className='sc-readout';
+  button.title='点击输入'+label;
+  button.setAttribute('aria-labelledby',range.id+'-label '+output.id);
+  range.labels[0].id=range.id+'-label';
+  input.className='sc-entry num';
+  input.id=range.id+'-input';
+  input.inputMode='decimal';
+  input.enterKeyHint='done';
+  input.autocomplete='off';
+  input.setAttribute('aria-label',label+(unit?'（'+unit+'）':''));
+  input.hidden=true;
+  output.before(button,input);
+  button.append(output);
+  let original;
+  button.addEventListener('click',()=>{
+    if(range.disabled)return;
+    original=scNumber(range.valueAsNumber/factor);
+    input.value=original;
+    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit;
+    button.hidden=true;
+    input.hidden=false;
+    input.focus({preventScroll:true});
+    input.select();
+  });
+  function close(commit,returnFocus){
+    if(input.hidden)return;
+    // Hide before moving focus so blur cannot commit a cancelled edit.
+    // Accept a value copied from a readout, including its own unit or full-width digits.
+    let raw=input.value.normalize('NFKC').trim().replace(',','.');
+    if(unit&&raw.toLowerCase().endsWith(unit))raw=raw.slice(0,-unit.length).trimEnd();
+    input.hidden=true;
+    button.hidden=false;
+    if(returnFocus)button.focus({preventScroll:true});
+    if(!commit||raw===original||!raw||range.disabled)return;
+    const value=Number(raw);
+    if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw)||!Number.isFinite(value)){
+      showToast('请输入有效的'+label);
+      return;
+    }
+    const scaled=Math.max(+range.min,Math.min(+range.max,value*factor));
+    const v=range.id==='sc-n'?squircleExponent(scaled):scaled;
+    // Registered curves use discrete ticks. The straight run has a continuous range.
+    if(range.id.startsWith('sc-param-')||range.id==='sc-run')range.valueAsNumber=v;
+    else scRangeValue(range,+v.toFixed(factor===100?0:5),scRangeTick(range));
+    if(Math.abs(range.valueAsNumber-value*factor)>1e-8)
+      showToast(label+'已调整为 '+scNumber(range.valueAsNumber/factor)+unit);
+    range.dispatchEvent(new Event('input',{bubbles:true}));
+    range.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  input.addEventListener('blur',()=>close(true,false));
+  input.addEventListener('keydown',e=>{
+    if(e.isComposing||!['Enter','Escape'].includes(e.key))return;
+    e.preventDefault();
+    e.stopPropagation();
+    close(e.key==='Enter',true);
+  });
+}
+
 function scDegreeName(degree) {return '零一二三四五六七'[degree]+'次';}
 function scDegreeLabel(degree,pieces=2) {
   return degree===3?'SVG':['','一段','两段','三段'][pieces]+scDegreeName(degree);

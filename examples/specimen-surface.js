@@ -191,7 +191,7 @@
     if (apply.getAttribute('aria-disabled')==='true') return;
     setPageCorner(cfg(),{fromLab:true});
     updateStatus();
-    showToast('已更新全站控件，第 04 节 SVG 参数保持不变');
+    showToast('已更新全站控件，第 01 节 SVG 参数保持不变');
   });
   // Inspect the geometry actually used for each laid-out control. An element
   // can keep the law and degree but use a smaller angle on a narrow cap.

@@ -162,7 +162,7 @@
     "touchRowMinHeight": {"$value":"42px","$type":"dimension"}
   },
   "accessibility": {
-    "$description":"第 15 节用普通文字对比度检查。apca 开头的字段保留旧配置，供对照使用。",
+    "$description":"第 16 节用普通文字对比度检查。apca 开头的字段保留旧配置，供对照使用。",
     "normalTextMinContrast": {"$value":4.5,"$type":"number"},
     "largeTextMinContrast": {"$value":3,"$type":"number"},
     "apcaBodyMinLc": {"$value":75,"$type":"number"},

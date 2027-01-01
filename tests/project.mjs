@@ -157,9 +157,14 @@ const toc = [...specimen.text.matchAll(/<a class="toc-link\b[^"]*" href="#(sec-[
 assert.equal(sections.length, 19);
 assert.equal(new Set(sections).size, 19, 'Section IDs must be unique');
 assert.deepEqual(toc, sections, 'Contents must follow the section order');
-assert.equal(sections[3], 'sec-corner');
-assert.equal(sections[13], 'sec-pdf');
-assert.equal(spec.source, 'specimen.html#' + sections[17]);
+assert.deepEqual(sections.slice(0, 5), ['sec-corner', 'sec-export', 'sec-color', 'sec-type', 'sec-space']);
+assert.equal(sections[14], 'sec-pdf');
+assert.equal(spec.source, 'specimen.html#' + sections[14]);
+for (const cls of ['toc-num', 'sec-num']) {
+  const numbers = [...specimen.text.matchAll(new RegExp('<span class="' + cls + ' num">([0-9]+)</span>', 'g'))];
+  assert.deepEqual(numbers.map(m => m[1]), sections.map((_, i) => String(i + 1).padStart(2, '0')), cls);
+}
+assert.deepEqual([...specimen.text.matchAll(/data-efmt="([^"]+)"/g)].map(m => m[1]), ['svg', 'react', 'css', 'tailwind']);
 assert.ok(docs.get('index.html').links.includes('./specimen.html'));
 assert.ok(docs.get('playground.html').links.includes('./specimen.html#sec-corner'));
 for (const link of ['./playground.html', './docs/handbook.pdf', './SKILL.md', './standalone/smooth-corner.js']) {

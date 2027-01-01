@@ -24,7 +24,7 @@ function decode(obj){
 // Both exports use the same groups after decoding. Compare against the captured
 // defaults to catch truncated snapshots while allowing extra settings.
 function validate(value,model=spec.defaults,path=''){
-  const fail=()=>{throw Error('设置快照缺少有效的 '+(path||'根对象')+'。请从第 14 或 18 节重新导出完整设置 JSON 或 DTCG。')};
+  const fail=()=>{throw Error('设置快照缺少有效的 '+(path||'根对象')+'。请从第 15 节重新导出完整设置 JSON 或 DTCG。')};
   if(Array.isArray(model)){
     if(!Array.isArray(value)||!value.length||value.some(v=>typeof v!==typeof model[0]))fail();
   }else if(model && typeof model==='object'){

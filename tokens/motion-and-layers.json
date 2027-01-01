@@ -62,7 +62,7 @@
     "normalTextMinContrast": 4.5,
     "largeTextMinContrast": 3,
     "insetFocusLinePx": 2,
-    "apcaUsage": "旧数值仅供兼容，样本第 15 节按 WCAG 2.2 的普通文字对比度判断。",
+    "apcaUsage": "旧数值仅供兼容，样本第 16 节按 WCAG 2.2 的普通文字对比度判断。",
     "apcaThresholds": {
       "bodyText": 75,
       "secondaryAndUi": 60,

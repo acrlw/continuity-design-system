@@ -244,11 +244,12 @@ async function check(browser, width, height, dpr) {
       count:JSON.parse(buildExportPayload('dtcg').code).shape.segmentsPerCorner.$value,
       n:JSON.parse(buildExportPayload('dtcg').code).shape.exponent.$value,
       react:buildExportPayload('react').code.includes('"n":5.75'),
-      css:buildExportPayload('css').code.includes('--corner-cubic-count: 3;'),
+      css:buildExportPayload('css').code.includes('clip-path: path("'+scCurrentOutline().path+'")'),
+      tokens:exportTheme(exportState(),false).includes('--corner-cubic-count: 3;'),
       cmds:new DOMParser().parseFromString(buildExportPayload('svg').code,'image/svg+xml')
-        .querySelector('#cardShape').getAttribute('d').match(/C /g).length
+        .querySelector('svg > path').getAttribute('d').match(/C /g).length
     }));
-    assert.deepEqual(exported,{count:3,n:5.75,react:true,css:true,cmds:12});
+    assert.deepEqual(exported,{count:3,n:5.75,react:true,css:true,tokens:true,cmds:12});
     await click('#btn-toggle-settings');
     await click('[data-set-goto="corners"]');
     assert.equal(await value('#set-cn'),5.75);
@@ -399,7 +400,7 @@ async function check(browser, width, height, dpr) {
         && ring!==surfacePolygon({...g,degree:3},0)+surfacePolygon({...g,degree:3},2)
         && !/NaN|Infinity/.test(ring);
       const wrapped=document.getElementById('demo-adaptive-bar');
-      return {law:cfg.shape.law,degree:cfg.shape.degree,svg:cfg.svgLabel,
+      return {law:cfg.shape.law,degree:cfg.shape.degree,svg:buildExportPayload('svg').code,
         high:active.filter(e=>e.dataset.scDegree==='7').length,
         total:active.length,missed,matches,
         profile:wrapped.hasAttribute('data-sc-wrapped')?wrapped._scGeometry?.quarter?.profile?.degree:7,
@@ -414,6 +415,7 @@ async function check(browser, width, height, dpr) {
     assert.ok(fitted.high>400 && fitted.high===fitted.total,JSON.stringify(fitted));
     assert.ok(fitted.valid,JSON.stringify(fitted));
     assert.ok(!fitted.svg.includes('两段七次'));
+    assert.equal(fitted.svg,await page.evaluate(()=>scSvgFile().svg));
     assert.equal(await outline(),pathBefore);
     await click('#combo-input');
     await at('#combo-drop.open').waitFor();

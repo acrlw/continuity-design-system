@@ -6,7 +6,7 @@ Continuity is a design system for building interfaces with **curvature-continuou
 
 A tab strip illustrates how the geometry works. The outer edge defines the turn. The selection and keyboard focus ring follow inward offsets of that contour, keeping the layers aligned as the selection moves or the control changes width.
 
-[![Section 04. An 80 × 64 px capsule fits a 14.81792° transition. Each degree-seven segment shares a color with its curvature comb and curvature plot.](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)
+[![Section 01. An 80 × 64 px capsule fits a 14.81792° transition. Each degree-seven segment shares a color with its curvature comb and curvature plot.](docs/specimen.png)](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)
 
 ## Explore the specimen
 
@@ -14,13 +14,13 @@ The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.ht
 
 | Task | Where to start |
 | --- | --- |
+| [Adjust a corner](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 01 shows a single corner, a 1024 × 1024 px square or a capsule. The default square uses a 373 px setback and a 27° entry angle based on the iOS app icon template. Drag a slider or click its value to enter a decimal. Press Enter or leave the field to apply, or press Escape to cancel. |
+| [Export the outline](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Section 02 follows the canvas. Copy or download the current outline as SVG, React, CSS or Tailwind. SVG and CSS paths have fixed dimensions. The React component recalculates the outline on resize. |
 | [Compare corners on controls](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | Choose a profile under **圆角曲线**. Watch the tabs, focus rings and buttons change together. Rectangles and capsules have independent entry angles. |
-| [Draw an SVG](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 04 has its own canvas. Adjust the setback, angle and inset, then select a point on the curvature plot. Use **下载 SVG** to save the outline or **应用到全站** to apply the settings across the specimen. |
-| [Export a theme](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Pick a palette in section 01. Set typography and density in **外观设置** in the bottom toolbar. Navigate to section 18 in the same page to export JSON, DTCG tokens or CSS. |
 
 The global selector includes 12 built-in curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default cubic polynomial raises curvature from zero to the arc curvature with zero slope at both ends. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
 
-Copy [the example](examples/blend.mjs) to `src/algorithms/blend.mjs` and run `npm run fit -- blend --write` to compare 4C, 8C and 16C in section 04 of the specimen. Repeat the command after editing the profile. See [custom profiles](docs/api.md#custom-profiles) and [the fitting guide](docs/fitting.md).
+Copy [the example](examples/blend.mjs) to `src/algorithms/blend.mjs` and run `npm run fit -- blend --write` to compare 4C, 8C and 16C in section 01 of the specimen. Repeat the command after editing the profile. See [custom profiles](docs/api.md#custom-profiles) and [the fitting guide](docs/fitting.md).
 
 ## Use Continuity with an AI agent
 
@@ -30,7 +30,7 @@ Clone this repository or [download and extract the ZIP](https://github.com/acrlw
 
 Run `node scripts/brief.mjs ui` from the repository root to print a JSON brief with design settings, relevant guidelines, example files and acceptance checks. Replace `ui` with `ux`, `print`, `blog`, `graphic` or `video` for other tasks. The script has no external dependencies. Without Node.js, the agent can read `defaults` and `media` in [spec.json](spec.json) directly.
 
-[Section 14](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) has sample prompts for each medium. To reuse your colors and corner settings, export JSON or DTCG from [section 18](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) and attach the file to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
+[Section 15](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) offers sample prompts and global settings snapshots. To reuse the palette from section 03 and your appearance settings, download JSON or DTCG there and attach it to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
 
 ## Publish long-form writing with Continuity Reader
 
@@ -72,7 +72,7 @@ Include [the base styles](templates/base.css) and [the browser build](src/contin
 
 ### Screen profiles and shared drawing
 
-[Section 04](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
+[Section 01](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
 
 [Compare fits](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) with one to three pieces of degree four through seven per transition. [Inspect the toolbar corner](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection) to measure stroke coverage on the straight, transition and circular portions. The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
 
@@ -91,7 +91,7 @@ The setback `d` measures the distance along the edge from the sharp vertex to th
 
 ## Geometry and fitting
 
-Screen and SVG geometry are fitted independently to the same curvature function of arc length. The screen fit matches position, tangent, curvature and its derivative with respect to arc length (G³). SVG keeps the arc and defaults to four cubic Béziers per transition (G²). Sections 04 and 18 also offer 8C and 16C without changing the display fit.
+Screen and SVG geometry are fitted independently to the same curvature function of arc length. The screen fit matches position, tangent, curvature and its derivative with respect to arc length (G³). SVG keeps the arc and defaults to four cubic Béziers per transition (G²). Sections 01 and 02 also offer 8C and 16C without changing the display fit.
 
 **Why measure curvature inside each segment?** Both fits in the [20° experiment](docs/join-analysis.md) satisfy G². With equally spaced knots, curvature peaks at 6.826 px and falls **2.18%** by the first join at 6.948 px. The optimized fit moves the join to 5.975 px and recomputes the handles. Curvature then increases monotonically across all four entry segments.
 

@@ -66,7 +66,7 @@ img{width:100%;height:auto;display:block}
 </section>
 <section id="p2" class="sheet">
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>
-<main class="main"><div class="intro"><div class="label">00　/　阅读导航</div><h1>目录与使用环境</h1><p class="lead">几何模块输出 SVG 路径。仓库中的 specimen.html 可离线打开，第 04 节提供轮廓测量与分段对照，第 18 节导出样式参数。</p></div>
+<main class="main"><div class="intro"><div class="label">00　/　阅读导航</div><h1>目录与使用环境</h1><p class="lead">几何模块输出 SVG 路径。仓库中的 specimen.html 可离线打开，第 01 节提供轮廓测量与分段对照，第 02 节导出圆角和前端代码。</p></div>
 <h2>几何与设计系统</h2>
 <a class="nav" href="#p3"><span class="num">03</span><strong>矩形路径</strong><span>局部坐标、起弯距离与 SVG 输出</span><b class="blue">›</b></a><a class="nav" href="#p4"><span class="num">04</span><strong>曲率与弧长</strong><span>直线、缓和段和圆弧的接续条件</span><b class="blue">›</b></a><a class="nav" href="#p5"><span class="num">05</span><strong>接入角和拟合</strong><span>首个接点的曲率回落与单调性</span><b class="blue">›</b></a><a class="nav" href="#p6"><span class="num">06</span><strong>内框与间距</strong><span>用法向内缩构造等距轮廓</span><b class="blue">›</b></a><a class="nav" href="#p7"><span class="num">07</span><strong>超椭圆和胶囊</strong><span>指数、误差、段数和端帽</span><b class="blue">›</b></a><a class="nav" href="#p8"><span class="num">08</span><strong>配色与版面</strong><span>八套主题与三种版面架构</span><b class="blue">›</b></a><a class="nav" href="#p9"><span class="num">09</span><strong>字号与间距</strong><span>中西文、公式和数字的排版</span><b class="blue">›</b></a><a class="nav" href="#p10"><span class="num">10</span><strong>图表与读数</strong><span>保留范围、单位和比较条件</span><b class="blue">›</b></a>
 <div class="gap"><h2>跨媒介应用</h2><a class="nav" href="#p11"><span class="num">11</span><strong>出版物</strong><span>A4 版心与边注</span><b class="blue">›</b></a><a class="nav" href="#p12"><span class="num">12</span><strong>UI 设计</strong><span>组件尺寸、图标与触控区域</span><b class="blue">›</b></a><a class="nav" href="#p13"><span class="num">13</span><strong>UX 与交互</strong><span>输入校验、动效与错误恢复</span><b class="blue">›</b></a><a class="nav" href="#p14"><span class="num">14</span><strong>Blog 长文</strong><span>重排边注与图表</span><b class="blue">›</b></a><a class="nav" href="#p15"><span class="num">15</span><strong>视频与字幕</strong><span>把一组数据切分为三个镜头</span><b class="blue">›</b></a><a class="nav" href="#p16"><span class="num">16</span><strong>图文与海报</strong><span>调整画幅、标注与替代文本</span><b class="blue">›</b></a></div>
@@ -112,7 +112,7 @@ console.log(d)</pre>
 <p>两种拟合的接点均满足 G²。等弧长分段时，曲率在接点前已开始下降。优化拟合调整了接点与控制柄，段数保持不变。</p>
 <div class="gap"><table><thead><tr><th>拟合</th><th>接点弧长</th><th>第一段峰值 / px⁻¹</th><th>段末曲率 / px⁻¹</th><th>回落</th></tr></thead><tbody><tr><td>等弧长</td><td>6.948 px</td><td>0.00232017</td><td>0.00226964</td><td>2.18%</td></tr><tr><td>优化</td><td>5.975 px</td><td>0.00126381</td><td>0.00126381</td><td>0.00%</td></tr></tbody></table></div>
 <figcaption>每段等分 4,096 个参数区间。回落相对于段内采样峰值计算。优化后的四段均通过曲率导数符号检查。</figcaption></div>
-<div class="tail"><div class="lined"><b>复测</b>　<code>node scripts/measure-join.mjs 20 54</code><br>第 04 节选择「常用组合 → 20° 首接点」可切换拟合。27° 保留原始控制点。</div></div></main>
+<div class="tail"><div class="lined"><b>复测</b>　<code>node scripts/measure-join.mjs 20 54</code><br>第 01 节选择「常用组合 → 20° 首接点」可切换拟合。27° 保留原始控制点。</div></div></main>
 <footer class="foot"><span class="src">docs/join-analysis.md　/　scripts/measure-join.mjs</span><b>05　/　20</b></footer>
 </section>
 <section id="p6" class="sheet">
@@ -133,7 +133,7 @@ console.log(d)</pre>
 <text x="264" y="35" font-size="5.5" fill="#1d1d1f" text-anchor="middle" font-weight="600">法向内缩</text><text x="264" y="43" font-size="5" fill="#5a5d66" text-anchor="middle" font-weight="400">h = 16 px</text>
 </svg></svg><figcaption>图 01　由随包几何模块直接绘制。左为完整矩形，右为右上角放大。蓝色外框与内框沿法线间隔 16 px。</figcaption></figure>
 <div class="block"><table><thead><tr><th>选择</th><th>传入模板的参数</th><th>输出特征</th></tr></thead><tbody><tr><td>三次多项式</td><td><code>poly-g3 / arc / 4</code></td><td>每侧 4C，中间 1A，整角 4C+1A+4C</td></tr><tr><td>超椭圆</td><td><code>squircle-4 / pure / 16</code></td><td>显式传 n。整角 16C，整框 64 段</td></tr><tr><td>圆形边界</td><td><code>n = 2</code></td><td>使用精确圆弧，离开 2 恢复拟合</td></tr></tbody></table></div>
-<div class="block"><div class="cols"><div><h2>内框按法线偏移</h2><p>等距内缩先检查最小曲率半径，内缩量过大就缩小间距或改用同形方案。对 n = 8 的超椭圆做同心缩放，轴向 16 px 对应的对角间距约为 20.75 px。</p></div><div><h2>检查拟合与裁切</h2><p>到样本第 04 节打开曲率梳，查看首段和段间曲率。曲率梳是辅助线，导出轮廓看外框路径。再打开内框与焦点态，复查放大后的接缝和四边线宽。</p></div></div></div>
+<div class="block"><div class="cols"><div><h2>内框按法线偏移</h2><p>等距内缩先检查最小曲率半径，内缩量过大就缩小间距或改用同形方案。对 n = 8 的超椭圆做同心缩放，轴向 16 px 对应的对角间距约为 20.75 px。</p></div><div><h2>检查拟合与裁切</h2><p>到样本第 01 节打开曲率梳，查看首段和段间曲率。曲率梳是辅助线，导出轮廓看外框路径。再打开内框与焦点态，复查放大后的接缝和四边线宽。</p></div></div></div>
 <div class="tail"><pre>buildSmoothRectPath(316, 198, { d: 54, law: "squircle-4",
   n: 4, fitMode: "pure", segs: 16, optimize: true })</pre></div></main>
 <footer class="foot"><span class="src">src/smooth-corner.js　/　rules/shape-and-corners.md</span><b>06　/　20</b></footer>
@@ -292,7 +292,7 @@ console.log(d)</pre>
 <section id="p17" class="sheet">
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>
 <main class="main"><div class="intro"><div class="label">04　/　开始使用</div><h1>Agent 接入与配置文件</h1><p class="lead">SKILL.md 定义文件读取顺序，spec.json 记录默认值。以下路径以 continuity-design-system 为项目根目录。</p></div>
-<div class="steps"><strong>01</strong><div><h3>支持 Skill 的工具</h3><p>将 continuity-design-system 文件夹放入工具的技能目录。重新加载后调用 <code>$continuity-design-system</code>。如果工具只接收项目文件，可直接指定入口文档。</p></div><strong>02</strong><div><h3>只支持文件和指令的工具</h3><p>请它先读 <code>continuity-design-system/SKILL.md</code>，再读 <code>spec.json</code> 的 defaults 和 media。按用途选读 rules 下的几份规范，避免一次载入所有几何源码。</p></div><strong>03</strong><div><h3>导出当前设置</h3><p>在 specimen.html 中设置外观，从第 14 节下载当前设置，或到第 18 节导出 JSON 或 DTCG。把快照附到本次任务。手册和仓库保留发布时的默认值。</p></div></div>
+<div class="steps"><strong>01</strong><div><h3>支持 Skill 的工具</h3><p>将 continuity-design-system 文件夹放入工具的技能目录。重新加载后调用 <code>$continuity-design-system</code>。如果工具只接收项目文件，可直接指定入口文档。</p></div><strong>02</strong><div><h3>只支持文件和指令的工具</h3><p>请它先读 <code>continuity-design-system/SKILL.md</code>，再读 <code>spec.json</code> 的 defaults 和 media。按用途选读 rules 下的几份规范，避免一次载入所有几何源码。</p></div><strong>03</strong><div><h3>导出当前设置</h3><p>在 specimen.html 中设置外观，从第 15 节下载全局设置 JSON 或 DTCG。把快照附到本次任务。手册和仓库保留发布时的默认值。</p></div></div>
 <div class="block"><h2>示例任务与验收条件</h2>
 <div class="prompt">请读 continuity-design-system/SKILL.md，用随附的 tokens.json 排版我的观察笔记。交付一篇手机上能读的 HTML 和一页 A4 PDF。两版保留图注、测量时刻和单位。请核对窄屏换行、打印分页和数据是否一致。</div></div>
 <div class="block"><h2>按媒介读取参数</h2><pre>node scripts/brief.mjs --help
@@ -305,7 +305,7 @@ node scripts/brief.mjs print --theme swiss-editorial</pre>
 </section>
 <section id="p18" class="sheet">
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>
-<main class="main"><div class="intro"><div class="label">04　/　委托与交付</div><h1>各媒介的输入与交付要求</h1><p class="lead">每个示例均指定材料、输出格式与检查项。实际使用时，按项目确定受众、尺寸和语言。第 14 节提供可复制的任务文本。</p></div>
+<main class="main"><div class="intro"><div class="label">04　/　委托与交付</div><h1>各媒介的输入与交付要求</h1><p class="lead">每个示例均指定材料、输出格式与检查项。实际使用时，按项目确定受众、尺寸和语言。第 15 节提供可复制的任务文本。</p></div>
 <div class="prompt"><b>参数来源</b>请先读 continuity-design-system/SKILL.md，按本次所附的 tokens.json 取样式。没有快照时，用 spec.json 的默认值。请替换示例数据，缺失的信息标明待补。</div>
 <div style="margin-top:7mm"><div style="display:grid;grid-template-columns:39mm 1fr;gap:6mm;padding:4.3mm 0;border-top:.6pt solid #c5ccd5">
  <div><b>出版物与报告</b><br><code class="blue">print</code></div><p>把我的连续圆角测量数据排成两页 A4 报告，标出起弯距离、接入角和误差单位。交付可编辑源稿和 PDF，核对图表与分页。</p></div><div style="display:grid;grid-template-columns:39mm 1fr;gap:6mm;padding:4.3mm 0;border-top:.6pt solid #c5ccd5">
@@ -320,7 +320,7 @@ node scripts/brief.mjs print --theme swiss-editorial</pre>
 <section id="p19" class="sheet">
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>
 <main class="main"><div class="intro"><div class="label">04　/　委托与交付</div><h1>设置快照与参数映射</h1><p class="lead">主题标识只确定配色。还原字体、密度、圆角、动效和按钮形状还需要保存完整的设置快照。</p></div>
-<table><thead><tr><th>需要什么</th><th>读取位置</th><th>包含什么</th></tr></thead><tbody><tr><td>默认设计</td><td><code>spec.json</code></td><td>defaults、themes、字号和媒介入口</td></tr><tr><td>本次设置</td><td><code>tokens.json</code></td><td>第 14 或第 18 节下载。令牌值在 $value</td></tr><tr><td>DTCG 交换</td><td><code>theme.tokens.json</code></td><td>第 18 节导出。自定义设置见 $extensions</td></tr><tr><td>基础库</td><td><code>tokens/</code></td><td>基础值与分项规范。与当前页面设置分开维护</td></tr></tbody></table>
+<table><thead><tr><th>需要什么</th><th>读取位置</th><th>包含什么</th></tr></thead><tbody><tr><td>默认设计</td><td><code>spec.json</code></td><td>defaults、themes、字号和媒介入口</td></tr><tr><td>本次设置</td><td><code>tokens.json</code></td><td>第 15 节下载。令牌值在 $value</td></tr><tr><td>DTCG 交换</td><td><code>theme.tokens.json</code></td><td>第 15 节导出。自定义设置见 $extensions</td></tr><tr><td>基础库</td><td><code>tokens/</code></td><td>基础值与分项规范。与当前页面设置分开维护</td></tr></tbody></table>
 <div class="block"><h2>示例　从快照还原超椭圆参数</h2>
 <p>在全局外观中选超椭圆，把 n 调到 5.25，选择 8C。导出快照后，从仓库根目录运行以下命令。检查输出里的 <code>settings.meta</code>、<code>settings.color</code> 和 <code>geometry.rect</code>。</p>
 <pre class="gap">node scripts/brief.mjs ui --settings tokens.json
@@ -333,7 +333,7 @@ node scripts/brief.mjs ui --settings theme.tokens.json</pre></div>
 <header class="head"><b><i></i>Continuity Design System</b><a href="#p2">设计规格与实现手册　　　目录</a></header>
 <main class="main"><div class="intro"><div class="label">04　/　委托与交付</div><h1>输出验收与文件索引</h1><p class="lead">将源文件与发布文件分开存放。记录样式快照、字体验证结果、测量条件与输出尺寸。</p></div>
 <div class="steps"><strong>01</strong><div><h3>先核对内容</h3><p>把标题、正文、图、替代文本和字幕并排核对。数值、方向、单位、时刻和来源应当一致。替换演示数据后，重算差值并检查反向、相等和缺值。</p></div><strong>02</strong><div><h3>再看最终尺寸</h3><p>纸张按原尺寸和灰度看一遍。网页检查窄屏、长字与键盘焦点。正文对比度目标至少 4.5∶1，大字至少 3∶1。视频看字幕安全区，图文缩到发布宽度。</p></div><strong>03</strong><div><h3>在干净目录复现</h3><p>解压完整仓库，用相对路径打开样板，确认插图与字体可用。记录字体替换、主题 id、输出尺寸和未测试的设备。私有素材单独管理。</p></div></div>
-<div class="block"><h2>项目文件索引</h2><table><thead><tr><th>包内位置</th><th>用途</th></tr></thead><tbody><tr><td><code>SKILL.md</code></td><td>Agent 读取顺序、用途和交付要求</td></tr><tr><td><code>spec.json</code>　<code>rules/</code></td><td>机器可读的取值与设计说明</td></tr><tr><td><code>examples/</code>　<code>templates/</code></td><td>可直接替换内容的样板与底层模块</td></tr><tr><td><code>specimen.html</code></td><td>离线交互样本。第 04 节看曲线，第 18 节导出设置</td></tr><tr><td><code>src/smooth-corner.js</code></td><td>模块入口。只复制单文件时取 standalone 目录下的同名文件</td></tr><tr><td><code>docs/</code></td><td>手册、接点分析、拟合与缓存、API 参考</td></tr></tbody></table></div>
+<div class="block"><h2>项目文件索引</h2><table><thead><tr><th>包内位置</th><th>用途</th></tr></thead><tbody><tr><td><code>SKILL.md</code></td><td>Agent 读取顺序、用途和交付要求</td></tr><tr><td><code>spec.json</code>　<code>rules/</code></td><td>机器可读的取值与设计说明</td></tr><tr><td><code>examples/</code>　<code>templates/</code></td><td>可直接替换内容的样板与底层模块</td></tr><tr><td><code>specimen.html</code></td><td>离线交互样本。第 01 节看曲线，第 02 节导出圆角</td></tr><tr><td><code>src/smooth-corner.js</code></td><td>模块入口。只复制单文件时取 standalone 目录下的同名文件</td></tr><tr><td><code>docs/</code></td><td>手册、接点分析、拟合与缓存、API 参考</td></tr></tbody></table></div>
 <div class="tail"><div class="lined row"><div><b class="blue">Continuity　/　1.0.0</b>　　设计规格与实现手册</div><a href="#p2" class="blue">返回目录　↑</a></div></div></main>
 <footer class="foot"><span class="src">continuity-design-system　/　1.0.0</span><b>20　/　20</b></footer>
 </section></body></html>

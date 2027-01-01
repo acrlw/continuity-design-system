@@ -105,7 +105,7 @@ page('Cover','','',`
 <div class="gap sm muted">指数缓和，接入角 20°。等弧长分段的第一段曲率在接点前回落 ${equalArc.dropPercent.toFixed(2)}%。优化拟合保持相同段数，缓入段的曲率单调不减。测量方法见第 5 页。</div>
 ${tail(stats([['几何模块','<span style="font-size:14pt">Continuous Corners</span>'],['起弯距离','54 px'],['单角路径','4C + 1A + 4C']]))}`,'Continuity Design System');
 // 02
-page('00　/　阅读导航','目录与使用环境','几何模块输出 SVG 路径。仓库中的 specimen.html 可离线打开，第 04 节提供轮廓测量与分段对照，第 18 节导出样式参数。',`
+page('00　/　阅读导航','目录与使用环境','几何模块输出 SVG 路径。仓库中的 specimen.html 可离线打开，第 01 节提供轮廓测量与分段对照，第 02 节导出圆角和前端代码。',`
 <h2>几何与设计系统</h2>
 ${nav([[3,'矩形路径','局部坐标、起弯距离与 SVG 输出'],[4,'曲率与弧长','直线、缓和段和圆弧的接续条件'],[5,'接入角和拟合','首个接点的曲率回落与单调性'],[6,'内框与间距','用法向内缩构造等距轮廓'],[7,'超椭圆和胶囊','指数、误差、段数和端帽'],[8,'配色与版面','八套主题与三种版面架构'],[9,'字号与间距','中西文、公式和数字的排版'],[10,'图表与读数','保留范围、单位和比较条件']])}
 <div class="gap"><h2>跨媒介应用</h2>${nav([[11,'出版物','A4 版心与边注'],[12,'UI 设计','组件尺寸、图标与触控区域'],[13,'UX 与交互','输入校验、动效与错误恢复'],[14,'Blog 长文','重排边注与图表'],[15,'视频与字幕','把一组数据切分为三个镜头'],[16,'图文与海报','调整画幅、标注与替代文本']])}</div>
@@ -154,7 +154,7 @@ ${graph(sweeps.map((s,i)=>[s,['#008373',blue,'#a45124'][i],angles[i]+'°']),184)
 <p>两种拟合的接点均满足 G²。等弧长分段时，曲率在接点前已开始下降。优化拟合调整了接点与控制柄，段数保持不变。</p>
 <div class="gap">${table(['拟合','接点弧长','第一段峰值 / px⁻¹','段末曲率 / px⁻¹','回落'],[equalArc,adjusted].map(a=>[a.optimize?'优化':'等弧长',a.join.s.toFixed(3)+' px',a.peak.k.toFixed(8),a.join.k.toFixed(8),a.dropPercent.toFixed(2)+'%']))}</div>
 <figcaption>每段等分 4,096 个参数区间。回落相对于段内采样峰值计算。优化后的四段均通过曲率导数符号检查。</figcaption></div>
-${tail('<div class="lined"><b>复测</b>　<code>node scripts/measure-join.mjs 20 54</code><br>第 04 节选择「常用组合 → 20° 首接点」可切换拟合。27° 保留原始控制点。</div>')}`,'docs/join-analysis.md　/　scripts/measure-join.mjs');
+${tail('<div class="lined"><b>复测</b>　<code>node scripts/measure-join.mjs 20 54</code><br>第 01 节选择「常用组合 → 20° 首接点」可切换拟合。27° 保留原始控制点。</div>')}`,'docs/join-analysis.md　/　scripts/measure-join.mjs');
 
 const rounded=(w,h,d)=>buildSmoothRectPath(w,h,{d});
 const geo=svg(640,245,'法向内缩示意，外框 316 × 198，起弯距离 54，内缩 16',`
@@ -174,7 +174,7 @@ ${txt(264,35,'法向内缩',5.5,ink,'middle',600)}${txt(264,43,'h = 16 px',5,'#5
 page('01　/　内框与间距','外框轮廓与法向间距','起弯距离 d 从直角顶点量到曲线起点。它和中间圆弧的半径是两个量。默认每侧缓和段转过 27°，中间留下 36° 的圆弧。',`
 <figure>${geo}<figcaption>图 01　由随包几何模块直接绘制。左为完整矩形，右为右上角放大。蓝色外框与内框沿法线间隔 16 px。</figcaption></figure>
 <div class="block">${table(['选择','传入模板的参数','输出特征'],[['三次多项式','<code>poly-g3 / arc / 4</code>','每侧 4C，中间 1A，整角 4C+1A+4C'],['超椭圆','<code>squircle-4 / pure / 16</code>','显式传 n。整角 16C，整框 64 段'],['圆形边界','<code>n = 2</code>','使用精确圆弧，离开 2 恢复拟合']])}</div>
-<div class="block">${cols(para('内框按法线偏移','等距内缩先检查最小曲率半径，内缩量过大就缩小间距或改用同形方案。对 n = 8 的超椭圆做同心缩放，轴向 16 px 对应的对角间距约为 20.75 px。'),para('检查拟合与裁切','到样本第 04 节打开曲率梳，查看首段和段间曲率。曲率梳是辅助线，导出轮廓看外框路径。再打开内框与焦点态，复查放大后的接缝和四边线宽。'))}</div>
+<div class="block">${cols(para('内框按法线偏移','等距内缩先检查最小曲率半径，内缩量过大就缩小间距或改用同形方案。对 n = 8 的超椭圆做同心缩放，轴向 16 px 对应的对角间距约为 20.75 px。'),para('检查拟合与裁切','到样本第 01 节打开曲率梳，查看首段和段间曲率。曲率梳是辅助线，导出轮廓看外框路径。再打开内框与焦点态，复查放大后的接缝和四边线宽。'))}</div>
 ${tail('<pre>buildSmoothRectPath(316, 198, { d: 54, law: "squircle-4",\n  n: 4, fitMode: "pure", segs: 16, optimize: true })</pre>')}`,'src/smooth-corner.js　/　rules/shape-and-corners.md');
 
 // 07
@@ -319,7 +319,7 @@ page('04　/　开始使用','Agent 接入与配置文件','SKILL.md 定义文�
 ${steps([
 ['支持 Skill 的工具','将 continuity-design-system 文件夹放入工具的技能目录。重新加载后调用 <code>$continuity-design-system</code>。如果工具只接收项目文件，可直接指定入口文档。'],
 ['只支持文件和指令的工具','请它先读 <code>continuity-design-system/SKILL.md</code>，再读 <code>spec.json</code> 的 defaults 和 media。按用途选读 rules 下的几份规范，避免一次载入所有几何源码。'],
-['导出当前设置','在 specimen.html 中设置外观，从第 14 节下载当前设置，或到第 18 节导出 JSON 或 DTCG。把快照附到本次任务。手册和仓库保留发布时的默认值。']])}
+['导出当前设置','在 specimen.html 中设置外观，从第 15 节下载全局设置 JSON 或 DTCG。把快照附到本次任务。手册和仓库保留发布时的默认值。']])}
 <div class="block"><h2>示例任务与验收条件</h2>
 <div class="prompt">请读 continuity-design-system/SKILL.md，用随附的 tokens.json 排版我的观察笔记。交付一篇手机上能读的 HTML 和一页 A4 PDF。两版保留图注、测量时刻和单位。请核对窄屏换行、打印分页和数据是否一致。</div></div>
 <div class="block"><h2>按媒介读取参数</h2><pre>node scripts/brief.mjs --help
@@ -330,10 +330,10 @@ node scripts/brief.mjs print --theme swiss-editorial</pre>
 ${tail('<div class="lined"><b>取值顺序</b>　用户明确要求优先，其次是本次快照、所选主题与默认值。示例画幅和时长可改。</div>')}`,'SKILL.md　/　scripts/brief.mjs');
 
 const prompts=JSON.parse(read('examples/specimen-data/examples.json','utf8')).pdfBriefs;
-page('04　/　委托与交付','各媒介的输入与交付要求','每个示例均指定材料、输出格式与检查项。实际使用时，按项目确定受众、尺寸和语言。第 14 节提供可复制的任务文本。',`
+page('04　/　委托与交付','各媒介的输入与交付要求','每个示例均指定材料、输出格式与检查项。实际使用时，按项目确定受众、尺寸和语言。第 15 节提供可复制的任务文本。',`
 <div class="prompt"><b>参数来源</b>请先读 continuity-design-system/SKILL.md，按本次所附的 tokens.json 取样式。没有快照时，用 spec.json 的默认值。请替换示例数据，缺失的信息标明待补。</div>
 <div style="margin-top:7mm">${Object.entries(S.media).map(([k,v])=>{
- if(!prompts[k])throw Error('缺少第 14 节指令 '+k);
+ if(!prompts[k])throw Error('缺少第 15 节指令 '+k);
  return `<div style="display:grid;grid-template-columns:39mm 1fr;gap:6mm;padding:4.3mm 0;border-top:.6pt solid #c5ccd5">
  <div><b>${v.label}</b><br><code class="blue">${k}</code></div><p>${prompts[k]}</p></div>`
 }).join('')}</div>
@@ -341,8 +341,8 @@ ${tail('<div class="lined"><h3>多版本校核</h3><p>报告、图文和字幕�
 page('04　/　委托与交付','设置快照与参数映射','主题标识只确定配色。还原字体、密度、圆角、动效和按钮形状还需要保存完整的设置快照。',`
 ${table(['需要什么','读取位置','包含什么'],[
 ['默认设计','<code>spec.json</code>','defaults、themes、字号和媒介入口'],
-['本次设置','<code>tokens.json</code>','第 14 或第 18 节下载。令牌值在 $value'],
-['DTCG 交换','<code>theme.tokens.json</code>','第 18 节导出。自定义设置见 $extensions'],
+['本次设置','<code>tokens.json</code>','第 15 节下载。令牌值在 $value'],
+['DTCG 交换','<code>theme.tokens.json</code>','第 15 节导出。自定义设置见 $extensions'],
 ['基础库','<code>tokens/</code>','基础值与分项规范。与当前页面设置分开维护']])}
 <div class="block"><h2>示例　从快照还原超椭圆参数</h2>
 <p>在全局外观中选超椭圆，把 n 调到 5.25，选择 8C。导出快照后，从仓库根目录运行以下命令。检查输出里的 <code>settings.meta</code>、<code>settings.color</code> 和 <code>geometry.rect</code>。</p>
@@ -363,7 +363,7 @@ ${steps([
 ['<code>SKILL.md</code>','Agent 读取顺序、用途和交付要求'],
 ['<code>spec.json</code>　<code>rules/</code>','机器可读的取值与设计说明'],
 ['<code>examples/</code>　<code>templates/</code>','可直接替换内容的样板与底层模块'],
-['<code>specimen.html</code>','离线交互样本。第 04 节看曲线，第 18 节导出设置'],
+['<code>specimen.html</code>','离线交互样本。第 01 节看曲线，第 02 节导出圆角'],
 ['<code>src/smooth-corner.js</code>','模块入口。只复制单文件时取 standalone 目录下的同名文件'],
 ['<code>docs/</code>','手册、接点分析、拟合与缓存、API 参考']])}</div>
 ${tail(`<div class="lined row"><div><b class="blue">Continuity　/　${S.version}</b>　　设计规格与实现手册</div><a href="#p2" class="blue">返回目录　↑</a></div>`)}`,'continuity-design-system　/　'+S.version);

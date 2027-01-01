@@ -1,4 +1,4 @@
-// Read the actual #18 runtime defaults, including theme-specific contrast adjustments.
+// Read the global runtime defaults, including theme-specific contrast adjustments.
 const {chromium}=require('playwright');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
@@ -34,8 +34,8 @@ const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
     const {accessibility:a}=json('tokens/motion-and-layers.json');
     const spec={
       id:'continuity-design-system',version:'1.0.0',language:'zh-CN',
-      source:'specimen.html#sec-export',
-      precedence:['用户明确要求','本次第 18 节导出设置','所选主题与本规范默认值','媒介示例建议'],
+      source:'specimen.html#sec-pdf',
+      precedence:['用户明确要求','本次第 15 节导出设置','所选主题与本规范默认值','媒介示例建议'],
       ...data,scale:typography.scale,spacing,print:{pageSize:print.pageSize,pageMarginsMm:print.pageMarginsMm,
         bodySizePt:print.bodySizePt,baselinePt:print.baselinePt,minStrokePt:print.minStrokePt},
       accessibility:{desktopPx:a.minTargetDesktopPx,touchPx:a.minTargetTouchPx,standardControlPx:a.standardControlHeightPx,

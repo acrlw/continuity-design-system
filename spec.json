@@ -2,10 +2,10 @@
   "id": "continuity-design-system",
   "version": "1.0.0",
   "language": "zh-CN",
-  "source": "specimen.html#sec-export",
+  "source": "specimen.html#sec-pdf",
   "precedence": [
     "用户明确要求",
-    "本次第 18 节导出设置",
+    "本次第 15 节导出设置",
     "所选主题与本规范默认值",
     "媒介示例建议"
   ],

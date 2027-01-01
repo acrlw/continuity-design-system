@@ -63,6 +63,11 @@ async function check(page) {
   });
   const checkAngle=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' ≠ '+expected);
   const set=async (id,n)=>{await page.locator(id).fill(String(n));await page.evaluate(()=>scCurrentOutline().degree);};
+  const icon=await model();
+  assert.deepEqual([icon.w,icon.h,icon.alpha],[1024,1024,27]);
+  assert.deepEqual(icon.controls,Array(4).fill([8,8,0,8,8]).flat());
+  assert.ok(icon.svg.includes('d="'+buildSmoothRectPath(1024,1024,{d:373,alpha:27})+'"'));
+  await click('[data-sview="corner"]');
   assert.deepEqual((await model()).controls,[8,8,0,8,8]);
   await click('[data-sview="capsule"]');
   await click('#sc-toggle-segments');
@@ -152,13 +157,15 @@ async function check(page) {
   for(const segs of [4,8,16]){
     await click('[data-svg-segs="'+segs+'"]');
     const code=await page.locator('#export-code-pre').textContent();
-    const path=code.match(/<path id="cardShape" d="([^"]+)"/)?.[1];
+    const path=code.match(/<path d="([^"]+)"/)?.[1];
     assert.equal(path.match(/C/g).length,segs*8);
     assert.equal(path.match(/A/g).length,4);
-    const d=await page.evaluate(()=>exportState().shape.d);
-    assert.equal(path,buildSmoothRectPath(240,140,{law:'poly-g3',alpha:27,segs,d}));
+    const d=await page.evaluate(()=>scState.d);
+    assert.equal(path,buildSmoothRectPath(1024,1024,{law:'poly-g3',alpha:27,segs,d}));
     assert.deepEqual(await display(),baseline);
-    assert.equal(await page.evaluate(()=>scState.segs),4);
+    assert.equal(await page.evaluate(()=>scState.segs),segs);
+    assert.equal(await page.evaluate(()=>pageCornerCfg.segs),4);
+    assert.equal(code,await page.evaluate(()=>scSvgFile().svg));
   }
   await click('[data-efmt="react"]');
   assert.match(await page.locator('#export-code-pre').textContent(),/"degree":7/);
@@ -243,7 +250,7 @@ async function check(page) {
     }));
     assert.equal(exported.shape.law, law);
     assert.deepEqual(exported.shape.params, params);
-    assert.ok(exported.svg.includes('d="' + buildSmoothRectPath(240, 140, exported.shape) + '"'), law);
+    assert.ok(exported.svg.includes('d="' + buildSmoothRectPath(shape.width, shape.height, shape) + '"'), law);
     await settings();
     for (const [name, value] of Object.entries(params)) {
       assert.equal(Number(await page.locator('#set-param-' + name).inputValue()), value);

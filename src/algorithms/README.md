@@ -13,7 +13,7 @@ export default {
 };
 ```
 
-从仓库根目录运行 `npm run fit -- quadratic --write`，再运行 `npm run fit -- --check`。打开样本第 04 节，选择「二次缓和」。修改函数后重复这两条命令。
+从仓库根目录运行 `npm run fit -- quadratic --write`，再运行 `npm run fit -- --check`。打开样本第 01 节，选择「二次缓和」。修改函数后重复这两条命令。
 
 `ramp` 接收沿缓和段走过的弧长占比，曲率从 0 单调升到 1。若要整个角只有一个曲率峰，改用 `kind: 'whole'` 和 `F(u) { return 4 * u * (1 - u); }`，两端为 0，中点为 1。
 

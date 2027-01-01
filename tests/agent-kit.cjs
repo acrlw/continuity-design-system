@@ -38,11 +38,13 @@ async function capture() {
         dtcg2025: buildExportPayload('dtcg2025').code
       };
     });
-    const [download] = await Promise.all([
-      page.waitForEvent('download'),page.locator('#pdf-save-settings').click()
-    ]);
-    assert.equal(download.suggestedFilename(),'tokens.json');
-    assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(),'utf8')),JSON.parse(snapshots.dtcg));
+    for(const [key,name] of [['dtcg','tokens.json'],['dtcg2025','theme.tokens.json']]){
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),page.locator('[data-snapshot="'+key+'"]').click()
+      ]);
+      assert.equal(download.suggestedFilename(),name);
+      assert.deepEqual(JSON.parse(fs.readFileSync(await download.path(),'utf8')),JSON.parse(snapshots[key]));
+    }
     const curves = await page.evaluate(() => Object.entries(SMOOTH_LAWS)
       .filter(([, curve]) => curve.custom)
       .map(([law, { label, kind, parameters }]) => {
@@ -166,7 +168,7 @@ async function check(dir) {
     assert.deepEqual(out.geometry.rect, rect);
     assert.deepEqual(out.geometry.capsule, { ...rect, alpha: 32 });
   }
-  console.log('通过：6 种用途、' + invalid.length + ' 组无效输入、第 18 节普通设置与 DTCG 2025 快照。');
+  console.log('通过：6 种用途、' + invalid.length + ' 组无效输入、第 15 节普通设置与 DTCG 2025 快照。');
 }
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'continuity-test-'));

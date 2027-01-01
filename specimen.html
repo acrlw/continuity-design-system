@@ -2013,7 +2013,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 .float-tip { position: fixed; z-index: calc(var(--z-toast) - 10); pointer-events: none; background: color-mix(in srgb, var(--ink-primary) 94%, transparent); color: var(--surface); padding: 8px 11px; border-radius: 7px; font-size: 12px; line-height: 1.5; box-shadow: 0 10px 26px rgba(0,0,0,0.2); opacity: 0; transform: translateY(3px); transition: opacity 0.12s, transform 0.12s; max-width: 270px; }
 .float-tip.show { opacity: 1; transform: translateY(0); }
 
-/* 10. 公式可在运算分界处换行，编号接受键盘焦点。 */
+/* 11. 公式可在运算分界处换行，编号接受键盘焦点。 */
 #sec-quote .card { container: quote / inline-size; }
 #sec-quote .sec-head, #sec-dataviz .sec-head, #sec-rl .sec-head { row-gap: 5px; }
 #sec-quote .sub-label { flex-wrap: wrap; row-gap: 4px; }
@@ -2048,7 +2048,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   #sec-quote .eq-body math { font-size: 14px; }
 }
 
-/* 11. 每行色卡数量整除六，颜色与色号始终成组。 */
+/* 12. 每行色卡数量整除六，颜色与色号始终成组。 */
 #sec-dataviz .card { container: viz / inline-size; }
 #swatches-viz { grid-template-columns: repeat(6, minmax(0,1fr)); }
 #swatches-viz .swatch { min-width: 0; white-space: nowrap; }
@@ -2071,7 +2071,7 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
   #swatches-viz { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 
-/* 13. 所有图共用训练步数。每张图按实际宽高排版，保持刻度字号。 */
+/* 14. 所有图共用训练步数。每张图按实际宽高排版，保持刻度字号。 */
 #sec-rl .card { container: training / inline-size; }
 .rl-toolbar, .rl-toggles, .rl-smoothing, .rl-diagnostic, .rl-head {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
@@ -2711,7 +2711,7 @@ html[data-arch="craft"] .rl-subpanel { background: var(--surface-subtle); }
   font-size: 11.5px; color: var(--ink-note);
 }
 
-/* 08 实验记录。表头、数据与差值共用同一列宽。 */
+/* 09 实验记录。表头、数据与差值共用同一列宽。 */
 .ds-runs {
   container: runs / inline-size;
   --run-row: 48px;
@@ -3696,7 +3696,7 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 .spec-box-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .spec-box-head strong { font-size: 13px; color: var(--ink-primary); }
 
-/* 15. 键盘焦点与文字对比度 */
+/* 16. 键盘焦点与文字对比度 */
 .focus-sandbox {
   padding: 14px; border-radius: 10px; background: var(--surface);
   border: 1px dashed var(--border-strong);
@@ -3744,7 +3744,7 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 .contrast-pill.warn { background: color-mix(in srgb, var(--warning) 14%, transparent); color: var(--warning-fg); }
 .contrast-pill.fail { background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger-fg); }
 
-/* 16. 动效、图层与材质 */
+/* 17. 动效、图层与材质 */
 #sec-motion .spec-subbox {container:experiment / inline-size;}
 #motion-preset-seg {display:grid; grid-template-columns:repeat(5,minmax(0,1fr));}
 #motion-preset-seg button { min-width:0; padding:4px 1px; min-height:27px; font-size:12px; line-height:1.4; }
@@ -3855,7 +3855,7 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
   .glass-tile:is(.is-thin,.is-control) > [data-sc-grid] {backdrop-filter:blur(0);}
 }
 
-/* 17. 微文案、错误恢复与异步状态机 */
+/* 18. 微文案、错误恢复与异步状态机 */
 .val-msg { font-size: 11.5px; min-height: 17px; display: flex; align-items: center; gap: 5px; }
 .val-msg.is-err { color: var(--danger-fg); }
 .val-msg.is-ok { color: var(--success-fg); }
@@ -3930,7 +3930,7 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 .toast-undo-btn:focus-visible {--focus-paint:currentColor;outline:2px solid currentColor;outline-offset:-3px;}
 .toast.has-action { pointer-events: auto; display: inline-flex; align-items: center; }
 
-/* 18. 多格式跨项目导出链路（外层静止圆角壳 + 内层独立滚动区） */
+/* 02. 样式导出 */
 #sec-export > .card {container: exports / inline-size;}
 #sec-export .export-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;}
 #sec-export .export-actions {display:flex;gap:7px;margin-left:auto;}
@@ -3938,24 +3938,22 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
 #sec-export .export-meta > span {min-width:0;overflow-wrap:anywhere;text-wrap:balance;}
 #export-live-meta > span {display:inline-block;max-width:100%;white-space:pre-wrap;}
 #export-runtime {color:var(--ink-secondary);}
-#export-runtime a {color:var(--accent-fg,var(--accent));text-underline-offset:2px;}
+#sec-export a {color:var(--accent-fg,var(--accent));text-underline-offset:2px;}
 #export-fmt-seg button {min-height:29px;padding-inline:9px;}
-#export-svg-settings:not([hidden]) {
+#export-svg-settings:not([hidden]), #export-ui:not([hidden]) {
   display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px;
   font-size:12px;color:var(--ink-secondary);
 }
 #export-svg-segs {display:grid;grid-template-columns:repeat(3,minmax(42px,1fr));min-width:min(164px,100%)}
 #export-svg-segs button {min-height:28px;padding-inline:8px;font-variant-numeric:tabular-nums}
 @container exports (max-width: 520px) {
-  /* 分行后外框改用连续圆角矩形，保留均匀内边距。 */
   #export-fmt-seg {
-    --sc-multi-row:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));width:100%;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;
     gap:5px;padding:4px;border:0;background:var(--surface-soft);
   }
-  #export-fmt-seg button {grid-column:span 3;min-height:32px;padding-inline:1px;font-size:12px;background:transparent;}
+  #export-fmt-seg button {min-height:32px;padding-inline:1px;font-size:12px;background:transparent;}
   #export-fmt-seg button.active {background:var(--accent-soft);color:var(--accent-fg,var(--accent));box-shadow:none;}
   #export-fmt-seg button:not(.active):hover {background:var(--surface-hover);}
-  #export-fmt-seg button:nth-child(n+5) {grid-column:span 4;}
   #sec-export .export-actions {width:100%;justify-content:flex-end;}
   #sec-export .export-code-pre {padding:10px 11px;white-space:pre-wrap;overflow-wrap:anywhere;}
 }
@@ -3964,6 +3962,13 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
   #sec-export .export-actions > button {flex:1;padding-inline:6px;}
 }
 
+.export-body {display:grid;grid-template-columns:clamp(122px,17cqi,164px) minmax(0,1fr);gap:18px;align-items:center;}
+#export-outline {display:block;width:100%;height:clamp(122px,17cqi,164px);}
+#export-code-pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:clamp(160px,22cqi,240px);}
+@container exports (max-width:520px) {
+  .export-body {grid-template-columns:minmax(0,1fr);gap:14px;}
+  #export-outline {height:118px;}
+}
 .export-code-shell {
   border-radius: 10px; overflow: hidden;
   background: var(--surface); border: 1px solid var(--border-hairline);
@@ -4213,7 +4218,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .corner-studio, .icon-studio, .grid-2, .grid-3, .zero-stage, .compare-cols, .density-demo, .picker-split, .inst-pair { grid-template-columns: 1fr; }
 }
 
-/* 04 · 外框与当前曲率并排显示，窄屏将参数移到图下方。 */
+/* 01 · 外框与当前曲率并排显示，窄屏将参数移到图下方。 */
 #sec-corner [hidden], #settings-popover [hidden], #btn-toggle-zero-feat[hidden] { display:none !important; }
 .corner-studio {
   --sc-inner:color-mix(in srgb,var(--ink-secondary) 76%,var(--accent));
@@ -4273,11 +4278,22 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 #sc-name-comb::before {background:var(--sc-comb);}
 .sc-inspect {display:grid;grid-template-rows:minmax(154px,1fr) auto;align-items:stretch;}
 .sc-adjust {min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:4px 0 14px;}
-.sc-adjust .slider-row { display:grid; grid-template-columns:58px minmax(40px,1fr) 60px; align-items:center;gap:10px;min-height:33px; }
-.sc-adjust .slider-row[data-curve-param] {grid-template-columns:minmax(58px,max-content) minmax(44px,1fr) minmax(60px,max-content);}
+.sc-adjust .slider-row { display:grid; grid-template-columns:58px minmax(40px,1fr) 78px; align-items:center;gap:10px;min-height:33px; }
+.sc-adjust .slider-row[data-curve-param] {grid-template-columns:minmax(58px,max-content) minmax(44px,1fr) 78px;}
 .slider-row[data-curve-param] label {overflow-wrap:anywhere;max-width:10em;}
 .sc-adjust .slider-row label {font-size:13px;color:var(--ink-primary);cursor:pointer;}
-.sc-adjust .slider-row output {font-size:12.5px;color:var(--accent-fg,var(--accent));text-align:right;white-space:nowrap;}
+.sc-readout,.sc-entry {
+  appearance:none;margin:0;min-width:0;width:100%;height:32px;padding:0;
+  color:var(--accent-fg,var(--accent));background:transparent;border:0;
+  font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;
+}
+.sc-readout {cursor:text;white-space:nowrap;}
+.sc-readout:enabled:hover output {text-decoration:underline dotted;text-underline-offset:4px;}
+.sc-readout:disabled {opacity:.55;cursor:default;}
+.sc-readout:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+.sc-entry:focus {outline:none;background:var(--accent-soft);box-shadow:inset 0 -2px var(--accent);padding-inline:4px;}
+.sc-gain :is(.sc-readout,.sc-entry) {width:54px;}
+@media (pointer:coarse) {.sc-entry {font-size:16px;}}
 .sc-adjust .ds-range, #sc-float-pop .ds-range { height:30px; min-width:0; cursor:ew-resize; background-size:100% 3px;background-position:center;background-repeat:no-repeat; }
 .sc-adjust .ds-range:focus-visible, #sc-float-pop .ds-range:focus-visible {outline:2px solid var(--accent);outline-offset:1px;border-radius:5px;}
 .sc-cap-row {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:34px;}
@@ -4318,6 +4334,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-studio-actions > button[aria-expanded=true],.sc-studio-actions > button:hover,.sc-appendix summary:hover {color:var(--accent-fg,var(--accent));}
 .sc-studio-actions > button[aria-expanded=true] svg {transform:rotate(180deg);}
 #sc-topology {font-size:11.5px;margin-left:1px;}
+.sc-studio-actions > a {font-size:12px;display:inline-flex;align-items:center;min-height:30px;text-decoration:none;}
 .sc-out-actions {margin-left:auto;gap:6px;}
 .sc-out-actions .ds-btn {font-size:12px; padding-inline:11px;}
 #btn-apply-sc-global {color:var(--accent-fg,var(--accent));background:var(--accent-soft);}
@@ -4425,7 +4442,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .sc-angle-actions {gap:9px;}
   #sc-cap-size button {padding-inline:4px;}
 }
-#sc-a-row {grid-template-columns:58px minmax(38px,1fr) minmax(72px,max-content);}
 #sc-join-info,.sc-cap-rule p {font-size:13px;color:var(--ink-secondary);line-height:1.65;}
 #sc-join-info {padding:10px 0 12px;}
 #sc-join-info p,.sc-cap-rule p {margin:4px 0 10px;}
@@ -4469,8 +4485,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
  #corner-svg {height:clamp(233px,32vh,340px);min-height:0;}
  .sc-inspect {grid-template-rows:auto auto;}
  .sc-adjust {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:6px 18px;align-items:center;padding:4px 0 12px;}
- .sc-adjust .slider-row {grid-template-columns:auto 1fr auto;gap:9px;}
- .sc-adjust .slider-row output {min-width:50px;}
+ .sc-adjust .slider-row {grid-template-columns:auto minmax(38px,1fr) 72px;gap:7px;}
  .sc-adjust .sc-cap-row {grid-column:1/-1;justify-content:flex-start;gap:13px;}
  #corner-caliper-badge {grid-column:1/-1;}
  #sc-kappa-svg {height:100px;}
@@ -4479,7 +4494,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 @container studio (max-width:739px) {
  .sc-playground:has(.is-expanded) .sc-inspect {grid-template-columns:minmax(0,1fr);gap:5px;}
  .sc-adjust {display:flex; align-items:stretch;gap:2px;}
- .sc-adjust .slider-row {grid-template-columns:60px 1fr 57px;}
+ .sc-adjust .slider-row {grid-template-columns:60px minmax(40px,1fr) 78px;}
  .sc-adjust .sc-cap-row {justify-content:space-between;gap:5px;}
  .sc-studio-actions {gap:6px 15px;}
  .sc-out-actions {margin-left:0;}
@@ -4763,24 +4778,24 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   <aside class="sidebar" aria-label="规范目录">
     <div class="side-title">目录</div>
     <ul class="toc-list">
-      <li><a class="toc-link active" href="#sec-color"><span class="toc-num num">01</span>主题与配色</a></li>
-      <li><a class="toc-link" href="#sec-type"><span class="toc-num num">02</span>字体与数字</a></li>
-      <li><a class="toc-link" href="#sec-space"><span class="toc-num num">03</span>间距与栅格</a></li>
-      <li><a class="toc-link" href="#sec-corner"><span class="toc-num num">04</span>连续圆角与胶囊体</a></li>
-      <li><a class="toc-link" href="#sec-icon"><span class="toc-num num">05</span>图标对齐</a></li>
-      <li><a class="toc-link" href="#sec-ui"><span class="toc-num num">06</span>基础控件与状态</a></li>
-      <li><a class="toc-link" href="#sec-dock"><span class="toc-num num">07</span>工作台与面板停靠</a></li>
-      <li><a class="toc-link" href="#sec-components"><span class="toc-num num">08</span>表格与参数校验</a></li>
-      <li><a class="toc-link" href="#sec-pro-controls"><span class="toc-num num">09</span>参数调节与选择</a></li>
-      <li><a class="toc-link" href="#sec-quote"><span class="toc-num num">10</span>引用与 LaTeX 公式</a></li>
-      <li><a class="toc-link" href="#sec-dataviz"><span class="toc-num num">11</span>图表配色</a></li>
-      <li><a class="toc-link" href="#sec-profile"><span class="toc-num num">12</span>甘特图与火焰图</a></li>
-      <li><a class="toc-link" href="#sec-rl"><span class="toc-num num">13</span>强化学习训练曲线</a></li>
-      <li><a class="toc-link" href="#sec-pdf"><span class="toc-num num">14</span>设计手册与 A4 预览</a></li>
-      <li><a class="toc-link" href="#sec-a11y"><span class="toc-num num">15</span>键盘与文字对比度</a></li>
-      <li><a class="toc-link" href="#sec-motion"><span class="toc-num num">16</span>动效、图层与材质</a></li>
-      <li><a class="toc-link" href="#sec-recovery"><span class="toc-num num">17</span>错误提示与恢复</a></li>
-      <li><a class="toc-link" href="#sec-export"><span class="toc-num num">18</span>样式与组件导出</a></li>
+      <li><a class="toc-link active" href="#sec-corner"><span class="toc-num num">01</span>连续圆角与胶囊体</a></li>
+      <li><a class="toc-link" href="#sec-export"><span class="toc-num num">02</span>样式导出</a></li>
+      <li><a class="toc-link" href="#sec-color"><span class="toc-num num">03</span>主题与配色</a></li>
+      <li><a class="toc-link" href="#sec-type"><span class="toc-num num">04</span>字体与数字</a></li>
+      <li><a class="toc-link" href="#sec-space"><span class="toc-num num">05</span>间距与栅格</a></li>
+      <li><a class="toc-link" href="#sec-icon"><span class="toc-num num">06</span>图标对齐</a></li>
+      <li><a class="toc-link" href="#sec-ui"><span class="toc-num num">07</span>基础控件与状态</a></li>
+      <li><a class="toc-link" href="#sec-dock"><span class="toc-num num">08</span>工作台与面板停靠</a></li>
+      <li><a class="toc-link" href="#sec-components"><span class="toc-num num">09</span>表格与参数校验</a></li>
+      <li><a class="toc-link" href="#sec-pro-controls"><span class="toc-num num">10</span>参数调节与选择</a></li>
+      <li><a class="toc-link" href="#sec-quote"><span class="toc-num num">11</span>引用与 LaTeX 公式</a></li>
+      <li><a class="toc-link" href="#sec-dataviz"><span class="toc-num num">12</span>图表配色</a></li>
+      <li><a class="toc-link" href="#sec-profile"><span class="toc-num num">13</span>甘特图与火焰图</a></li>
+      <li><a class="toc-link" href="#sec-rl"><span class="toc-num num">14</span>强化学习训练曲线</a></li>
+      <li><a class="toc-link" href="#sec-pdf"><span class="toc-num num">15</span>设计手册与 A4 预览</a></li>
+      <li><a class="toc-link" href="#sec-a11y"><span class="toc-num num">16</span>键盘与文字对比度</a></li>
+      <li><a class="toc-link" href="#sec-motion"><span class="toc-num num">17</span>动效、图层与材质</a></li>
+      <li><a class="toc-link" href="#sec-recovery"><span class="toc-num num">18</span>错误提示与恢复</a></li>
       <li><a class="toc-link" href="#sec-arch"><span class="toc-num num">19</span>版面架构对比</a></li>
     </ul>
   </aside>
@@ -4797,9 +4812,9 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
         <nav class="hero-desc" aria-label="常用工具">
           <a id="open-corners" href="?settings=corners#sec-ui" aria-haspopup="dialog" aria-controls="settings-popover">全局圆角</a>
           <a href="#sec-corner">曲率与拟合</a>
+          <a href="#sec-export">样式导出</a>
           <a href="./playground.html" aria-label="Continuous Corners 双语几何演示">双语几何演示</a>
           <a href="#sec-pdf">设计手册</a>
-          <a href="#sec-export">导出样式</a>
           <a href="https://github.com/acrlw/continuity-design-system">GitHub</a>
         </nav>
       </div>
@@ -4811,268 +4826,11 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 01 多气质配色与色卡 -->
-    <section class="section" id="sec-color">
-      <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">01</span><h2 class="sec-title">主题与配色</h2></div>
-        <span class="sec-hint">选择主题可预览全页与 A4 样本。点按色块查看色值和对比度。</span>
-      </div>
-
-      <div class="card sc-surface" data-sc-d="28">
-        <div class="palette-gallery" id="palette-gallery"></div>
-
-        <div class="divider"></div>
-        <div class="sub-label"><span>背景与文字</span></div>
-        <div class="swatch-grid" id="swatches-neutral"></div>
-
-        <div class="sub-label" style="margin-top:20px;"><span>强调色与状态</span></div>
-        <div class="swatch-grid" id="swatches-semantic"></div>
-
-        <figure class="ratio-example">
-          <figcaption>用色比例示例</figcaption>
-          <div class="ratio-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="ratio-key"><span>背景与文字 <b>90%</b></span><span>线条与辅色 <b>8%</b></span><span>强调色 <b>2%</b></span></div>
-        </figure>
-      </div>
-    </section>
-
-    <!-- 02 字体、数学字体与无点 0 -->
-    <section class="section" id="sec-type">
-      <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">02</span><h2 class="sec-title">字体与数字</h2></div>
-        <span class="sec-hint">点按一组字体应用到全页。字体取自本机，缺少首选字体时使用系统字体。</span>
-      </div>
-
-      <div class="font-grid" id="font-pairing-cards" role="group" aria-label="标题与正文组合">
-        <button class="font-card active" data-font-card="misans-fira" aria-pressed="true">
-          <div class="font-card-head"><strong style="font-size:13.5px;">MiSans + Fira Sans</strong><span class="quiet-meta">现代几何 · 默认</span></div>
-          <div class="font-sample-lg" data-font="misans-fira">实验记录 Aa 0128</div>
-          <div class="font-fallback">正文和标题都用 Fira Sans，可搭配 Fira Math。</div>
-        </button>
-        <button class="font-card" data-font-card="ibm-plex" aria-pressed="false">
-          <div class="font-card-head"><strong style="font-size:13.5px;">IBM Plex + 冬青黑体</strong><span class="quiet-meta">精密工程</span></div>
-          <div class="font-sample-lg" data-font="ibm-plex">实验记录 Aa 0128</div>
-          <div class="font-fallback">观察字母、数字与中文并排时的宽度。</div>
-        </button>
-        <button class="font-card" data-font-card="source-serif" aria-pressed="false">
-          <div class="font-card-head"><strong style="font-size:13.5px;">Source Serif 4 + 宋体</strong><span class="quiet-meta">书刊报告</span></div>
-          <div class="font-sample-lg" data-font="source-serif">实验记录 Aa 0128</div>
-          <div class="font-fallback">标题用 Source Serif 4，正文用 Fira Sans。</div>
-        </button>
-        <button class="font-card" data-font-card="garamond" aria-pressed="false">
-          <div class="font-card-head"><strong style="font-size:13.5px;">EB Garamond + 宋体</strong><span class="quiet-meta">古典人文</span></div>
-          <div class="font-sample-lg" data-font="garamond">实验记录 Aa 0128</div>
-          <div class="font-fallback">标题用 EB Garamond，正文用 Source Serif 4。</div>
-        </button>
-        <button class="font-card" data-font-card="inter-noto" aria-pressed="false">
-          <div class="font-card-head"><strong style="font-size:13.5px;">Inter + 思源黑体</strong><span class="quiet-meta">三端通用</span></div>
-          <div class="font-sample-lg" data-font="inter-noto">实验记录 Aa 0128</div>
-          <div class="font-fallback">正文和标题都用 Inter，中文优先用思源黑体。</div>
-        </button>
-        <button class="font-card" data-font-card="hiragino-apple" aria-pressed="false">
-          <div class="font-card-head"><strong style="font-size:13.5px;">冬青黑体 / 苹方</strong><span class="quiet-meta">温润屏显</span></div>
-          <div class="font-sample-lg" data-font="hiragino-apple">实验记录 Aa 0128</div>
-          <div class="font-fallback">优先使用本机的冬青黑体与系统字体。</div>
-        </button>
-      </div>
-
-      <div class="card sc-surface" data-sc-d="28" style="margin-top:16px;">
-        <div class="sub-label">
-          <span>数字 <code class="code-clean">0</code> 的字形与对齐</span>
-          <div style="display:flex; align-items:center; gap:14px;">
-            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-tnum-live" checked> 等宽数字</label>
-            <span class="quiet-meta num" id="live-tick-readout">1.8400 ms · 543.5 Hz</span>
-          </div>
-        </div>
-
-        <div class="zero-stage">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <strong style="font-size:13px;">界面与图表</strong>
-              <span class="quiet-meta">按列对齐</span>
-            </div>
-            <div class="zero-specimen num">
-              <span class="zero-mark">0</span>.004<span class="zero-mark">0</span> · 1<span class="zero-mark">0</span>8<span class="zero-mark">0</span>
-            </div>
-            <div class="muted"><code class="code-clean">tabular-nums</code> 让每位数字占相同的宽度。上方的读数持续变化，可以切换比较。</div>
-          </div>
-
-          <div style="border-left:1px solid var(--border-hairline); padding-left:24px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <strong style="font-size:13px; white-space:nowrap;">代码等宽对比</strong>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <div class="ds-select-host" id="mono-select-host"></div>
-                <button class="ds-btn ds-btn-sm" id="btn-toggle-zero-feat">"zero" 0</button>
-              </div>
-            </div>
-            <div class="zero-specimen" id="zero-mono-sample" style="font-family:'IBM Plex Mono',monospace; font-feature-settings:'ss04' 1,'zero' 0;">
-              <span class="zero-mark">0</span>x04F<span class="zero-mark">0</span> · step_<span class="zero-mark">0</span>2
-            </div>
-            <div class="muted" id="zero-mono-desc">IBM Plex Mono 开启 ss04 后，数字 0 中间留白。</div>
-          </div>
-        </div>
-
-        <div class="divider"></div>
-        <div class="sub-label"><span>字号与行高</span></div>
-        <div class="type-row"><span class="muted">大标题</span><span style="font-family:var(--font-heading); font-size:32px; font-weight:var(--heading-weight); letter-spacing:var(--heading-tracking); line-height:1.2;">实验报告</span><span class="type-meta num">32px / 行高 1.2</span></div>
-        <div class="type-row"><span class="muted">章节标题</span><span style="font-family:var(--font-heading); font-size:21px; font-weight:var(--heading-weight); letter-spacing:var(--heading-tracking); line-height:1.28;">阶段性能分析与曲线对比</span><span class="type-meta num">21px / 行高 1.28</span></div>
-        <div class="type-row"><span class="muted">正文</span><span style="font-size:15px; line-height:1.66;">长文每行可先排 28 至 38 个汉字，再按字宽和阅读距离调整。</span><span class="type-meta num">15px / 行高 1.66</span></div>
-        <div class="type-row"><span class="muted">辅助说明</span><span style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">图注说明实验条件，坐标轴标明数值和单位。</span><span class="type-meta num">13px / 行高 1.5</span></div>
-      </div>
-    </section>
-
-    <!-- 03 间距、滚动条与缺省态 -->
-    <section class="section" id="sec-space">
-      <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">03</span><h2 class="sec-title">间距与栅格</h2></div>
-        <span class="sec-hint">切换密度与分栏，比较同一组内容的留白。</span>
-      </div>
-
-      <div class="grid-2">
-        <div class="card sc-surface" data-sc-d="28">
-          <div class="sub-label"><span>4px 基准间距</span><span class="quiet-meta">常用场景</span></div>
-          <div class="space-list" id="spacing-list"></div>
-        </div>
-
-        <div class="card sc-surface" data-sc-d="28" style="display:flex; flex-direction:column; gap:16px;">
-          <div class="sub-label" style="margin-bottom:0;">
-            <span>细胶囊滚动条（8px 透明轨道）</span>
-            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-gutter" checked> 预留宽度防抖动</label>
-          </div>
-
-          <div class="scroll-box-frame sc-surface" data-sc-d="14">
-            <div class="scroll-demo-v gutter-stable" id="scroll-demo-v" role="region" tabindex="0" aria-label="函数耗时">
-              <div class="scroll-list-row"><span class="code-clean">mj_collision_broadphase</span><span class="num">0.35 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">actor_mlp_forward_fp16</span><span class="num">0.44 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">mj_solve_island_pgs</span><span class="num">0.38 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">cudaMemcpyAsync_H2D</span><span class="num">0.18 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">read_joint_encoder_spi</span><span class="num">0.13 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">cudaStreamSynchronize</span><span class="num" style="color:var(--danger-fg);">0.31 ms</span></div>
-              <div class="scroll-list-row"><span class="code-clean">publish_telemetry_ring</span><span class="num">0.07 ms</span></div>
-            </div>
-          </div>
-
-          <div>
-            <div class="quiet-meta" style="margin-bottom:6px;">横向滚动时，仍有内容的一侧渐隐。</div>
-            <div class="scroll-demo-h" role="region" tabindex="0" aria-label="训练步骤">
-              <span class="scroll-chip">状态采样</span><span class="scroll-chip">数据拷贝</span><span class="scroll-chip">策略推理</span>
-              <span class="scroll-chip">动作限幅</span><span class="scroll-chip">碰撞粗筛</span><span class="scroll-chip">约束求解</span>
-              <span class="scroll-chip">奖励计算</span><span class="scroll-chip">回放缓存</span>
-            </div>
-          </div>
-
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:7px;">
-              <span class="quiet-meta">长文件名与说明</span>
-              <input type="range" class="ds-range" id="ellipsis-width" aria-label="省略示例的宽度" min="160" max="420" value="280" style="width:116px;">
-            </div>
-            <button id="ellipsis-demo-box" type="button" aria-expanded="false">
-              <span class="ellipsis-1 code-clean">exp_ppo_humanoid_v4_domain_rand_seed042_best.pt</span>
-              <span class="ellipsis-2 muted">文件名保留一行，说明最多两行。展开后可查看完整内容，其他列的宽度保持不变。</span>
-              <span class="more">展开全文</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 三档空间密度与 12 栏版面栅格实验室 -->
-      <div class="card sc-surface" data-sc-d="28" style="margin-top:16px; display:flex; flex-direction:column; gap:16px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:13.5px;">三档空间密度与 12 栏版面栅格</strong>
-            <span class="quiet-meta num" id="density-meta">控件 30px · 内边距 14px · 栏距 14px</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <div class="ds-seg ds-toolbar" id="density-seg">
-              <button data-dens="relaxed">宽松阅读</button>
-              <button class="active" data-dens="standard">标准平衡</button>
-              <button data-dens="compact">紧凑仪器</button>
-            </div>
-            <div class="ds-seg ds-toolbar" id="grid12-preset-seg">
-              <button data-glay="doc">单栏阅读</button>
-              <button class="active" data-glay="split">主从双栏</button>
-              <button data-glay="studio">三栏仪器台</button>
-            </div>
-            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-grid12" checked> 显示 12 栏参考线</label>
-          </div>
-        </div>
-
-        <div class="density-demo" id="density-demo">
-          <div class="density-cell sc-surface" data-sc-d="12">
-            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">控制回路指标</div>
-            <div class="density-row"><span class="muted">采样周期</span><span class="num">2.00 ms</span></div>
-            <div class="density-row"><span class="muted">策略推理</span><span class="num">0.60 ms</span></div>
-            <div class="density-row"><span class="muted">物理步进</span><span class="num">0.85 ms</span></div>
-          </div>
-          <div class="density-cell sc-surface" data-sc-d="12">
-            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">空间比例尺度</div>
-            <div class="density-row"><span class="muted">正文行宽</span><span class="num">62–72 ch</span></div>
-            <div class="density-row"><span class="muted">区块留白</span><span class="num">48–64 px</span></div>
-            <div class="density-row"><span class="muted">留白 / 辅线 / 强调</span><span class="num">90 / 8 / 2</span></div>
-          </div>
-          <div class="density-cell sc-surface" data-sc-d="12">
-            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">桌面断点策略</div>
-            <div class="density-row"><span class="muted">大屏工作台</span><span class="num">≥ 1280 px</span></div>
-            <div class="density-row"><span class="muted">平板折叠栏</span><span class="num">768–1279</span></div>
-            <div class="density-row"><span class="muted">窄屏单列</span><span class="num">&lt; 768 px</span></div>
-          </div>
-        </div>
-
-        <p id="grid12-note" aria-live="polite"></p>
-        <div class="grid12-stage sc-surface" data-sc-d="12">
-          <div class="grid12-cols sc-surface" id="grid12-cols"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="grid12-layout" id="grid12-layout"></div>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-top:16px;">
-        <div class="state-card sc-surface" data-sc-d="26">
-          <div class="sub-label" style="margin-bottom:10px;"><span>加载占位</span><span class="quiet-meta">骨架屏</span></div>
-          <div style="display:flex; flex-direction:column; gap:10px;">
-            <div class="skel-line" style="width:46%; height:13px;"></div>
-            <div class="skel-line" style="width:100%;"></div>
-            <div class="skel-line" style="width:78%;"></div>
-            <div style="display:flex; gap:8px; margin-top:4px;">
-              <div class="skel-line" style="width:68px; height:24px;"></div>
-              <div class="skel-line" style="width:52px; height:24px;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="state-card sc-surface" data-sc-d="26" id="empty-example" style="align-items:center; text-align:center; justify-content:center; gap:10px;">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M9 15h6"/></svg>
-          <div>
-            <div style="font-size:13.5px; font-weight:600;" id="state-import-title" role="status">还没有导入文件</div>
-            <div class="muted" id="state-import-summary" style="font-size:12.5px; margin-top:2px;">仅在本页显示文件名和大小。</div>
-          </div>
-          <div class="state-actions">
-            <button type="button" class="ds-btn ds-btn-sm" id="state-import-button">选择文件</button>
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="state-import-show" hidden>查看队列</button>
-          </div>
-          <input type="file" accept=".jsonl,.pt,.csv" multiple id="local-file-chooser" aria-label="选择 JSONL、PT 或 CSV 文件" hidden>
-        </div>
-
-        <div class="state-card sc-surface" data-sc-d="26">
-          <div role="status" id="state-connection">
-            <div style="display:flex; align-items:center; gap:7px; color:var(--danger-fg); font-weight:600; font-size:13.5px;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
-              <span>采样连接失败</span>
-            </div>
-            <div class="muted" style="font-size:12.5px; margin-top:6px;">显卡采样超时（<code class="code-clean">ERR_0042</code>），暂用 CPU 记录。</div>
-          </div>
-          <div class="state-actions" style="margin-top:12px;">
-            <button type="button" class="ds-btn ds-btn-sm" id="state-retry">重新连接</button>
-            <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="state-copy">复制详情</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 连续圆角与投影 -->
+    <!-- 01 连续圆角与胶囊体 -->
     <section class="section" id="sec-corner">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">04</span><h2 class="sec-title">连续圆角与胶囊体</h2></div>
-        <span class="sec-hint">点击轮廓或曲率图锁定弧长与曲率。</span>
+        <div class="sec-title-wrap"><span class="sec-num num">01</span><h2 class="sec-title">连续圆角与胶囊体</h2></div>
+        <span class="sec-hint">点数值精确输入，点轮廓或曲率图锁定读数。</span>
       </div>
 
       <div class="card sc-surface" data-sc-d="28">
@@ -5108,8 +4866,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
               <div class="sc-canvas-top">
                 <div class="sc-float-bar ds-toolbar" role="group" aria-label="观察范围与图层">
                   <div class="sc-float-actions" id="sc-view-seg">
-                    <button type="button" class="sc-fb-btn active" data-sview="corner">单角</button>
-                    <button type="button" class="sc-fb-btn" data-sview="rect">矩形</button>
+                    <button type="button" class="sc-fb-btn" data-sview="corner">单角</button>
+                    <button type="button" class="sc-fb-btn active" data-sview="rect" title="圆角正方形">方形</button>
                     <button type="button" class="sc-fb-btn" data-sview="capsule">胶囊</button>
                     <button type="button" class="sc-fb-btn" data-sview="ramp">缓入</button>
                     <span class="sc-fb-sep"></span>
@@ -5222,8 +4980,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
                 </div>
                 <div class="slider-row" id="sc-d-row">
                   <label for="sc-d">起弯距离</label>
-                  <input type="range" class="ds-range" id="sc-d" min="28" max="90" step="1" value="54">
-                  <output class="num" id="sc-d-val" for="sc-d">54 px</output>
+                  <input type="range" class="ds-range" id="sc-d" min="28" max="512" step="1" value="373">
+                  <output class="num" id="sc-d-val" for="sc-d">373 px</output>
                 </div>
                 <div class="slider-row" id="sc-n-row" hidden>
                   <label for="sc-n">指数 n</label>
@@ -5242,7 +5000,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
                 </div>
                 <div class="slider-row" id="sc-t-row">
                   <label for="sc-t">内缩</label>
-                  <input type="range" class="ds-range" id="sc-t" aria-describedby="sc-inset-note" min="1" max="30" step="1" value="16">
+                  <input type="range" class="ds-range" id="sc-t" aria-describedby="sc-inset-note" min="1" max="128" step="1" value="16">
                   <output class="num" id="sc-t-val" for="sc-t">16 px</output>
                 </div>
                 <span id="sc-inset-note" hidden></span>
@@ -5261,6 +5019,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <div class="sc-studio-actions">
             <button type="button" id="sc-fit-toggle" aria-controls="sc-fit-panel" aria-expanded="false">SVG 拟合<span class="num" id="sc-topology"></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
             <button type="button" id="sc-pieces-toggle" aria-controls="sc-pieces" aria-expanded="false">分段详情<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            <a class="sc-action-link" href="#sec-export">样式导出</a>
             <div class="sc-out-actions">
               <button class="ds-btn ds-btn-sm ds-btn-ghost" type="button" id="btn-copy-sc-svg">复制 SVG</button>
               <button class="ds-btn ds-btn-sm ds-btn-ghost" type="button" id="btn-copy-sc-json">复制参数</button>
@@ -5332,6 +5091,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <div class="sc-appendix">
             <details class="sc-presets-menu"><summary>常用组合</summary>
               <div style="display:flex; flex-wrap:wrap; gap:6px;" id="sc-presets">
+                <button class="ds-btn ds-btn-sm" data-preset="icon" title="1024 × 1024 px · 起弯距离 373 px · 接入角 27°">iOS 图标比例</button>
                 <button class="ds-btn ds-btn-sm" data-preset="card">4C+1A+4C</button>
                 <button class="ds-btn ds-btn-sm" data-preset="join20" title="指数缓和 · 4C+1A+4C · 切换优化拟合比较首个接点">20° 首接点</button>
                 <button class="ds-btn ds-btn-sm" data-preset="hi16">16C+1A+16C</button>
@@ -5481,10 +5241,311 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 05 图标对齐规范 -->
+    <!-- 02 样式导出 -->
+    <section class="section" id="sec-export">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num num">02</span><h2 class="sec-title">样式导出</h2></div>
+        <span class="sec-hint">按画布原尺寸导出外框。</span>
+      </div>
+
+      <div class="card sc-surface" data-sc-d="28">
+        <div class="export-head">
+          <div class="ds-seg ds-toolbar" id="export-fmt-seg">
+            <button type="button" class="active" data-efmt="svg">SVG</button>
+            <button type="button" data-efmt="react">React</button>
+            <button type="button" data-efmt="css">CSS</button>
+            <button type="button" data-efmt="tailwind" title="Tailwind v4">Tailwind</button>
+          </div>
+          <div class="export-actions">
+            <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" id="btn-export-copy">复制代码</button>
+            <button type="button" class="ds-btn ds-btn-sm" id="btn-export-download">下载文件</button>
+          </div>
+        </div>
+        <div id="export-ui" hidden>
+          <label class="ds-check-label"><input type="checkbox" class="ds-check" id="export-include-theme">附带全局主题变量</label>
+          <span>固定尺寸使用 <code>clip-path</code>，需要自适应宽高可选 React。</span>
+        </div>
+        <p class="quiet-meta" id="export-runtime" hidden>下载 <a href="./standalone/smooth-corner.js" download="smooth-corner.js">smooth-corner.js</a>，和组件放在同一目录。改变宽高后，组件会重算轮廓。</p>
+        <div id="export-svg-settings" hidden>
+          <span id="export-svg-label">每侧贝塞尔段数</span>
+          <div class="ds-seg ds-toolbar" id="export-svg-segs" role="group" aria-labelledby="export-svg-label">
+            <button type="button" data-svg-segs="4" aria-pressed="true" class="active">4C</button>
+            <button type="button" data-svg-segs="8" aria-pressed="false">8C</button>
+            <button type="button" data-svg-segs="16" aria-pressed="false">16C</button>
+          </div>
+        </div>
+        <div class="export-body">
+          <svg id="export-outline" role="img" aria-label="导出外框" preserveAspectRatio="xMidYMid meet"><path fill="var(--accent)"/></svg>
+          <div class="export-code-shell sc-surface"><pre class="export-code-pre" id="export-code-pre" role="region" tabindex="0" aria-label="导出代码"></pre></div>
+        </div>
+        <div class="export-meta">
+          <span id="export-live-meta"></span>
+          <a href="#sec-corner">返回圆角预览</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 多气质配色与色卡 -->
+    <section class="section" id="sec-color">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num num">03</span><h2 class="sec-title">主题与配色</h2></div>
+        <span class="sec-hint">选择主题可预览全页与 A4 样本。点按色块查看色值和对比度。</span>
+      </div>
+
+      <div class="card sc-surface" data-sc-d="28">
+        <div class="palette-gallery" id="palette-gallery"></div>
+
+        <div class="divider"></div>
+        <div class="sub-label"><span>背景与文字</span></div>
+        <div class="swatch-grid" id="swatches-neutral"></div>
+
+        <div class="sub-label" style="margin-top:20px;"><span>强调色与状态</span></div>
+        <div class="swatch-grid" id="swatches-semantic"></div>
+
+        <figure class="ratio-example">
+          <figcaption>用色比例示例</figcaption>
+          <div class="ratio-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="ratio-key"><span>背景与文字 <b>90%</b></span><span>线条与辅色 <b>8%</b></span><span>强调色 <b>2%</b></span></div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 04 字体、数学字体与无点 0 -->
+    <section class="section" id="sec-type">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num num">04</span><h2 class="sec-title">字体与数字</h2></div>
+        <span class="sec-hint">点按一组字体应用到全页。字体取自本机，缺少首选字体时使用系统字体。</span>
+      </div>
+
+      <div class="font-grid" id="font-pairing-cards" role="group" aria-label="标题与正文组合">
+        <button class="font-card active" data-font-card="misans-fira" aria-pressed="true">
+          <div class="font-card-head"><strong style="font-size:13.5px;">MiSans + Fira Sans</strong><span class="quiet-meta">现代几何 · 默认</span></div>
+          <div class="font-sample-lg" data-font="misans-fira">实验记录 Aa 0128</div>
+          <div class="font-fallback">正文和标题都用 Fira Sans，可搭配 Fira Math。</div>
+        </button>
+        <button class="font-card" data-font-card="ibm-plex" aria-pressed="false">
+          <div class="font-card-head"><strong style="font-size:13.5px;">IBM Plex + 冬青黑体</strong><span class="quiet-meta">精密工程</span></div>
+          <div class="font-sample-lg" data-font="ibm-plex">实验记录 Aa 0128</div>
+          <div class="font-fallback">观察字母、数字与中文并排时的宽度。</div>
+        </button>
+        <button class="font-card" data-font-card="source-serif" aria-pressed="false">
+          <div class="font-card-head"><strong style="font-size:13.5px;">Source Serif 4 + 宋体</strong><span class="quiet-meta">书刊报告</span></div>
+          <div class="font-sample-lg" data-font="source-serif">实验记录 Aa 0128</div>
+          <div class="font-fallback">标题用 Source Serif 4，正文用 Fira Sans。</div>
+        </button>
+        <button class="font-card" data-font-card="garamond" aria-pressed="false">
+          <div class="font-card-head"><strong style="font-size:13.5px;">EB Garamond + 宋体</strong><span class="quiet-meta">古典人文</span></div>
+          <div class="font-sample-lg" data-font="garamond">实验记录 Aa 0128</div>
+          <div class="font-fallback">标题用 EB Garamond，正文用 Source Serif 4。</div>
+        </button>
+        <button class="font-card" data-font-card="inter-noto" aria-pressed="false">
+          <div class="font-card-head"><strong style="font-size:13.5px;">Inter + 思源黑体</strong><span class="quiet-meta">三端通用</span></div>
+          <div class="font-sample-lg" data-font="inter-noto">实验记录 Aa 0128</div>
+          <div class="font-fallback">正文和标题都用 Inter，中文优先用思源黑体。</div>
+        </button>
+        <button class="font-card" data-font-card="hiragino-apple" aria-pressed="false">
+          <div class="font-card-head"><strong style="font-size:13.5px;">冬青黑体 / 苹方</strong><span class="quiet-meta">温润屏显</span></div>
+          <div class="font-sample-lg" data-font="hiragino-apple">实验记录 Aa 0128</div>
+          <div class="font-fallback">优先使用本机的冬青黑体与系统字体。</div>
+        </button>
+      </div>
+
+      <div class="card sc-surface" data-sc-d="28" style="margin-top:16px;">
+        <div class="sub-label">
+          <span>数字 <code class="code-clean">0</code> 的字形与对齐</span>
+          <div style="display:flex; align-items:center; gap:14px;">
+            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-tnum-live" checked> 等宽数字</label>
+            <span class="quiet-meta num" id="live-tick-readout">1.8400 ms · 543.5 Hz</span>
+          </div>
+        </div>
+
+        <div class="zero-stage">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+              <strong style="font-size:13px;">界面与图表</strong>
+              <span class="quiet-meta">按列对齐</span>
+            </div>
+            <div class="zero-specimen num">
+              <span class="zero-mark">0</span>.004<span class="zero-mark">0</span> · 1<span class="zero-mark">0</span>8<span class="zero-mark">0</span>
+            </div>
+            <div class="muted"><code class="code-clean">tabular-nums</code> 让每位数字占相同的宽度。上方的读数持续变化，可以切换比较。</div>
+          </div>
+
+          <div style="border-left:1px solid var(--border-hairline); padding-left:24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong style="font-size:13px; white-space:nowrap;">代码等宽对比</strong>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <div class="ds-select-host" id="mono-select-host"></div>
+                <button class="ds-btn ds-btn-sm" id="btn-toggle-zero-feat">"zero" 0</button>
+              </div>
+            </div>
+            <div class="zero-specimen" id="zero-mono-sample" style="font-family:'IBM Plex Mono',monospace; font-feature-settings:'ss04' 1,'zero' 0;">
+              <span class="zero-mark">0</span>x04F<span class="zero-mark">0</span> · step_<span class="zero-mark">0</span>2
+            </div>
+            <div class="muted" id="zero-mono-desc">IBM Plex Mono 开启 ss04 后，数字 0 中间留白。</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="sub-label"><span>字号与行高</span></div>
+        <div class="type-row"><span class="muted">大标题</span><span style="font-family:var(--font-heading); font-size:32px; font-weight:var(--heading-weight); letter-spacing:var(--heading-tracking); line-height:1.2;">实验报告</span><span class="type-meta num">32px / 行高 1.2</span></div>
+        <div class="type-row"><span class="muted">章节标题</span><span style="font-family:var(--font-heading); font-size:21px; font-weight:var(--heading-weight); letter-spacing:var(--heading-tracking); line-height:1.28;">阶段性能分析与曲线对比</span><span class="type-meta num">21px / 行高 1.28</span></div>
+        <div class="type-row"><span class="muted">正文</span><span style="font-size:15px; line-height:1.66;">长文每行可先排 28 至 38 个汉字，再按字宽和阅读距离调整。</span><span class="type-meta num">15px / 行高 1.66</span></div>
+        <div class="type-row"><span class="muted">辅助说明</span><span style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">图注说明实验条件，坐标轴标明数值和单位。</span><span class="type-meta num">13px / 行高 1.5</span></div>
+      </div>
+    </section>
+
+    <!-- 05 间距、滚动条与缺省态 -->
+    <section class="section" id="sec-space">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num num">05</span><h2 class="sec-title">间距与栅格</h2></div>
+        <span class="sec-hint">切换密度与分栏，比较同一组内容的留白。</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="card sc-surface" data-sc-d="28">
+          <div class="sub-label"><span>4px 基准间距</span><span class="quiet-meta">常用场景</span></div>
+          <div class="space-list" id="spacing-list"></div>
+        </div>
+
+        <div class="card sc-surface" data-sc-d="28" style="display:flex; flex-direction:column; gap:16px;">
+          <div class="sub-label" style="margin-bottom:0;">
+            <span>细胶囊滚动条（8px 透明轨道）</span>
+            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-gutter" checked> 预留宽度防抖动</label>
+          </div>
+
+          <div class="scroll-box-frame sc-surface" data-sc-d="14">
+            <div class="scroll-demo-v gutter-stable" id="scroll-demo-v" role="region" tabindex="0" aria-label="函数耗时">
+              <div class="scroll-list-row"><span class="code-clean">mj_collision_broadphase</span><span class="num">0.35 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">actor_mlp_forward_fp16</span><span class="num">0.44 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">mj_solve_island_pgs</span><span class="num">0.38 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">cudaMemcpyAsync_H2D</span><span class="num">0.18 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">read_joint_encoder_spi</span><span class="num">0.13 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">cudaStreamSynchronize</span><span class="num" style="color:var(--danger-fg);">0.31 ms</span></div>
+              <div class="scroll-list-row"><span class="code-clean">publish_telemetry_ring</span><span class="num">0.07 ms</span></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="quiet-meta" style="margin-bottom:6px;">横向滚动时，仍有内容的一侧渐隐。</div>
+            <div class="scroll-demo-h" role="region" tabindex="0" aria-label="训练步骤">
+              <span class="scroll-chip">状态采样</span><span class="scroll-chip">数据拷贝</span><span class="scroll-chip">策略推理</span>
+              <span class="scroll-chip">动作限幅</span><span class="scroll-chip">碰撞粗筛</span><span class="scroll-chip">约束求解</span>
+              <span class="scroll-chip">奖励计算</span><span class="scroll-chip">回放缓存</span>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:7px;">
+              <span class="quiet-meta">长文件名与说明</span>
+              <input type="range" class="ds-range" id="ellipsis-width" aria-label="省略示例的宽度" min="160" max="420" value="280" style="width:116px;">
+            </div>
+            <button id="ellipsis-demo-box" type="button" aria-expanded="false">
+              <span class="ellipsis-1 code-clean">exp_ppo_humanoid_v4_domain_rand_seed042_best.pt</span>
+              <span class="ellipsis-2 muted">文件名保留一行，说明最多两行。展开后可查看完整内容，其他列的宽度保持不变。</span>
+              <span class="more">展开全文</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 三档空间密度与 12 栏版面栅格实验室 -->
+      <div class="card sc-surface" data-sc-d="28" style="margin-top:16px; display:flex; flex-direction:column; gap:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:13.5px;">三档空间密度与 12 栏版面栅格</strong>
+            <span class="quiet-meta num" id="density-meta">控件 30px · 内边距 14px · 栏距 14px</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div class="ds-seg ds-toolbar" id="density-seg">
+              <button data-dens="relaxed">宽松阅读</button>
+              <button class="active" data-dens="standard">标准平衡</button>
+              <button data-dens="compact">紧凑仪器</button>
+            </div>
+            <div class="ds-seg ds-toolbar" id="grid12-preset-seg">
+              <button data-glay="doc">单栏阅读</button>
+              <button class="active" data-glay="split">主从双栏</button>
+              <button data-glay="studio">三栏仪器台</button>
+            </div>
+            <label class="ds-check-label"><input type="checkbox" class="ds-check" id="toggle-grid12" checked> 显示 12 栏参考线</label>
+          </div>
+        </div>
+
+        <div class="density-demo" id="density-demo">
+          <div class="density-cell sc-surface" data-sc-d="12">
+            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">控制回路指标</div>
+            <div class="density-row"><span class="muted">采样周期</span><span class="num">2.00 ms</span></div>
+            <div class="density-row"><span class="muted">策略推理</span><span class="num">0.60 ms</span></div>
+            <div class="density-row"><span class="muted">物理步进</span><span class="num">0.85 ms</span></div>
+          </div>
+          <div class="density-cell sc-surface" data-sc-d="12">
+            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">空间比例尺度</div>
+            <div class="density-row"><span class="muted">正文行宽</span><span class="num">62–72 ch</span></div>
+            <div class="density-row"><span class="muted">区块留白</span><span class="num">48–64 px</span></div>
+            <div class="density-row"><span class="muted">留白 / 辅线 / 强调</span><span class="num">90 / 8 / 2</span></div>
+          </div>
+          <div class="density-cell sc-surface" data-sc-d="12">
+            <div style="font-size:12px; font-weight:600; color:var(--ink-secondary);">桌面断点策略</div>
+            <div class="density-row"><span class="muted">大屏工作台</span><span class="num">≥ 1280 px</span></div>
+            <div class="density-row"><span class="muted">平板折叠栏</span><span class="num">768–1279</span></div>
+            <div class="density-row"><span class="muted">窄屏单列</span><span class="num">&lt; 768 px</span></div>
+          </div>
+        </div>
+
+        <p id="grid12-note" aria-live="polite"></p>
+        <div class="grid12-stage sc-surface" data-sc-d="12">
+          <div class="grid12-cols sc-surface" id="grid12-cols"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="grid12-layout" id="grid12-layout"></div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:16px;">
+        <div class="state-card sc-surface" data-sc-d="26">
+          <div class="sub-label" style="margin-bottom:10px;"><span>加载占位</span><span class="quiet-meta">骨架屏</span></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="skel-line" style="width:46%; height:13px;"></div>
+            <div class="skel-line" style="width:100%;"></div>
+            <div class="skel-line" style="width:78%;"></div>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <div class="skel-line" style="width:68px; height:24px;"></div>
+              <div class="skel-line" style="width:52px; height:24px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="state-card sc-surface" data-sc-d="26" id="empty-example" style="align-items:center; text-align:center; justify-content:center; gap:10px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ink-tertiary)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M9 15h6"/></svg>
+          <div>
+            <div style="font-size:13.5px; font-weight:600;" id="state-import-title" role="status">还没有导入文件</div>
+            <div class="muted" id="state-import-summary" style="font-size:12.5px; margin-top:2px;">仅在本页显示文件名和大小。</div>
+          </div>
+          <div class="state-actions">
+            <button type="button" class="ds-btn ds-btn-sm" id="state-import-button">选择文件</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="state-import-show" hidden>查看队列</button>
+          </div>
+          <input type="file" accept=".jsonl,.pt,.csv" multiple id="local-file-chooser" aria-label="选择 JSONL、PT 或 CSV 文件" hidden>
+        </div>
+
+        <div class="state-card sc-surface" data-sc-d="26">
+          <div role="status" id="state-connection">
+            <div style="display:flex; align-items:center; gap:7px; color:var(--danger-fg); font-weight:600; font-size:13.5px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+              <span>采样连接失败</span>
+            </div>
+            <div class="muted" style="font-size:12.5px; margin-top:6px;">显卡采样超时（<code class="code-clean">ERR_0042</code>），暂用 CPU 记录。</div>
+          </div>
+          <div class="state-actions" style="margin-top:12px;">
+            <button type="button" class="ds-btn ds-btn-sm" id="state-retry">重新连接</button>
+            <button type="button" class="ds-btn ds-btn-sm ds-btn-ghost" id="state-copy">复制详情</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 图标对齐规范 -->
     <section class="section" id="sec-icon">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">05</span><h2 class="sec-title">图标对齐</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">06</span><h2 class="sec-title">图标对齐</h2></div>
         <span class="sec-hint">选择图标，放大查看对齐并复制 SVG。</span>
       </div>
 
@@ -5523,10 +5584,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 06 基础控件的轮廓与交互状态 -->
+    <!-- 07 基础控件的轮廓与交互状态 -->
     <section class="section" id="sec-ui">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">06</span><h2 class="sec-title">基础控件与状态</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">07</span><h2 class="sec-title">基础控件与状态</h2></div>
         <span class="sec-hint">比较默认、悬停、按下和禁用状态。</span>
       </div>
 
@@ -5733,10 +5794,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 07 桌面级工作台布局与停靠系统（ImGui-Style Docking） -->
+    <!-- 08 桌面级工作台布局与停靠系统（ImGui-Style Docking） -->
     <section class="section" id="sec-dock">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">07</span><h2 class="sec-title">工作台与面板停靠</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">08</span><h2 class="sec-title">工作台与面板停靠</h2></div>
         <span class="sec-hint">拖动标签或用「⋯」选择停靠位置。用左上角的面板列表找回已收起的面板。</span>
       </div>
 
@@ -5969,10 +6030,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       <div class="wb-drag-ghost" id="wb-drag-ghost"></div>
     </section>
 
-    <!-- 08 科学数据表格、浮层与精密表单 -->
+    <!-- 09 科学数据表格、浮层与精密表单 -->
     <section class="section" id="sec-components">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">08</span><h2 class="sec-title">表格与参数校验</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">09</span><h2 class="sec-title">表格与参数校验</h2></div>
         <span class="sec-hint">按名称筛选实验，勾选两项查看差值。</span>
       </div>
 
@@ -6099,10 +6160,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 09 数值输入与桌面控件 -->
+    <!-- 10 数值输入与桌面控件 -->
     <section class="section" id="sec-pro-controls">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">09</span><h2 class="sec-title">参数调节与选择</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">10</span><h2 class="sec-title">参数调节与选择</h2></div>
         <span class="sec-hint">拖动、点按或输入数值，观察读数与刻度。</span>
       </div>
 
@@ -6558,10 +6619,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 10 引用与公式 -->
+    <!-- 11 引用与公式 -->
     <section class="section" id="sec-quote">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">10</span><h2 class="sec-title">引用与 LaTeX 公式</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">11</span><h2 class="sec-title">引用与 LaTeX 公式</h2></div>
         <span class="sec-hint">点按公式或在编号处按回车复制 LaTeX。</span>
       </div>
       <div class="card sc-surface" data-sc-d="28">
@@ -6601,10 +6662,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 11 图表配色与无障碍 -->
+    <!-- 12 图表配色与无障碍 -->
     <section class="section" id="sec-dataviz">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">11</span><h2 class="sec-title">图表配色</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">12</span><h2 class="sec-title">图表配色</h2></div>
         <span class="sec-hint">点按色块查看色值和对比度。</span>
       </div>
       <div class="card sc-surface" data-sc-d="28">
@@ -6630,10 +6691,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 11 性能分析：三栏阶段甘特图与火焰图 -->
+    <!-- 13 性能分析：三栏阶段甘特图与火焰图 -->
     <section class="section" id="sec-profile">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">12</span><h2 class="sec-title">甘特图与火焰图</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">13</span><h2 class="sec-title">甘特图与火焰图</h2></div>
         <span class="sec-hint" id="profile-summary"></span>
       </div>
 
@@ -6679,10 +6740,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 13 强化学习训练曲线 -->
+    <!-- 14 强化学习训练曲线 -->
     <section class="section" id="sec-rl">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">13</span><h2 class="sec-title">强化学习训练曲线</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">14</span><h2 class="sec-title">强化学习训练曲线</h2></div>
         <span class="sec-hint" id="rl-guide">模拟数据。悬停、轻触或按左右键查看读数。</span>
       </div>
       <div class="card sc-surface" data-sc-d="28">
@@ -6740,10 +6801,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 14 跨媒介手册、Agent 技能和 A4 文档预览 -->
+    <!-- 15 跨媒介手册、Agent 技能和 A4 文档预览 -->
     <section class="section" id="sec-pdf">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">14</span><h2 class="sec-title">设计手册与 A4 预览</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">15</span><h2 class="sec-title">设计手册与 A4 预览</h2></div>
         <span class="sec-hint">手册、排版样板与三页 A4 试印稿。</span>
       </div>
 
@@ -6775,8 +6836,11 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <p id="pdf-agent-prompt" aria-live="polite" aria-atomic="true"></p>
         </div>
         <div class="pdf-kit-line pdf-kit-note">
-          <p><a href="#sec-export">第 18 节的设置快照</a>记录当前主题、字体和圆角参数。</p>
-          <button type="button" class="ds-btn ds-btn-sm" id="pdf-save-settings">下载当前设置 JSON</button>
+          <p>全局设置快照包含当前主题、字体和全局圆角参数。</p>
+          <div class="pdf-kit-actions">
+            <button type="button" class="ds-btn ds-btn-sm" id="pdf-save-settings" data-snapshot="dtcg">下载设置 JSON</button>
+            <button type="button" class="ds-btn ds-btn-sm" data-snapshot="dtcg2025" title="Design Tokens 2025.10">下载 DTCG</button>
+          </div>
         </div>
       </div>
 
@@ -6929,10 +6993,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 15 键盘焦点与文字对比度 -->
+    <!-- 16 键盘焦点与文字对比度 -->
     <section class="section" id="sec-a11y">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">15</span><h2 class="sec-title">键盘与文字对比度</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">16</span><h2 class="sec-title">键盘与文字对比度</h2></div>
         <span class="sec-hint">用 Tab 切换控件，方向键切换选项，Esc 返回。</span>
       </div>
 
@@ -6989,10 +7053,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 16 动效物理曲线、Z-Index 图层栈与毛玻璃材质 -->
+    <!-- 17 动效物理曲线、Z-Index 图层栈与毛玻璃材质 -->
     <section class="section" id="sec-motion">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">16</span><h2 class="sec-title">动效、图层与材质</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">17</span><h2 class="sec-title">动效、图层与材质</h2></div>
         <span class="sec-hint">选择时长或弹簧，慢放查看位移。点击轨道可中途换向。</span>
       </div>
 
@@ -7063,10 +7127,10 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 17 内容微文案、错误恢复与异步状态机 -->
+    <!-- 18 内容微文案、错误恢复与异步状态机 -->
     <section class="section" id="sec-recovery">
       <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">17</span><h2 class="sec-title">错误提示与恢复</h2></div>
+        <div class="sec-title-wrap"><span class="sec-num num">18</span><h2 class="sec-title">错误提示与恢复</h2></div>
         <span class="sec-hint">从输入校验、撤销到失败重试。</span>
       </div>
 
@@ -7146,48 +7210,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
       </div>
     </section>
 
-    <!-- 18 跨项目可复用导出链路 -->
-    <section class="section" id="sec-export">
-      <div class="sec-head">
-        <div class="sec-title-wrap"><span class="sec-num num">18</span><h2 class="sec-title">样式与组件导出</h2></div>
-        <span class="sec-hint">按当前主题、字体、密度和圆角设置生成代码。</span>
-      </div>
-
-      <div class="card sc-surface" data-sc-d="28">
-        <div class="export-head">
-          <div class="ds-seg ds-toolbar" id="export-fmt-seg">
-            <button type="button" class="active" data-efmt="dtcg" title="设置 JSON，保留旧字段">JSON</button>
-            <button type="button" data-efmt="dtcg2025" title="Design Tokens 2025.10">DTCG</button>
-            <button type="button" data-efmt="css">CSS</button>
-            <button type="button" data-efmt="tailwind" title="Tailwind v4">Tailwind</button>
-            <button type="button" data-efmt="qt">Qt / ImGui</button>
-            <button type="button" data-efmt="svg">SVG</button>
-            <button type="button" data-efmt="react">React</button>
-          </div>
-          <div class="export-actions">
-            <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" id="btn-export-copy">复制代码</button>
-            <button type="button" class="ds-btn ds-btn-sm" id="btn-export-download">下载文件</button>
-          </div>
-        </div>
-        <p class="quiet-meta" id="export-ui" hidden>CSS 变量提供参数。加载 <a href="./src/continuous-ui.global.js" download="continuous-ui.global.js">界面脚本</a> 和 <a href="./templates/base.css" download="base.css">基础样式</a>，按代码开头的示例挂载连续圆角。</p>
-        <p class="quiet-meta" id="export-runtime" hidden>将 <a href="./standalone/smooth-corner.js" download="smooth-corner.js">smooth-corner.js</a> 和组件放在同一目录。改变宽高后，组件会重算轮廓。</p>
-        <div id="export-svg-settings" hidden>
-          <span id="export-svg-label">SVG 每侧段数</span>
-          <div class="ds-seg ds-toolbar" id="export-svg-segs" role="group" aria-labelledby="export-svg-label">
-            <button type="button" data-svg-segs="4" aria-pressed="true" class="active">4C</button>
-            <button type="button" data-svg-segs="8" aria-pressed="false">8C</button>
-            <button type="button" data-svg-segs="16" aria-pressed="false">16C</button>
-          </div>
-          <span>SVG 直接拟合积分原式，保留中间圆弧。</span>
-        </div>
-        <div class="export-code-shell sc-surface"><pre class="export-code-pre" id="export-code-pre" role="region" tabindex="0" aria-label="导出预览"></pre></div>
-        <div class="export-meta">
-          <span id="export-live-meta"></span>
-          <span>原尺寸轮廓可在第 04 节下载。</span>
-        </div>
-      </div>
-    </section>
-
     <!-- 19 版面架构对比 -->
     <section class="section" id="sec-arch">
       <div class="sec-head">
@@ -7257,7 +7279,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   </main>
 </div>
 
-<!-- 高危破坏性操作二次输入确认弹窗（第 17 节演示） -->
+<!-- 高危破坏性操作二次输入确认弹窗（第 18 节演示） -->
 <div class="modal-wrap" id="destroy-modal-wrap" inert role="dialog" aria-modal="true" aria-labelledby="destroy-modal-title">
   <div class="modal-dialog sc-surface" data-sc-d="28" style="width:min(400px, calc(100vw - 28px));">
     <div class="modal-scroll">
@@ -7385,7 +7407,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <div id="set-high">
             <div class="set-field-label"><span>目标曲率与接入角</span></div>
             <div id="set-high-host"></div>
-            <p class="quiet-meta" id="set-degree-note">接点 G³ 连续。开关最多 12°。短胶囊按尺寸适配，SVG 在第 04、18 节独立拟合。</p>
+            <p class="quiet-meta" id="set-degree-note">接点 G³ 连续。开关最多 12°。短胶囊按尺寸适配，SVG 在第 01、02 节独立拟合。</p>
           </div>
           <div id="set-tuning" hidden>
           <div class="set-field-label"><span>圆角曲线</span></div>
@@ -7694,12 +7716,12 @@ const SC_PRESETS = {"join20":{"view":"corner","law":"exp-default","fitMode":"arc
 const paperCorners = [["页面卡片",54,16],["模态弹窗",64,20],["控件面板",32,8],["输入框",18,6]];
 const SC_PHASE_NAMES = {"entry":"缓入","middle":"中段","arc":"圆弧","exit":"缓出"};
 const SC_ROLE_COLORS = {"straight":"#697481","entry":"#087c77","arc":"var(--accent)","exit":"#7c52a8"};
-const SC_EXAMPLE_SIZES = {"rect":[316,198],"compact":[80,64],"wide":[344,144]};
+const SC_EXAMPLE_SIZES = {"rect":[1024,1024],"compact":[80,64],"wide":[344,144]};
 // examples/specimen-data/defaults.json
 const UI_DEFAULTS = {"arch":"craft","density":"standard","surface":"standard","motion":"normal","contrast":"normal","vision":"normal","mono":"ibm"};
 const SHARED_CORNER_SETTINGS = {"n":4,"optimize":true,"fitMode":"arc","nest":"offset"};
 const CONTROL_DEFAULTS = {"pixelCoverage":true,"scale":1,"buttonShape":"rect","smoothCapsule":true};
-const CANVAS_DEFAULTS = {"view":"corner","capSize":"compact","straight":null,"ruler":false,"guide":false,"d":54,"t":16,"compactAlpha":null,"colored":false,"colorMode":"mono","knots":true,"comb":true,"overlay":true,"combGain":1,"combDensity":80,"bg":"plain","ctrlAlways":false};
+const CANVAS_DEFAULTS = {"view":"rect","capSize":"compact","straight":null,"ruler":false,"guide":false,"d":373,"t":16,"compactAlpha":null,"colored":false,"colorMode":"mono","knots":true,"comb":true,"overlay":true,"combGain":1,"combDensity":80,"bg":"plain","ctrlAlways":false};
 // examples/specimen-data/examples.json
 const pdfBriefs = {"print":"把我的连续圆角测量数据排成两页 A4 报告，标出起弯距离、接入角和误差单位。交付可编辑源稿和 PDF，核对图表与分页。","ui":"用我的内容制作可运行的响应式界面。标签页、按钮、卡片和输入框都用连续圆角，悬停、选中和焦点线共用轮廓。检查窄屏和键盘切换。","ux":"为连续圆角工具设计导出流程，支持选择格式、预览轮廓和失败后重试。交付可操作原型，检查键盘导航、焦点返回和减弱动效。","blog":"使用 Continuity Reader 将我的文章编排成可离线阅读的博客。默认采用宽边注释，正文保留完整推导，补充说明放在对应段落旁。交付文章源文件与静态网页，检查注释双向跳转、手机上的折叠显示和深色配色。","video":"用我的控件样例制作 30 秒横屏短片，展示调整连续圆角时轮廓和曲率梳的变化。交付分镜、字幕和视频，核对读数与时间码。","graphic":"用我的数据制作一张 1080 × 1350 px 竖图，对比连续圆角内框的等距内缩与等比缩小。标注间距，交付可编辑 SVG、PNG 和替代文本。"};
 const pdfExamples = {"print":"./examples/article.html","ui":"./examples/interface.html","ux":"./examples/interface.html","blog":"./templates/reader/preview/window.html","video":"./examples/storyboard.html","graphic":"./examples/post.svg"};
@@ -7730,6 +7752,7 @@ const FLAME_ROOT = {"id":"root","name":"step_env()","dur":2.18,"color":"var(--pr
 const WB_PANEL_TITLES = {"tree":"层级与节点","log":"运行日志","queue":"任务队列","inspector":"属性检视器"};
 const WB_SLOT_NAMES = {"left":"左侧停靠","right":"右侧停靠","bottom":"底部停靠","top":"顶部停靠","float":"浮动窗格","hidden":"已收起"};
 const WORKBENCH_DEFAULTS = {"slots":{"left":["tree"],"right":["inspector"],"bottom":["log","queue"],"top":[]},"active":{"left":"tree","right":"inspector","bottom":"log","top":null},"floats":[],"hidden":[],"leftRail":false,"leftHidden":false,"bottomHidden":false};
+const SC_RUNTIME = {"exports":[5,68,97,115,458,481,530,3226,3330,3416,3445,3480,3551,3603,3614,3836,3849,3936,3950,4172,4181,4202],"tail":"\n\n// END shared geometry\n\n// src/surfaces/mask.js\nfunction smoothBoxSize(el,cs,grouped=false) {\n  const n=name=>parseFloat(cs[name])||0;\n  const extra=cs.boxSizing==='border-box'?0:1;\n  const w=n('width')+extra*(n('paddingLeft')+n('paddingRight')+n('borderLeftWidth')+n('borderRightWidth'));\n  const h=n('height')+extra*(n('paddingTop')+n('paddingBottom')+n('borderTopWidth')+n('borderBottomWidth'));\n  // 在显示端将总宽高对齐到最近的设备像素，避免分数倍率把右边或下边裁掉一部分。\n  // 这一步不改布局尺寸、起弯距离或导出路径。\n  const dpr=window.devicePixelRatio||1;\n  if(grouped&&(!Number.isInteger(dpr)||el.matches('.ds-toolbar,.ds-toolbar > *')))return {w,h};\n  const snap=v=>Math.round(v*dpr)/dpr;\n  return {w:snap(w||el.offsetWidth),h:snap(h||el.offsetHeight)};\n}\n\n/**\n * 在实际布局尺寸上裁剪轮廓。strokeWidth 是保留在内部的 CSS 像素数。\n * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时用当前屏幕轮廓直接裁剪。\n * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。\n */\nexport function applyAnalyticSmoothMask(el,options={}) {\n  applySmoothMasks([{el,options}]);\n}\n\n// Use the observer's border box directly. A sliced axis has a minimum length,\n// an unsliced one must stay fixed (notably the short side of a capsule).\nfunction resizeSmoothMask(entry,ratio,preview) {\n  const paint=entry.target._scMaskSig,grid=paint?.stretch,box=entry.borderBoxSize?.[0];\n  if(!grid || paint.hidden || !box || grid.ratio!==ratio)return false;\n  const w=Math.round(box.inlineSize*ratio),h=Math.round(box.blockSize*ratio);\n  if((grid.sliceX?w\u003cgrid.iw2:w!==grid.iw2) || (grid.sliceY?h\u003cgrid.ih2:h!==grid.ih2)\n      || !coverageWithinLimit(w,h,grid.pad,grid.limit))return false;\n  if(w!==paint.w*ratio || h!==paint.h*ratio) {\n    preview.show(entry.target,grid);\n    paint.w=w/ratio;\n    paint.h=h/ratio;\n  }\n  return true;\n}\n\n// 同一批控件先去掉备用边框，再一起测量。逐个插入描边会使下一次测量反复触发布局。\nfunction applySmoothMasks(entries) {\n  if(!entries.length || !globalThis.CSS?.supports('clip-path','path(\"M0 0L1 0L0 1Z\")'))return;\n  const ready=[], initial=[];\n  for(const entry of entries){\n    const {el,options}=entry;\n    if(!el)continue;\n    if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility())){\n      // A hidden control may have changed profile since the last visible frame.\n      if(el._scMaskSig)el._scMaskSig.hidden=true;\n      continue;\n    }\n    if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){\n      const {w,h}=smoothBoxSize(el,getComputedStyle(el),options.grouped);\n      if(!(w>0 && h>0))continue;\n      initial.push(el);\n    }\n    ready.push(entry);\n  }\n  for(const el of initial){\n    el.classList.add('sc-active');\n    el.style.borderRadius='0';\n    el.style.borderWidth='0';\n  }\n  const stable=new Map();\n  const measured=ready.map(({el,options})=>{\n    const cs=getComputedStyle(el);\n    const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);\n    const sized=stretch && hasSizedButtonBox(el,cs);\n    return {el,options,position:cs.position,stretch,sized,...smoothBoxSize(el,cs,options.grouped)};\n  });\n  measured.forEach(paintSmoothMask);\n}\n\nfunction paintSmoothMask({el,options,w,h,position,stretch,sized}) {\n  if(!(w>0 && h>0)){\n    if(el._scMaskSig)el._scMaskSig.hidden=true;\n    return;\n  }\n  let {\n    law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,\n    strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces\n  }=options;\n  if(params)law=curveKey({law,params});\n  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');\n  const prev=el._scMaskSig;\n  if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||\n    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&\n    (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){\n    prev.hidden=false;\n    prev.sized=sized;\n    return;\n  }\n  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};\n  d=smoothRectExtent(w,h,d);\n  const shape=highOrderSurface(w,h,d,opts,capsule,inset);\n  if(shape){\n    el.dataset.scDegree=String(shape.degree);\n    el.dataset.scPieces=String(shape.pieces);\n    el.dataset.scAlpha=String(shape.alpha);\n  }else{\n    delete el.dataset.scDegree;\n    delete el.dataset.scPieces;\n    delete el.dataset.scAlpha;\n  }\n  strokeWidth=Math.max(0,+strokeWidth||0);\n  if(strokeWidth && position==='static') el.style.position='relative';\n  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);\n  let layer;\n  if(tile)layer=applySmoothCoverage(el,tile,'sc-outline');\n  else {\n    const path=controlSurfacePath(w,h,d,opts,capsule,inset);\n    layer=applySmoothVector(el,pixelCoverage?smoothDisplayPath(path):path,strokeWidth>0,'sc-outline');\n  }\n  if(layer){\n    Object.assign(layer.style,{position:'absolute',inset:'0',margin:'0',padding:'0',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',pointerEvents:'none',overflow:'visible',display:'block',zIndex:'4'});\n    if(tile){\n      layer.style.setProperty('--sc-ink',stroke);\n      if(!tile.outset)layer.style.backgroundColor=stroke;\n      layer.style.webkitMaskBoxImage='var(--sc-mask-regular)';\n    }else{\n      const line=layer.firstElementChild;\n      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);\n    }\n  }\n  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};\n}\n\n// src/surfaces/group.js\n// 传入已挂载的水平工具栏或竖排选项列表。只绘制轮廓，选择与键盘语义交由组件维护。\nconst smoothGroups = new WeakMap();\nexport function bindSmoothGroup(group, init = {}) {\n  if (!group?.matches?.('.ds-toolbar,.ds-option-list')) throw new TypeError('需要 .ds-toolbar 或 .ds-option-list');\n  smoothGroups.get(group)?.destroy();\n  const options={...DEFAULT_CORNER_PROFILE,fitMode:'arc',strokeWidth:0, ...init};\n  const saved=new Map(), win=group.ownerDocument.defaultView;\n  const props=['clip-path','-webkit-mask-box-image','border-radius','border-width','position','--sc-slot'];\n  let frame=0,observer,children,resolution,disposed=false;\n  // 只有当前按钮需要焦点框。内沿沿用累计内缩，外沿由按钮本身的蒙版限定。\n  const clearFocus=el=>{\n    if(!saved.has(el)||!el.hasAttribute('data-sc-focus'))return;\n    el.removeAttribute('data-sc-focus');\n    el.style.removeProperty('--sc-focus-edge');\n  };\n  function paintFocus(el){\n    clearFocus(el);\n    const geom=saved.get(el)?.shape;\n    if(!geom||!win.CSS?.supports('clip-path','path(evenodd,\"M0 0H1V1Z\")'))return;\n    const {w,h,d,options}=geom,sw=2;\n    if(Math.min(w,h)\u003c9)return;\n    const path=controlSurfacePath(w-2*sw,h-2*sw,Math.max(0,d-sw),options,options.capsule,options.inset+sw);\n    if(!path)return;\n    const pts=smoothDisplayPath(path,.008).slice(1,-1).split(' ').map(p=>{\n      const [x,y]=p.split(',').map(Number);\n      return smoothXY(x+sw,y+sw);\n    });\n    const edge='path(evenodd,\"M-2 -2H'+(w+2)+'V'+(h+2)+'H-2ZM'+pts.join(' ')+'Z\")';\n    if(!win.CSS.supports('clip-path',edge))return;\n    el.style.setProperty('--sc-focus-edge',edge);\n    el.setAttribute('data-sc-focus','');\n  }\n  const onFocus=e=>paintFocus(e.target),onBlur=e=>clearFocus(e.target);\n  const clearMask=el=>{\n    const value=saved.get(el);\n    if (!value) return;\n    clearFocus(el);\n    for(const [key,v,priority] of value.styles){\n      if (v)el.style.setProperty(key,v,priority);\n      else el.style.removeProperty(key);\n    }\n    if(!value.active)el.classList.remove('sc-active');\n    if(value.degree===null)el.removeAttribute('data-sc-degree');\n    else el.setAttribute('data-sc-degree',value.degree);\n    if(value.pieces===null)el.removeAttribute('data-sc-pieces');\n    else el.setAttribute('data-sc-pieces',value.pieces);\n    if(value.alpha===null)el.removeAttribute('data-sc-alpha');\n    else el.setAttribute('data-sc-alpha',value.alpha);\n    el.querySelector(':scope > [data-smooth-outline]')?.remove();\n    delete el._scMaskSig;\n    delete value.shape;\n  };\n  const restore=el=>{\n    if (!saved.has(el)) return;\n    clearMask(el);\n    if (el===group) {\n      group.removeAttribute('data-sc-wrapped');\n      group.removeAttribute('data-sc-balanced');\n    }\n    observer?.unobserve(el);\n    saved.delete(el);\n  };\n  const itemSelector=':scope > button, :scope > [role=\"tab\"]';\n  const isGroupItem=node=>node?.nodeType===1&&node.matches?.('button,[role=\"tab\"]');\n  function refresh(changes) {\n    if(disposed)return;\n    if(changes)Object.assign(options,changes);\n    const nodes=[group,...group.querySelectorAll(itemSelector)];\n    for(const el of saved.keys())if(!nodes.includes(el))restore(el);\n    for(const el of nodes)if(!saved.has(el)){\n      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),pieces:el.getAttribute('data-sc-pieces'),alpha:el.getAttribute('data-sc-alpha'),\n        styles:props.map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])});\n      observer?.observe(el,{box:'border-box'});\n    }\n    const toolbar=group.classList.contains('ds-toolbar');\n    if(toolbar)balanceToolbarRows(group);\n    const [frame,...buttons]=nodes.map(el=>{\n      const cs=win.getComputedStyle(el);\n      const visible=el.getClientRects().length>0&&(!el.checkVisibility||el.checkVisibility());\n      const top=visible?el.getBoundingClientRect().top:0;\n      return {el,...smoothBoxSize(el,cs,true),gap:parseFloat(cs.paddingTop)||0,visible,top};\n    });\n    const {w,h,gap}=frame, items=buttons.filter(b=>b.visible&&b.w>0&&b.h>0);\n    for(const b of buttons)if(!b.visible||!b.w||!b.h)delete saved.get(b.el).shape;\n    if(!frame.visible||!w||!h)return;\n    let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,\n      stroke=toolbar?'var(--border-toolbar,color-mix(in srgb,var(--border-hairline,currentColor) 55%,var(--border-strong,currentColor)))':'var(--border-hairline,currentColor)'}=options;\n    if(options.params)law=curveKey(options);\n    // 工具栏换行后由边缘选项向外推导外框。选项列表仍按外框的法线内缩。\n    const wrapped=toolbar&&items.length>1&&\n      (Math.max(...items.map(b=>b.top))-Math.min(...items.map(b=>b.top)))>Math.min(...items.map(b=>b.h))*0.5;\n    group.toggleAttribute('data-sc-wrapped',wrapped);\n    const capsule=toolbar&&!wrapped;\n    if(capsule){\n      alpha=options.capsuleAlpha??alpha;\n      if(options.smoothCapsule===false)law='circle';\n    }\n    let d=options.d;\n    if(capsule){\n      // 单个圆形图标不能迫使整条工具栏退化成半圆。\n      const ends=items.length?[items[0],items.at(-1)]:[];\n      let span=w;\n      for (const button of ends) {\n        if(button.w\u003c=button.h+.001)alpha=Math.min(alpha,12);\n        else span=Math.min(span,button.w+h-button.h);\n      }\n      const effective=fitHighOrderCap(span,h,{law,alpha,fitMode,optimize,degree:options.degree,pieces:options.pieces})?.alpha\n        ??resolveSmoothCapsule(span,h,{law,alpha,n,segs,fitMode,optimize}).aEff;\n      if(effective)alpha=effective;\n      d=h/2;\n    }else if(!wrapped){\n      d??=law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n);\n      d=smoothRectExtent(w,h,Math.min(d,...items.map(b=>gap+Math.min(b.w,b.h)/2)));\n    }\n    const opts={law,alpha,n,segs,fitMode,optimize,capsule,grouped:true,pixelCoverage:options.pixelCoverage,degree:options.degree,pieces:options.pieces};\n    const inner=wrapped?{...opts,capsule:true,alpha:options.capsuleAlpha??alpha,\n      law:options.smoothCapsule===false?'circle':law}:opts;\n    if(wrapped){\n      const pair=options.d==null && law!=='micro' && toolbarPair(items,gap,inner,options.toolbarCorners);\n      if(pair){\n        opts.quarter=pair.outer;\n        inner.quarter=pair.inner;\n        d=pair.outer.D;\n      }else d=smoothRectExtent(w,h,options.d??wrappedToolbarExtent(items,gap,opts,inner));\n    }\n    applyAnalyticSmoothMask(group,{...opts,d,strokeWidth,stroke});\n    for(const {el,w,h} of items){\n      const circle=toolbar&&Math.abs(w-h)\u003c.001;\n      const itemOpts={...inner,law:circle?'circle':inner.law,\n        d:toolbar?Math.min(w,h)/2:Math.max(0,d-gap),inset:circle||wrapped?0:gap,strokeWidth:0};\n      applyAnalyticSmoothMask(el,itemOpts);\n      saved.get(el).shape={w,h,d:smoothRectExtent(w,h,itemOpts.d),options:itemOpts};\n      if(el.matches(':focus'))paintFocus(el);\n    }\n  }\n  const schedule=()=>{\n    if(!frame&&!disposed)frame=win.requestAnimationFrame(()=>{frame=0;refresh();});\n  };\n  const changedDpr=()=>{\n    resolution?.removeEventListener('change',changedDpr);\n    resolution=win.matchMedia('(resolution: '+win.devicePixelRatio+'dppx)');\n    resolution.addEventListener('change',changedDpr);\n    schedule();\n  };\n  if(win.ResizeObserver)observer=new win.ResizeObserver(schedule);\n  else win.addEventListener('resize',schedule);\n  children=new win.MutationObserver(records=>{\n    if(records.some(r=>{\n      if(r.type==='attributes')return r.target.parentElement===group&&isGroupItem(r.target);\n      if(r.target===group)return [...r.addedNodes,...r.removedNodes].some(isGroupItem);\n      // 固定列宽时文字更新未必触发 ResizeObserver。忽略绘制轮廓时添加的空图层。\n      if(!group.hasAttribute('data-sc-balanced'))return false;\n      if(r.type==='childList'&&![...r.addedNodes,...r.removedNodes].some(node=>node.textContent))return false;\n      const parent=r.type==='characterData'?r.target.parentElement:r.target;\n      return parent?.closest('button,[role=\"tab\"]')?.parentElement===group;\n    }))schedule();\n  });\n  children.observe(group,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden','data-icon']});\n  group.addEventListener('focusin',onFocus);\n  group.addEventListener('focusout',onBlur);\n  // 移动层沿用整组确定的接入角、接点跨度与内缩量。\n  function outline(button,w,h){\n    if(disposed||button.parentElement!==group||!group.classList.contains('ds-toolbar'))return '';\n    const shape=saved.get(button)?.shape;\n    if(!shape)return '';\n    const {options:opts}=shape;\n    return controlSurfacePath(w,h,opts.capsule?h/2:shape.d,opts,opts.capsule,opts.inset);\n  }\n  const api={refresh,outline,destroy(){\n    if(disposed)return;\n    disposed=true;\n    if(frame)win.cancelAnimationFrame(frame);\n    observer?.disconnect();children.disconnect();\n    group.removeEventListener('focusin',onFocus);\n    group.removeEventListener('focusout',onBlur);\n    resolution?.removeEventListener('change',changedDpr);\n    win.removeEventListener('resize',schedule);\n    for(const el of saved.keys())restore(el);\n    smoothGroups.delete(group);\n  }};\n  smoothGroups.set(group,api);\n  changedDpr();\n  refresh();\n  return api;\n}\n"};
 // END generated specimen data
 
 const $ = s => document.querySelector(s);
@@ -13729,10 +13752,11 @@ const insetFrames=menuFrames+',.ds-seg,.set-seg-compact,.ds-search-wrap,.sc-fp-s
 function innerExtent(d,h,mode,law,alpha,n) {
   return mode==='same'?d:Math.max(0,d-h*getLawKFactor(law,alpha,n));
 }
-// 单角视图与完整矩形共用内框短边的上限。等距内缩只允许严格小于临界半径的整数。
+// 保留小尺寸示例的 30 px 范围，图标可调到短边的 1/8。等距内缩上限严格小于临界半径。
 function scInsetGeometry({w,h,cap,options},mode,minR,requested) {
   const limit=minR*SMOOTH_OFFSET_LIMIT;
-  const max=cap||mode==='offset'?Math.min(30,Math.max(1,Math.ceil(limit)-1)):30;
+  const ceiling=cap?30:Math.max(30,Math.floor(Math.min(w,h)/8));
+  const max=cap||mode==='offset'?Math.min(ceiling,Math.max(1,Math.ceil(limit)-1)):ceiling;
   const t=Math.min(max,requested),safe=t<limit;
   const {d,law,alpha}=options;
   const innerD=cap?0:mode==='offset'&&safe?d-t:
@@ -14545,10 +14569,10 @@ function syncSquircleRange(cfg,local){
   }
   if(!visible)return;
   if(input.valueAsNumber!==cfg.n){
-    input.value=String(cfg.n);
+    scRangeValue(input,cfg.n,.05);
     syncRangeVisual(input);
   }
-  const label=document.getElementById(id+'-val'), number=cfg.n.toFixed(2);
+  const label=document.getElementById(id+'-val'), number=+cfg.n.toFixed(2)===cfg.n?cfg.n.toFixed(2):scNumber(cfg.n);
   const minimum=minSquircleCubics(cfg.n);
   const status=cfg.n===2?'正圆 · 1A':cfg.segs<minimum?'防止曲率回落 · '+cfg.segs+'C → '+minimum+'C':'';
   const caption=document.querySelector('label[for="'+id+'"]');
@@ -14659,11 +14683,8 @@ function updateSettingsSummaries() {
   for(const [id,angle] of [['set-calpha',pageCornerCfg.alpha],['set-capsule-alpha',pageCornerCfg.capsuleAlpha]]){
     const slider=document.getElementById(id);
     slider.disabled=document.getElementById(id+'-row').hidden;
-    if(id==='set-capsule-alpha'){
-      slider.max=String(pageCapLimit(pageCornerCfg));
-      slider.step=Number.isInteger(angle*2)?'0.5':'any';
-    }
-    slider.value=String(angle);
+    if(id==='set-capsule-alpha')slider.max=String(pageCapLimit(pageCornerCfg));
+    scRangeValue(slider,angle,id==='set-capsule-alpha'?.5:1);
     document.getElementById(id+'-val').textContent=scDegrees(angle);
     syncRangeVisual(slider);
     // 从短胶囊应用的角度保留反解精度，不能用滑杆的半度刻度回写。
@@ -15475,8 +15496,11 @@ $('#ellipsis-width').addEventListener('input',e=>{sampleBox.style.width=e.target
 
 
 /* ==========================================================================
-   G. 04 连续圆角交互实验室
+   G. 01 连续圆角交互实验室
    ========================================================================== */
+// 参考 1024 px 图标模板的直边端点（651, 0），用本项目自己的连续曲线绘制。
+const scIconDefaults = { ...DEFAULT_CORNER_PROFILE, fitMode:'arc', optimize:true, nest:'offset',
+  view:CANVAS_DEFAULTS.view, d:CANVAS_DEFAULTS.d, t:CANVAS_DEFAULTS.t, colored:false, knots:true, comb:true, overlay:true };
 const scState = { ...SHARED_CORNER_DEFAULTS, ...CANVAS_DEFAULTS, degree:DEFAULT_CORNER_PROFILE.degree, pieces:DEFAULT_CORNER_PROFILE.pieces };
 // BEGIN generated corner studio
 // Geometry adapters for the single-file corner studio. SVG is fitted to the
@@ -15496,6 +15520,84 @@ if (new URLSearchParams(location.search).get('capsule')==='80x64') {
 }
 function scNumber(value, digits=5) { return String(+value.toFixed(digits)); }
 function scAngle(value) {return scNumber(value)+'°';}
+
+// The range remains the single input to the studio. Off-tick entries must
+// survive native range sanitization, including when a profile is restored.
+function scRangeValue(range,value,step) {
+  const ticks=(value-Number(range.min))/step;
+  const attr=Math.abs(ticks-Math.round(ticks))<1e-9?String(step):'any';
+  if(range.step!==attr)range.step=attr;
+  range.valueAsNumber=value;
+}
+function scRangeTick(range) {
+  if(range.id==='sc-a'&&scState.view==='capsule')return scState.capSize==='compact'?.1:.5;
+  return Number(range.dataset.tick);
+}
+function scBindValue(range) {
+  const output=document.getElementById(range.id+'-val');
+  const label=range.labels[0].textContent.trim();
+  const unit=range.id==='sc-a'?'°':range.id==='sc-comb-gain'?'×':range.id==='sc-n'||range.id.startsWith('sc-param-')?'':'px';
+  const factor=unit==='×'?100:1;
+  const button=document.createElement('button'), input=document.createElement('input');
+  button.type='button';
+  button.className='sc-readout';
+  button.title='点击输入'+label;
+  button.setAttribute('aria-labelledby',range.id+'-label '+output.id);
+  range.labels[0].id=range.id+'-label';
+  input.className='sc-entry num';
+  input.id=range.id+'-input';
+  input.inputMode='decimal';
+  input.enterKeyHint='done';
+  input.autocomplete='off';
+  input.setAttribute('aria-label',label+(unit?'（'+unit+'）':''));
+  input.hidden=true;
+  output.before(button,input);
+  button.append(output);
+  let original;
+  button.addEventListener('click',()=>{
+    if(range.disabled)return;
+    original=scNumber(range.valueAsNumber/factor);
+    input.value=original;
+    input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit;
+    button.hidden=true;
+    input.hidden=false;
+    input.focus({preventScroll:true});
+    input.select();
+  });
+  function close(commit,returnFocus){
+    if(input.hidden)return;
+    // Hide before moving focus so blur cannot commit a cancelled edit.
+    // Accept a value copied from a readout, including its own unit or full-width digits.
+    let raw=input.value.normalize('NFKC').trim().replace(',','.');
+    if(unit&&raw.toLowerCase().endsWith(unit))raw=raw.slice(0,-unit.length).trimEnd();
+    input.hidden=true;
+    button.hidden=false;
+    if(returnFocus)button.focus({preventScroll:true});
+    if(!commit||raw===original||!raw||range.disabled)return;
+    const value=Number(raw);
+    if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(raw)||!Number.isFinite(value)){
+      showToast('请输入有效的'+label);
+      return;
+    }
+    const scaled=Math.max(+range.min,Math.min(+range.max,value*factor));
+    const v=range.id==='sc-n'?squircleExponent(scaled):scaled;
+    // Registered curves use discrete ticks. The straight run has a continuous range.
+    if(range.id.startsWith('sc-param-')||range.id==='sc-run')range.valueAsNumber=v;
+    else scRangeValue(range,+v.toFixed(factor===100?0:5),scRangeTick(range));
+    if(Math.abs(range.valueAsNumber-value*factor)>1e-8)
+      showToast(label+'已调整为 '+scNumber(range.valueAsNumber/factor)+unit);
+    range.dispatchEvent(new Event('input',{bubbles:true}));
+    range.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  input.addEventListener('blur',()=>close(true,false));
+  input.addEventListener('keydown',e=>{
+    if(e.isComposing||!['Enter','Escape'].includes(e.key))return;
+    e.preventDefault();
+    e.stopPropagation();
+    close(e.key==='Enter',true);
+  });
+}
+
 function scDegreeName(degree) {return '零一二三四五六七'[degree]+'次';}
 function scDegreeLabel(degree,pieces=2) {
   return degree===3?'SVG':['','一段','两段','三段'][pieces]+scDegreeName(degree);
@@ -16149,13 +16251,13 @@ function scOutline() {
   // High-order previews only need the exported segment counts. Defer
   // the independent cubic fit to the SVG preview or the download.
   const topology=screen?(cap||options.alpha<45?segs+'C+1A+'+segs+'C':(2*segs)+'C'):surfaceTopology(options,cap);
-  let svgPath;
+  let svgPath,displayPath;
   return {cap,compact,variable,inverse,w,h,end,options,requested,topology,screen,degree,
     get path(){return svgPath??=cap?buildSmoothCapsulePath(w,h,options):buildSmoothRectPath(w,h,options);},
-    get displayPath(){return screen?scScreenPath(screen):this.path;}
+    get displayPath(){return screen?(displayPath??=scScreenPath(screen)):this.path;}
   };
 }
-let scShown=null;
+let scShown=null,scExported=null;
 function syncScAlphaRange() {
   const sl=$('#sc-a'),cap=scState.view==='capsule';
   const kind=SMOOTH_LAWS[scState.law].kind, law=curveKey(scState);
@@ -16166,8 +16268,8 @@ function syncScAlphaRange() {
   const angle=Math.max(min,Math.min(max,requested));
   sl.min=String(min);
   sl.max=String(max);
-  sl.step=!cap?'1':compact||!Number.isInteger(angle*2)?'any':'0.5';
-  sl.value=String(angle);
+  if(compact){sl.step='any';sl.valueAsNumber=angle;}
+  else scRangeValue(sl,angle,cap?.5:1);
   sl.title=adjustable?'当前尺寸的接入角上限为 '+scDegrees(max):'';
   if(cap)sl.setAttribute('aria-describedby','sc-cap-solution');
   else sl.removeAttribute('aria-describedby');
@@ -16270,7 +16372,7 @@ function syncScControls(current,dragging) {
   if(surface.dataset.color!==scState.colorMode)surface.dataset.color=scState.colorMode;
   const title=$('#corner-stage-title');
   const type=document.createElement('span');
-  type.textContent=cap?'胶囊':'圆角矩形';
+  type.textContent=cap?'胶囊':'圆角正方形';
   const size=document.createElement('span');
   size.textContent=w+' × '+h+' px';
   title.replaceChildren(type,'　',size);
@@ -16319,7 +16421,7 @@ function syncScControls(current,dragging) {
   $('#sc-knots').checked=scState.knots;
   $('#sc-ctrl-always').disabled=!scState.knots;
   $('#sc-fp-off').hidden=comb;
-  for(const b of $$('#sc-comb-gain,#sc-density-seg button'))if(b.disabled===comb)b.disabled=!comb;
+  for(const b of $$('#sc-comb-gain,.sc-gain .sc-readout,#sc-density-seg button'))if(b.disabled===comb)b.disabled=!comb;
   for(const x of $$('#sc-color-seg button,#sc-density-seg button,#sc-bg-seg button')){
     if(x.dataset.cmode)x.classList.toggle('active',x.dataset.cmode===scState.colorMode);
     x.setAttribute('aria-pressed',String(x.classList.contains('active')));
@@ -16331,7 +16433,7 @@ function syncScStudio(current) {
   const actualStraight=cap?Math.max(0,w-2*end.Dcap):0;
   $('#sc-run-row').hidden=!inverse;
   if(inverse){
-    const run=$('#sc-run'),value=+actualStraight.toFixed(2);
+    const run=$('#sc-run'),value=+actualStraight.toFixed(scState.straight==null?2:5);
     run.step='any';
     run.max=String(scMaxRun());
     run.value=String(actualStraight);
@@ -16417,19 +16519,20 @@ function ensureScPickers(layers,pieces,comb){
 // 完整矩形的内外框是长路径。连续调参时保留分组、描边和直线，只写变化的坐标。
 function syncScBase(layers,rect,extra){
   if(!rect){layers.under.innerHTML=extra.join('');layers.rect=null;return;}
-  const {ox,oy,T,outer,inner,straight,stroke}=rect,overlay=inner!==null;
+  const {ox,oy,T,outer,inner,straight,stroke,scale}=rect,overlay=inner!==null;
+  const transform=`translate(${ox},${oy}) scale(${scale})`;
   let base=layers.rect;
   if(!base||base.overlay!==overlay){
-    layers.under.innerHTML=`<g transform="translate(${ox},${oy})"><path data-sc-outline="" fill="${overlay?'var(--sc-band)':'var(--surface)'}"/></g>
+    layers.under.innerHTML=`<g transform="${transform}"><path data-sc-outline="" fill="${overlay?'var(--sc-band)':'var(--surface)'}"/></g>
       ${overlay?'<g><path data-sc-inset="" fill="var(--surface)" stroke="var(--sc-inner)" stroke-width="1.5" stroke-opacity="0.82" vector-effect="non-scaling-stroke"/></g>':''}
-      <path fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/><g></g>`;
+      <path transform="${transform}" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/><g></g>`;
     const children=layers.under.children;
     base=layers.rect={overlay,outer:children[0].firstElementChild,inner:overlay&&children[1].firstElementChild,
       line:children[children.length-2],controls:layers.under.lastElementChild};
   }
   base.outer.setAttribute('d',outer);
   if(overlay){
-    if(base.t!==T)base.inner.parentElement.setAttribute('transform',`translate(${ox+T},${oy+T})`);
+    if(base.t!==T)base.inner.parentElement.setAttribute('transform',`${transform} translate(${T},${T})`);
     base.t=T;
     base.inner.setAttribute('d',inner);
   }
@@ -16522,6 +16625,8 @@ if(typeof IntersectionObserver!=='undefined'){
 }
 function finishScRender(){
   if(scDeferred||scDrawFrame||scFinishTimer)renderSmoothCorner();
+  // 分段少的视图在拖动时已完成精绘。松手时仍要把最新轮廓同步到导出区。
+  else if(scShown&&scShown!==scExported)renderLiveExporter();
 }
 function queueScRender(){
   if(scFinishTimer){clearTimeout(scFinishTimer);scFinishTimer=0;}
@@ -16529,36 +16634,33 @@ function queueScRender(){
 }
 // 反解值落在两档之间时，step=any 的原生方向键会按全程的 1% 跨过相邻刻度。
 // 方向键落在相邻刻度。短胶囊角度范围窄，用 0.1° 微调，拖动仍保留反解精度。
-for(const r of $$('#set-capsule-alpha,#sc-a,#sc-run')){
+for(const r of $$('#set-calpha,#set-capsule-alpha,#set-cn,#sc-n,#sc-a,#sc-d,#sc-t,#sc-width,#sc-run,#sc-comb-gain'))bindCornerRange(r);
+function bindCornerRange(r){
+  r.dataset.tick=r.step;
+  if(r.id.startsWith('sc-'))scBindValue(r);
+  // 手输可落在滑杆刻度之间，重新拖动时回到原刻度。短胶囊角度保留反解精度。
+  r.addEventListener('input',e=>{
+    if(!e.isTrusted||r.step!=='any'||r.id==='sc-run')return;
+    if(r.id==='sc-a'&&scState.view==='capsule'&&scState.capSize==='compact')return;
+    // WebKit keeps the first pointer value unsnapped when only the step changes.
+    const step=scRangeTick(r),min=Number(r.min);
+    const tick=Math.round((r.valueAsNumber-min)/step);
+    r.step=String(step);
+    r.valueAsNumber=+(min+tick*step).toPrecision(14);
+  },{capture:true});
   r.addEventListener('keydown',e=>{
     if(r.step!=='any'||e.isComposing||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey)return;
     const dir={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1}[e.key];
     if(!dir)return;
     e.preventDefault();
-    const step=r.id==='sc-run'?0.25:r.id==='sc-a'&&scState.capSize==='compact'?0.1:0.5;
+    const step=scRangeTick(r);
     const tick=Math.floor(dir*r.valueAsNumber/step+1e-8)+1;
     const prev=r.value;
-    r.valueAsNumber=dir*tick*step;
+    r.valueAsNumber=+(dir*tick*step).toPrecision(14);
     if(r.value===prev)return;
     r.dispatchEvent(new Event('input',{bubbles:true}));
     r.dispatchEvent(new Event('change',{bubbles:true}));
   });
-}
-// 只有本次拖动的滑杆能提交结果。点击第二个滑杆时，前一个的 blur 可能晚于新滑杆的 input。
-function finishCornerRange(range){
-  if(activeCornerRange && activeCornerRange.range!==range)return;
-  if(!activeCornerRange && _finishCorners){
-    const owner=lastScrubKey==='params'?range.id.startsWith('set-param-')
-      : range.id===({alpha:'set-calpha',capsuleAlpha:'set-capsule-alpha',n:'set-cn'})[lastScrubKey];
-    if(!owner)return;
-  }
-  activeCornerRange=null;
-  finishScRender();
-  if(_finishCorners)scheduleGlobalSmoothRefresh(false,true);
-  else if(range.id.startsWith('set-'))resetCornerPreview();
-}
-for(const r of $$('#set-calpha,#set-capsule-alpha,#set-cn,#sc-n,#sc-a,#sc-d,#sc-t,#sc-width,#sc-run,#sc-comb-gain'))bindCornerRange(r);
-function bindCornerRange(r){
   r.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     activeCornerRange={range:r,pointer:e.pointerId};
@@ -16581,6 +16683,19 @@ function bindCornerRange(r){
       finishCornerRange(r);
     },{passive:true});
   }
+}
+// 只有本次拖动的滑杆能提交结果。点击第二个滑杆时，前一个的 blur 可能晚于新滑杆的 input。
+function finishCornerRange(range){
+  if(activeCornerRange && activeCornerRange.range!==range)return;
+  if(!activeCornerRange && _finishCorners){
+    const owner=lastScrubKey==='params'?range.id.startsWith('set-param-')
+      : range.id===({alpha:'set-calpha',capsuleAlpha:'set-capsule-alpha',n:'set-cn'})[lastScrubKey];
+    if(!owner)return;
+  }
+  activeCornerRange=null;
+  finishScRender();
+  if(_finishCorners)scheduleGlobalSmoothRefresh(false,true);
+  else if(range.id.startsWith('set-'))resetCornerPreview();
 }
 function releaseActiveRange(e){
   if(activeCornerRange&&(e.pointerId==null||e.pointerId===activeCornerRange.pointer))
@@ -16638,6 +16753,13 @@ function renderSmoothCorner(dragging=false) {
   if (scState.view==='ramp'&&['micro','circle'].includes(scState.law))scState.view='corner';
   if(!dragging||scState.law!=='squircle-4')syncScAlphaRange();
   scShown=scOutline();
+  // 拖动交给 finishScRender 提交。只有 input 事件时，也要在绘制完成后同步。
+  if(!dragging||!activeCornerRange){
+    const shown=scShown;
+    queueMicrotask(()=>{
+      if(scShown===shown&&scExported!==shown&&!scFinishTimer)renderLiveExporter();
+    });
+  }
   syncScControls(scShown,dragging);
   syncScStudio(scShown);
   scUpdateMethods(scShown);
@@ -16690,7 +16812,7 @@ function renderSmoothCorner(dragging=false) {
   if (view === 'corner') {
     const u4 = high?.unit??getUnit4C1A4C(effLaw, alpha, segs, fitMode, optimize, n);
     const {innerD,safe}=scShown;
-    const span=overlay&&nest==='same'?Math.max(d,innerD+t):d;
+    const span=overlay?Math.max(d,innerD+t):d;
     const scale = Math.min(3.1, 198/span), dPx = d * scale, tPx = t * scale;
     logicalScale = scale;
     const rMin = d / u4.maxKPerD;
@@ -16782,22 +16904,24 @@ function renderSmoothCorner(dragging=false) {
 
   // --- 视图 2: 完整圆角矩形（4 角每段独立高密曲率梳 + 真实法向等距内框） ---
   else if (view === 'rect') {
-    const {w:W,h:H}=scShown, ox=(520-W)/2, oy=(350-H)/2;
-    const D = smoothRectExtent(W,H,d), T = t;
-    const {innerD:Din,safe}=scShown;
+    // 模板坐标用于导出和测量，显示时把四角、曲率梳和内框一起缩放。
+    const {w,h,innerD:Din,safe}=scShown;
+    logicalScale=240/Math.max(w,h);
+    const W=w*logicalScale,H=h*logicalScale,ox=(520-W)/2,oy=(350-H)/2;
+    const extent=smoothRectExtent(w,h,d),D=extent*logicalScale;
     const u4 = high?.unit??getUnit4C1A4C(effLaw, alpha, segs, fitMode, optimize, n);
-    const rMin = D / u4.maxKPerD;
-    $('#corner-caliper-badge').textContent = !overlay ? W+' × '+H+' px' : nest==='offset'
+    const rMin = extent / u4.maxKPerD;
+    $('#corner-caliper-badge').textContent = !overlay ? w+' × '+h+' px' : nest==='offset'
       ? (safe?'沿内法线偏移并拟合内框':'内缩距离过大，改用同形缩角')
       : nest==='scaled'?'同形缩角 · 按角平分线的间距缩放'
-      : Din<D?'内框起弯距离已缩至 '+Din+' px':'内外框沿用相同的起弯距离';
+      : Din<extent?'内框起弯距离已缩至 '+Din+' px':'内外框沿用相同的起弯距离';
     $('#corner-caliper-badge').style.color='var(--ink-secondary)';
-    $('#corner-safety-badge').textContent=`${W} × ${H} px · 最小曲率半径 ${rMin.toFixed(2)} px`;
+    $('#corner-safety-badge').textContent=`${w} × ${h} px · 最小曲率半径 ${rMin.toFixed(2)} px`;
 
     const rArcUnit = u4.R || getCircleEquivR(alpha);
-    const straightD = isArcOnly ? D * rArcUnit : D;
-    rectBase={ox,oy,T,stroke,outer:scShown.displayPath,inner:overlay?scRectInset(scShown,nest):null,
-      straight:`M ${f(ox+straightD)},${oy} L ${f(ox+W-straightD)},${oy} M ${ox+W},${f(oy+straightD)} L ${ox+W},${f(oy+H-straightD)} M ${f(ox+W-straightD)},${oy+H} L ${f(ox+straightD)},${oy+H} M ${ox},${f(oy+H-straightD)} L ${ox},${f(oy+straightD)}`};
+    const gap = isArcOnly ? extent * rArcUnit : extent;
+    rectBase={ox,oy,T:t,scale:logicalScale,stroke,outer:scShown.displayPath,inner:overlay?scRectInset(scShown,nest):null,
+      straight:`M ${gap},0 H ${w-gap} M ${w},${gap} V ${h-gap} M ${w-gap},${h} H ${gap} M 0,${h-gap} V ${gap}`};
 
     const hasArc = u4.R > 0 && u4.betaRad > 1e-4;
     const kNominal = (hasArc ? 1 / (u4.R * D) : u4.maxKPerD / D);
@@ -16811,7 +16935,7 @@ function renderSmoothCorner(dragging=false) {
       { id:'tl', name:'左上角', aBase:Math.PI,    map:(dx,dy)=>({ x:ox+dy*D,   y:oy+dx*D }) }
     ];
     if (isArcOnly) {
-      const rA = straightD;
+      const rA = gap * logicalScale;
       corners.forEach((cn, ci) => {
         const p0 = cn.map(rArcUnit, 0), p1 = cn.map(0, rArcUnit);
         const cx = ci===0||ci===1 ? ox+W-rA : ox+rA, cy = ci===0||ci===3 ? oy+rA : oy+H-rA;
@@ -17451,7 +17575,8 @@ $$('#sc-cap-size button').forEach(b => b.addEventListener('click', () => {
 $('#sc-run').addEventListener('input',e=>{
   scState.compactAlpha=null;
   const input=e.currentTarget;
-  scState.straight=input.valueAsNumber>=+input.max?+input.max:Math.min(+input.max,Math.round(input.valueAsNumber*4)/4);
+  scState.straight=!e.isTrusted||input.valueAsNumber>=+input.max?input.valueAsNumber:
+    Math.min(+input.max,Math.round(input.valueAsNumber*4)/4);
   $('#sc-run-val').textContent=scState.straight+' px';
   queueScRender();
 });
@@ -17471,7 +17596,7 @@ $$('#sc-segs-seg button').forEach(b => b.addEventListener('click', () => {
 }));
 $$('#sc-nest-seg button').forEach(b => b.addEventListener('click', () => { $$('#sc-nest-seg button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); scState.nest=b.dataset.nest; renderSmoothCorner(); }));
 $('#sc-n').addEventListener('input', e => {
-  scState.n=e.target.valueAsNumber;
+  scState.n=squircleExponent(e.target.valueAsNumber);
   syncSquircleRange(scState,true);
   queueScRender();
 });
@@ -17481,17 +17606,18 @@ $('#sc-a').addEventListener('input', e => {
   const angle=e.target.valueAsNumber;
   if(scState.view!=='capsule')scState.alpha=angle;
   else if(scState.capSize==='compact'){scState.compactAlpha=angle;scState.straight=null;}
-  else scState.capsuleAlpha=Math.round(angle*2)/2;
+  else scState.capsuleAlpha=angle;
   $('#sc-a-val').textContent=scDegrees(angle);
   queueScRender();
 });
 
 $$('#sc-presets button').forEach(b => b.addEventListener('click', () => {
-  scState.degree=3;
-  const p = SC_PRESETS[b.dataset.preset]; applySurfaceSettings(scState, p);
+  const p=b.dataset.preset==='icon'?scIconDefaults:SC_PRESETS[b.dataset.preset];
+  scState.degree=p.degree??3;
+  applySurfaceSettings(scState,p);
   scState.colorMode = p.colored ? 'pieces' : 'mono'; scPinnedId = null; scHeldProbe = null;
   SELECT_INSTANCES.get('sc-law').setValue(p.law);
-  $('#sc-d').value=p.d; $('#sc-d-val').textContent=`${p.d} px`; syncRangeVisual($('#sc-d'));
+  scRangeValue($('#sc-d'),p.d,1); $('#sc-d-val').textContent=`${p.d} px`; syncRangeVisual($('#sc-d'));
   $('#sc-t').value=p.t; $('#sc-t-val').textContent=`${p.t} px`; syncRangeVisual($('#sc-t'));
   if(p.view==='capsule')scState.capSize='wide';
   $$('#sc-color-seg button').forEach(x=>x.classList.toggle('active', x.dataset.cmode===scState.colorMode));
@@ -17528,10 +17654,12 @@ $('#btn-apply-sc-global').addEventListener('click', () => {
   const note=n!=null?' n = '+n:variable?(cap?' · 胶囊 ':' · 矩形 ')+scAngle(applyAngle)+(cap&&Math.abs(alpha-applyAngle)>1e-7?'，当前尺寸 '+scAngle(alpha):''):'';
   showToast('已应用 '+scShortNames[law]+note);
 });
-function scSvgFile() {
-  const {w,h,path,cap,options,topology}=scCurrentOutline();
+function scSvgFile(current=scCurrentOutline()) {
+  const {w,h,path,cap,options,topology}=current;
   const color=cssVar('--accent')||'#0066cc';
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><path d="'+path+'" fill="'+color+'"/></svg>';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <path d="${path}" fill="${color}"/>
+</svg>`;
   const suffix=options.n!=null?'-n'+options.n+'-'+topology:'';
   return {svg,name:(cap?'capsule':'corner')+'-'+w+'x'+h+suffix+'.svg',w,h};
 }
@@ -17565,7 +17693,7 @@ $('#btn-copy-sc-json').addEventListener('click',()=>{
 });
 
 /* ==========================================================================
-   H. 05 图标对齐、09 三栏甘特图 + 火焰图、10 强化学习、11 A4 预览
+   H. 06 图标对齐、13 三栏甘特图 + 火焰图、14 强化学习、15 A4 预览
    ========================================================================== */
 // 路径用 24 格绘制。实心图标用透明孔洞保留符号，换底色时无需补画白线。
 const iconState = { ...ICON_DEFAULTS };
@@ -18053,7 +18181,7 @@ const rlData = (() => {
   return { steps, ppoRaw, ppoStd, sacRaw, kl, ent, vloss };
 })();
 const emaSmooth = (a, al) => { const o=[a[0]]; for(let i=1;i<a.length;i++) o.push(al*o[i-1]+(1-al)*a[i]); return o; };
-// 第 06 节的预览只读模拟序列。平滑完成后再截取区间，前后半程在同一点衔接。
+// 第 07 节的预览只读模拟序列。平滑完成后再截取区间，前后半程在同一点衔接。
 const examplePolicies={
   ppo:rlData.ppoRaw,
   sac:rlData.sacRaw,
@@ -18266,11 +18394,7 @@ for(const b of $$('#pdf-agent-seg button'))b.addEventListener('click',()=>select
 selectPdfBrief($('#pdf-agent-seg .active'));
 $('#pdf-copy-prompt').addEventListener('click',()=>copyText($('#pdf-agent-prompt').textContent,'已复制示例指令',
   {kind:'文本',name:'continuity-design-system-prompt.txt',mime:'text/plain'}));
-$('#pdf-save-settings').addEventListener('click',()=>{
-  const {ext,code,mime}=buildExportPayload('dtcg');
-  downloadExperimentFile(ext,code,mime);
-  showToast('已导出 '+ext);
-});
+for(const button of $$('[data-snapshot]'))button.addEventListener('click',()=>downloadExport(button.dataset.snapshot));
 
 const pdfState = { ...PDF_DEFAULTS };
 // 图、表共用同一组尺寸。s 始终从外框的水平起弯点量起。
@@ -18526,7 +18650,7 @@ createCustomSelect('#set-high-host',{
 createCustomSelect('#set-corner-host', { id:'set-corner', full:true, value:pageCornerCfg.law, options:CORNER_MODES, onChange: v => setPageCorner(selectCornerLaw(v)) });
 
 /* ==========================================================================
-   J. 07 ImGui 风格真实拖拽停靠工作台（Docking Compass + 标签合并 + 浮动窗 + 1px Sash）
+   J. 08 ImGui 风格真实拖拽停靠工作台（Docking Compass + 标签合并 + 浮动窗 + 1px Sash）
    ========================================================================== */
 const wbWorkspace = $('#wb-workspace'), wbLeft = $('#wb-left'), wbRight = $('#wb-right'), wbBottom = $('#wb-bottom'), wbTop = $('#wb-top');
 const wbSashL = $('#wb-sash-left'), wbSashR = $('#wb-sash-right'), wbSashB = $('#wb-sash-bottom');
@@ -19371,7 +19495,7 @@ function goToSpec(section) {
 const COMMANDS=[
   ...$$('.section[id]').map(section=>({
     group:'章节',label:section.querySelector('.sec-num').textContent.trim()+'　'+section.querySelector('.sec-title').textContent.trim(),
-    keywords:({'sec-type':'中英文字体 无点 0 数学','sec-space':'密度 滚动 空状态','sec-corner':'Continuous Corners 曲率梳 贝塞尔 SVG Bézier Bezier 接入角 指数缓和 多项式 起弯距离 拟合 内缩 圆弧 端帽','sec-a11y':'WCAG 无障碍 焦点','sec-profile':'性能分析 函数耗时','sec-pdf':'跨媒介 设计规格 报告 手册 规范 Agent 技能 SKILL.md continuity-design-system 出版物 UI UX 交互 Blog 视频 图文 PDF A4 预览与打印','sec-export':'主题 配置 DTCG CSS Tailwind Qt SVG React JSON','sec-pro-controls':'日历 颜色 旋钮','sec-components':'A B 差值 数据 表单','sec-recovery':'微文案 错误 撤销 重试'})[section.id],
+    keywords:({'sec-type':'中英文字体 无点 0 数学','sec-space':'密度 滚动 空状态','sec-corner':'Continuous Corners 曲率梳 贝塞尔 SVG Bézier Bezier 接入角 指数缓和 多项式 起弯距离 拟合 内缩 圆弧 端帽','sec-a11y':'WCAG 无障碍 焦点','sec-profile':'性能分析 函数耗时','sec-pdf':'跨媒介 设计规格 报告 手册 规范 Agent 技能 SKILL.md continuity-design-system 出版物 UI UX 交互 Blog 视频 图文 PDF A4 预览与打印 设置快照 DTCG JSON','sec-export':'圆角 轮廓 CSS Tailwind SVG React','sec-pro-controls':'日历 颜色 旋钮','sec-components':'A B 差值 数据 表单','sec-recovery':'微文案 错误 撤销 重试'})[section.id],
     run:()=>goToSpec(section)
   })),
   ...THEMES.map(({id,name,mood})=>({group:'主题',label:name,keywords:mood+' '+id,run:()=>setTheme(id)})),
@@ -19551,9 +19675,9 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ==========================================================================
-   K. 03 空间密度与 12 栏栅格 + 09 数值输入与桌面控件交互引擎
+   K. 05 空间密度与 12 栏栅格 + 10 数值输入与桌面控件交互引擎
    ========================================================================== */
-// 1. Section 03: 三档空间密度与 12 栏版面栅格
+// 1. Section 05: 三档空间密度与 12 栏版面栅格
 $$('#density-seg button').forEach(btn => btn.addEventListener('click', () => {
   selectSeg(btn);
   const p = DENSITY_PRESETS[btn.dataset.dens];
@@ -19579,7 +19703,7 @@ $$('#grid12-preset-seg button').forEach(btn=>btn.addEventListener('click',()=>{s
 setGrid12('split');
 $('#toggle-grid12').addEventListener('change', e => $('#grid12-cols').classList.toggle('is-hidden', !e.target.checked));
 
-// 2. Section 09A: 数值框与三轴向量
+// 2. Section 10A: 数值框与三轴向量
 // 只跟踪按下时的指针。系统中断或手势取消时，解除捕获并恢复初值。
 function proDrag(el, begin) {
   el.addEventListener('pointerdown', start => {
@@ -19703,7 +19827,7 @@ $$('#sec-pro-controls .scrub-field, #demo-vec3 .vec3-axis').forEach(field=>{
   });
 });
 
-// 3. Section 09B: 区间端点与读数按百分之一毫秒取整。
+// 3. Section 10B: 区间端点与读数按百分之一毫秒取整。
 {
   const range=$('#dual-range'),track=range.querySelector('.dual-track'),fill=$('#dual-fill');
   const low=$('#dual-t0'), high=$('#dual-t1');
@@ -19776,7 +19900,7 @@ $$('#sec-pro-controls .scrub-field, #demo-vec3 .vec3-axis').forEach(field=>{
   setDetent(+slider.value);
 }
 
-// 4. Section 09C: 旋钮与纵轴共用同一范围和步长。
+// 4. Section 10C: 旋钮与纵轴共用同一范围和步长。
 function proUnit(n){return Math.round(Math.max(0,Math.min(1,n))*100)/100;}
 {
   const knob=$('#demo-knob'), pad=$('#demo-xy-pad');
@@ -19827,7 +19951,7 @@ function proUnit(n){return Math.round(Math.max(0,Math.min(1,n))*100)/100;}
   set(k,z);
 }
 
-// 5. Section 09D: 分裂按钮、异步加载按钮、联体工具条组、可搜索多选组合框与气泡浮层
+// 5. Section 10D: 分裂按钮、异步加载按钮、联体工具条组、可搜索多选组合框与气泡浮层
 // 表格传入所选行，分裂按钮导出全部实验。两处的单位、精度和列顺序一致。
 function experimentFields({name,ret,dt,kl,ok}) {
   return [name,ret.toFixed(1),dt.toFixed(2),kl.toFixed(4),ok];
@@ -20125,7 +20249,7 @@ renderCombo();
   });
 }
 
-// 6. Section 09E: 色板与输入框使用同一组颜色。手柄的中心对应可用轨道的起止点。
+// 6. Section 10E: 色板与输入框使用同一组颜色。手柄的中心对应可用轨道的起止点。
 function hsvToRgb(h, s, v) {
   const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
   let r=0, g=0, b=0;
@@ -20392,7 +20516,7 @@ function rgbToHsv(r, g, b) {
   render();
 }
 
-// 8. Section 09F: 步骤、问答与文件队列
+// 8. Section 10F: 步骤、问答与文件队列
 {
   const steps=$$('#demo-pipeline .pipe-step'),lines=$$('#demo-pipeline .pipe-line');
   function showStep(index) {
@@ -20490,7 +20614,7 @@ function rgbToHsv(r, g, b) {
     const count=files.length-rejected;
     if(count){
       $('#state-import-title').textContent='已加入 '+count+' 个文件';
-      $('#state-import-summary').textContent='在第 09 节查看文件名与大小。';
+      $('#state-import-summary').textContent='在第 10 节查看文件名与大小。';
       showQueue.hidden=false;
     }
     if(rejected||!files.length)showToast('仅支持 500 MB 以内的 JSONL、PT 或 CSV 文件');
@@ -20529,7 +20653,7 @@ function rgbToHsv(r, g, b) {
   });
 }
 
-// 9. Section 09G: 复制卡片当前显示的配置和文件名。
+// 9. Section 10G: 复制卡片当前显示的配置和文件名。
 $('#copy-run-summary').addEventListener('click',e=>{
   const rows=e.currentTarget.closest('.card').querySelectorAll('.info-kv-row');
   const text=[...rows].map(row=>row.firstElementChild.textContent+'　'+row.lastElementChild.textContent).join('\n');
@@ -20543,7 +20667,7 @@ $('#copy-run-summary').addEventListener('click',e=>{
 }
 
 /* ==========================================================================
-   K. 15–18 扩展设计规范引擎：键盘焦点与对比度、物理弹簧 & Z-Index、微文案恢复、DTCG 导出
+   L. 16–18 键盘焦点与对比度、物理弹簧与图层、微文案恢复
    ========================================================================== */
 
 // --- 15A. 全局 Focus Trap（Modal / Command / Destructive Modal）与 Roving Tabindex ---
@@ -20590,7 +20714,7 @@ document.addEventListener('keydown',e=>{
   items[next].focus();
 });
 
-// 15 节焦点沙箱 + Roving Tabindex
+// 16 节焦点沙箱 + Roving Tabindex
 (function initSection15Focus() {
   const log = $('#a11y-key-log'), box = $('#a11y-sandbox');
   if (box && log) {
@@ -20693,7 +20817,7 @@ function renderContrastTable() {
   measureSurfaceBatch([...tbody.querySelectorAll('.contrast-pill,.contrast-sample')].filter(prepareSmoothSurface)).forEach(drawSmoothSurface);
 }
 
-// --- 16. 动效物理曲线、可中断阻尼弹簧、6 级 Z-Index 图层栈 ---
+// --- 17. 动效物理曲线、可中断阻尼弹簧、6 级 Z-Index 图层栈 ---
 for(const [key,cfg] of Object.entries(MOTION_PRESETS)){
   if(!cfg.ease)continue;
   const css=getComputedStyle(document.documentElement);
@@ -20897,7 +21021,7 @@ const ZSTACK_ITEMS = ZSTACK_LABELS.map(([id,name,desc])=>{
   new ResizeObserver(updateToken).observe(host);
 })();
 
-// --- 17. 内容微文案、失焦校验、5s Undo 撤销、高危输入确认与异步状态机 ---
+// --- 18. 内容微文案、失焦校验、5s Undo 撤销、高危输入确认与异步状态机 ---
 (function initSection17Recovery() {
   // 17A. 校验只影响草稿。恢复默认值可撤销，提交后才改动当前值。
   const form = $('#val-demo-form');
@@ -21042,8 +21166,8 @@ const ZSTACK_ITEMS = ZSTACK_LABELS.map(([id,name,desc])=>{
   retry.addEventListener('click',()=>runFsm(false,true));
 })();
 
-// --- 18. 共用同一份当前设置。卡片与按钮是参考尺寸，画布原尺寸在第 04 节下载。 ---
-let curExportFmt = 'dtcg';
+// --- 02. 轮廓使用当前画布参数，主题与设置快照使用全局参数。 ---
+let curExportFmt = 'svg';
 const exportFields = (keys, value) => Object.fromEntries(keys.map(k => [k,value(k)]));
 const exportStack = value => value.split(',').map(s => s.trim().replace(/^['"]|['"]$/g,''));
 
@@ -21108,7 +21232,6 @@ function exportState() {
   const angle=hasAngle?(alpha===45?'两侧各转 45°，无圆弧':(fitMode==='pure'?'原曲线接入 ':'接入 ')+scDegrees(alpha)):'无缓和接入角';
   const values=params?Object.entries(params).map(([name,value])=>' '+name+' = '+value).join(','):'';
   const initial=(scShortNames[law]??SMOOTH_LAWS[law].label)+values+(n!=null?' n = '+n:'');
-  const svgLabel=initial+' · '+topo+' · '+angle;
   const display=pageCornerCfg.degree>3?scDegreeLabel(pageCornerCfg.degree,pageCornerCfg.pieces)+'（接点 G³）':topo;
   const label=initial+' · '+display+' · '+angle;
   const capLabel=capAngle!=null?(fitMode==='pure'?'端帽原曲线接入 ':'端帽接入 ')+scDegrees(capAngle):cap?.u.kind==='circle'?'半圆端帽':'无圆弧端帽';
@@ -21116,7 +21239,7 @@ function exportState() {
     mathFont:root.dataset.math,density:pageUiCfg.density,mono:pageUiCfg.mono,surface:pageUiCfg.surface,
     motion:pageUiCfg.motion,contrast:pageUiCfg.contrast,vision:pageUiCfg.vision};
   return {meta,color,fonts,duration,easing,z,shape:{law,fitMode,segs,alpha,d,optimize,n,degree:pageCornerCfg.degree,pieces:pageCornerCfg.pieces,...(params?{params}:{})},pixelCoverage:pageCornerCfg.pixelCoverage,ctrlD,capAngle,
-    capLabel,hasAngle,label,svgLabel,display,padding,pad,topo,unit,scale,nest,buttonShape,smoothCapsule,capsuleAlpha};
+    capLabel,hasAngle,label,display,padding,pad,topo,unit,scale,nest,buttonShape,smoothCapsule,capsuleAlpha};
 }
 
 function exportSettings(s) {
@@ -21165,7 +21288,7 @@ function exportSettings(s) {
   };
 }
 
-function exportStyle(s,tailwind) {
+function exportTheme(s,tailwind) {
   const {meta:m,color,fonts,duration,easing,z,shape:q,ctrlD,capAngle,hasAngle,label,padding,pad,scale,nest,buttonShape}=s;
   const rows=(obj,prefix='')=>Object.entries(obj).map(([k,v])=>'  --'+prefix+k+': '+v+';').join('\n');
   const ui={law:q.law,degree:q.degree,pieces:q.pieces,alpha:q.alpha,segs:q.segs,fitMode:q.fitMode,optimize:q.optimize,n:q.n,params:q.params,capsuleAlpha:s.capsuleAlpha,smoothCapsule:s.smoothCapsule,pixelCoverage:s.pixelCoverage};
@@ -21188,7 +21311,7 @@ function exportStyle(s,tailwind) {
   if (tailwind) {
     const names={'bg-page':'canvas','surface-subtle':'subtle','ink-primary':'ink','ink-secondary':'ink-muted'};
     const palette=Object.fromEntries(Object.entries(color).map(([k,v])=>[names[k]||k,v]));
-    return ['@import "tailwindcss";','',title,'@theme static {',rows(palette,'color-'),rows(fontVars,'font-'),
+    return [title,'@theme static {',rows(palette,'color-'),rows(fontVars,'font-'),
       rows({'spacing-card':pad+'px','ease-standard':easing.ease,'ease-out-expo':easing['ease-out-expo'],
         'ease-in-exit':easing['ease-in-exit'],'ease-spring':easing['ease-spring']}),'}','',':root {',...variables,'}'].join('\n');
   }
@@ -21196,87 +21319,40 @@ function exportStyle(s,tailwind) {
     '  --focus-ring: '+cssVar('--focus-ring')+';','}'].join('\n');
 }
 
-function exportQt(s) {
-  const {color:c,meta:m,shape:q,label,ctrlD,buttonShape,padding}=s;
-  const ratio=getLawKFactor(curveKey(q),q.alpha,q.n), cardR=q.d/ratio;
-  const buttonR=buttonShape==='capsule'?16:ctrlD/ratio;
-  const ink=exportSRGB(c['border-hairline']);
-  const visible=m.architecture!=='editorial';
-  const border=m.architecture==='hairline'?`1px solid rgba(${parseRgb(ink.hex).join(', ')}, ${Math.round(ink.alpha*255)})`:'none';
-  const vec=name=>`ImVec4(${[...exportSRGB(c[name]).components,exportSRGB(c[name]).alpha].map(x=>x.toFixed(6)+'f').join(', ')})`;
-  return `/* Qt QSS · ${m.themeName} · ${label.replaceAll('*/','* /')}
-   原生圆弧近似。矩形按对角线位置换算半径，胶囊取半高。
-   参考尺寸为 240 × 140 px 卡片和 78 × 32 px 按钮。 */
-QWidget {
-  background-color: ${c['bg-page']};
-  color: ${c['ink-primary']};
-  font-family: ${JSON.stringify(exportStack(s.fonts.ui)[0])};
-}
-QFrame[card="true"] {
-  background-color: ${visible?c.surface:'transparent'};
-  border: ${border};
-  border-radius: ${visible?Math.round(cardR):0}px;
-  padding: ${padding};
-}
-QPushButton[primary="true"] {
-  background-color: ${c.accent};
-  color: ${c['accent-ink']};
-  border: none;
-  border-radius: ${Math.round(buttonR)}px;
-  padding: 0px 14px;
-  min-height: 32px;
-}
-QPushButton[primary="true"]:hover { background-color: ${c['accent-hover']}; }
-QPushButton[primary="true"]:pressed { background-color: ${c['accent-press']}; }
-
-// Dear ImGui · C++。在已有的 ImGui 上下文中调用 ApplyTheme()。
-void ApplyTheme() {
-  ImGuiStyle& s = ImGui::GetStyle();
-  s.WindowRounding = ${(visible?cardR:0).toFixed(3)}f;
-  s.FrameRounding = ${buttonR.toFixed(3)}f;
-  s.Colors[ImGuiCol_WindowBg] = ${vec('bg-page')};
-  s.Colors[ImGuiCol_ChildBg] = ${vec(visible?'surface':'bg-page')};
-  s.Colors[ImGuiCol_Text] = ${vec('ink-primary')};
-  s.Colors[ImGuiCol_Border] = ${vec('border-hairline')};
-}
-bool PrimaryButton(const char* label) {
-  ImGui::PushStyleColor(ImGuiCol_Button, ${vec('accent')});
-  ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ${vec('accent-hover')});
-  ImGui::PushStyleColor(ImGuiCol_ButtonActive, ${vec('accent-press')});
-  ImGui::PushStyleColor(ImGuiCol_Text, ${vec('accent-ink')});
-  const bool pressed = ImGui::Button(label, ImVec2(78.0f, 32.0f));
-  ImGui::PopStyleColor(4);
-  return pressed;
+function exportCornerStyle(current,tailwind) {
+  const {w,h,path}=current;
+  const selector=tailwind?'@utility continuous-corner':'.continuous-corner';
+  const css=`${selector} {
+  box-sizing: border-box;
+  width: ${w}px;
+  height: ${h}px;
+  clip-path: path("${path}");
 }`;
+  const imports=tailwind?'@import "tailwindcss";\n\n':'';
+  const theme=$('#export-include-theme').checked?'\n\n'+exportTheme(exportState(),tailwind):'';
+  return imports+css+theme;
 }
 
-function exportCard(s,react) {
-  const {shape,color:c,meta:m,padding}=s, label=react?s.label:s.svgLabel, hairline=m.architecture==='hairline';
-  const {hex,alpha}=exportSRGB(c['border-hairline']);
-  const title=`独立卡片示例 · 240 × 140 px · ${m.themeName} · ${label}`;
-  if (!react) {
-    const path=buildSmoothRectPath(240,140,shape);
-    const outline=hairline?`
-  <clipPath id="cardClip"><use href="#cardShape"/></clipPath>
-  <use href="#cardShape" stroke="${hex}" stroke-opacity="${alpha}" stroke-width="2" clip-path="url(#cardClip)"/>`:'';
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">
-  <title>${title.replaceAll('&','&amp;').replaceAll('<','&lt;')}</title>
-  <path id="cardShape" d="${path}" fill="${c.surface}"/>${outline}
-</svg>`;
-  }
-  const stroke=`rgba(${parseRgb(hex).join(', ')}, ${alpha})`;
+function exportCornerReact(current) {
+  const {w,h,cap,options,degree}=current;
+  const {law,params}=scState;
+  const shape={...options,law,params,degree,capsule:cap};
+  if(cap)delete shape.d;
+  const draw=cap?'() => applyAnalyticSmoothMask(box, {...shape, pixelCoverage})':`() => {
+      const size = getComputedStyle(box);
+      const side = Math.min(parseFloat(size.width), parseFloat(size.height));
+      const d = shape.d * side / ${Math.min(w,h)};
+      applyAnalyticSmoothMask(box, {...shape, d, pixelCoverage});
+    }`;
   return `import React, {useLayoutEffect, useRef} from 'react';
 import {applyAnalyticSmoothMask} from './smooth-corner.js';
 
-// ${title}。改变宽高后重新计算路径，起弯距离最多占短边的一半。
 const shape = ${JSON.stringify(shape)};
-export function SmoothCard({width=240, height=140, strokeWidth=${hairline?1:0}, pixelCoverage=${s.pixelCoverage}, children}) {
+export function ContinuousCorner({width=${w}, height=${h}, pixelCoverage=${pageCornerCfg.pixelCoverage}, style, children}) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const box = ref.current;
-    const draw = () => applyAnalyticSmoothMask(box, {
-      ...shape, pixelCoverage, strokeWidth, stroke:'${stroke}'
-    });
+    const draw = ${draw};
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(box, {box:'border-box'});
@@ -21285,70 +21361,79 @@ export function SmoothCard({width=240, height=140, strokeWidth=${hairline?1:0}, 
       observer.disconnect();
       window.removeEventListener('resize', draw);
     };
-  }, [strokeWidth, pixelCoverage]);
+  }, [pixelCoverage]);
   return (
-    <div ref={ref} style={{width, height, position:'relative', boxSizing:'border-box',
-      background:'${c.surface}', color:'${c['ink-primary']}', fontFamily:${JSON.stringify(s.fonts.ui)},
-      '--accent':'${c.accent}', '--accent-ink':'${c['accent-ink']}'}}>
-      <div style={{padding:'${padding}'}}>{children}</div>
+    <div ref={ref} style={{width, height, boxSizing:'border-box',
+      background:'${cssVar('--accent')}', color:'${cssVar('--accent-ink')}', ...style}}>
+      {children}
     </div>
   );
 }`;
 }
 
 // 保留原 dtcg 调用返回的设置字段。独立的 dtcg2025 按社区发布格式导出。
-function buildExportPayload(fmt,state=exportState()) {
+function buildExportPayload(fmt,current) {
   const file=(ext,mime,code)=>({ext,mime,code});
+  if(fmt==='dtcg'||fmt==='dtcg2025'){
+    const settings=exportSettings(exportState());
+    return fmt==='dtcg'?file('tokens.json','application/json',JSON.stringify(settings,null,2))
+      :file('theme.tokens.json','application/design-tokens+json',JSON.stringify(exportDTCG(settings),null,2));
+  }
+  current??=scCurrentOutline();
   switch(fmt) {
-    case 'dtcg': return file('tokens.json','application/json',JSON.stringify(exportSettings(state),null,2));
-    case 'dtcg2025': return file('theme.tokens.json','application/design-tokens+json',JSON.stringify(exportDTCG(exportSettings(state)),null,2));
-    case 'css': return file('design-tokens.css','text/css',exportStyle(state,false));
-    case 'tailwind': return file('theme.tailwind.css','text/css',exportStyle(state,true));
-    case 'qt': return file('theme-qt-imgui.txt','text/plain',exportQt(state));
-    case 'svg': return file('SmoothCard.svg','image/svg+xml',exportCard(state,false));
-    case 'react': return file('SmoothCard.jsx','text/plain',exportCard(state,true));
+    case 'svg': {
+      const {name,svg}=scSvgFile(current);
+      return file(name,'image/svg+xml',svg);
+    }
+    case 'react': return file('ContinuousCorner.jsx','text/plain',exportCornerReact(current));
+    case 'css': return file('continuous-corner.css','text/css',exportCornerStyle(current,false));
+    case 'tailwind': return file('continuous-corner.tailwind.css','text/css',exportCornerStyle(current,true));
   }
 }
 
 function renderLiveExporter() {
   const pre=$('#export-code-pre');
   if(!pre)return;
-  const state=exportState(), {code}=buildExportPayload(curExportFmt,state);
+  const current=scDeferred||!scShown?scOutline():scShown;
+  scExported=current;
+  const {cap,w,h,options,variable,topology,degree}=current;
+  const {code}=buildExportPayload(curExportFmt,current);
+  const react=curExportFmt==='react';
+  const sample=$('#export-outline'), path=react?current.displayPath:current.path;
+  const viewBox=`0 0 ${w} ${h}`;
+  if(sample.getAttribute('viewBox')!==viewBox)sample.setAttribute('viewBox',viewBox);
+  if(sample.firstElementChild.getAttribute('d')!==path)sample.firstElementChild.setAttribute('d',path);
   $('#export-ui').hidden=!['css','tailwind'].includes(curExportFmt);
-  $('#export-runtime').hidden=curExportFmt!=='react';
+  $('#export-runtime').hidden=!react;
   const svgControls=$('#export-svg-settings');
-  svgControls.hidden=curExportFmt!=='svg'||state.shape.degree===3;
-  if(!svgControls.hidden)for(const button of svgControls.querySelectorAll('[data-svg-segs]')){
-    const selected=+button.dataset.svgSegs===state.shape.segs;
-    button.classList.toggle('active',selected);
-    button.setAttribute('aria-pressed',String(selected));
+  svgControls.hidden=react||resolveSmoothLaw(options.law)?.kind!=='ramp';
+  if(!svgControls.hidden){
+    const label=$('#export-svg-label'), text=options.fitMode==='pure'?'每 90° 的贝塞尔段数':'每侧贝塞尔段数';
+    if(label.textContent!==text)label.textContent=text;
+    for(const button of svgControls.querySelectorAll('[data-svg-segs]')){
+      scSelectButton(button,+button.dataset.svgSegs===options.segs);
+    }
   }
-  if (pre.textContent!==code) pre.textContent=code;
-  const note={
-    dtcg:'设置 JSON · 保留旧字段',
-    dtcg2025:'DTCG 2025.10 · 应用设置见 $extensions',
-    css:'CSS 变量', tailwind:'Tailwind v4',
-    qt:'Qt 与 ImGui · 圆弧近似',
-    svg:'独立卡片示例 · 240 × 140 px',react:'独立卡片示例 · 初始 240 × 140 px'
-  };
-  const cap=state.buttonShape==='capsule' && !['svg','react'].includes(curExportFmt)
-    ? ' · 78 × 32 px 按钮，'+state.capLabel:'';
-  const meta=$('#export-live-meta'), text=note[curExportFmt]+' · '+state.meta.themeName+' · '+(curExportFmt==='svg'?state.svgLabel:state.label)+cap;
-  if (meta.textContent!==text) {
-    const parts=text.split(' · ').map((part,i)=>{
-      const span=document.createElement('span');
-      span.textContent=(i?' · ':'')+part;
-      return span;
-    });
-    meta.replaceChildren(...parts);
-  }
+  if(pre.textContent!==code)pre.textContent=code;
+  const law=scShortNames[scState.law]??SMOOTH_LAWS[scState.law].label;
+  const parts=[cap?'胶囊':'圆角正方形',w+' × '+h+' px',law];
+  if(!cap)parts.push('起弯距离 '+options.d+' px');
+  if(variable)parts.push('接入角 '+scDegrees(options.alpha));
+  if(options.n!=null)parts.push('n = '+options.n);
+  parts.push(react&&degree>3?scDegreeLabel(degree,options.pieces):topology);
+  const meta=$('#export-live-meta');
+  if(meta.textContent!==parts.join(' · '))meta.replaceChildren(...parts.map((part,i)=>{
+    const span=document.createElement('span');
+    span.textContent=(i?' · ':'')+part;
+    return span;
+  }));
 }
 
 $$('#export-svg-segs button').forEach(button=>button.addEventListener('click',()=>{
-  if(pageCornerCfg.degree===3)return;
-  pageCornerCfg.segs=+button.dataset.svgSegs;
-  renderLiveExporter();
+  applySurfaceSettings(scState,{segs:+button.dataset.svgSegs});
+  renderSmoothCorner();
 }));
+$('#export-include-theme').addEventListener('change',renderLiveExporter);
 $$('#export-fmt-seg button').forEach(b => b.addEventListener('click', () => {
   $$('#export-fmt-seg button').forEach(x=>x.classList.toggle('active',x===b));
   curExportFmt=b.dataset.efmt;
@@ -21359,11 +21444,25 @@ $('#btn-export-copy').addEventListener('click',()=>{
   const {code,ext,mime}=buildExportPayload(curExportFmt);
   copyText(code,'已复制 '+ext,{kind:ext,name:ext,mime});
 });
-$('#btn-export-download').addEventListener('click',()=>{
-  const {code,ext,mime}=buildExportPayload(curExportFmt);
+function downloadExport(fmt){
+  const {code,ext,mime}=buildExportPayload(fmt);
   downloadExperimentFile(ext,code,mime);
   showToast('已导出 '+ext);
-});
+}
+$('#btn-export-download').addEventListener('click',()=>downloadExport(curExportFmt));
+
+// file:// 页面无法可靠地下载相邻模块。复用同一次构建中的几何代码，按需还原模块导出。
+if(location.protocol==='file:'){
+  const script=document.currentScript;
+  $('#export-runtime a').addEventListener('click',event=>{
+    const body=script.textContent.match(/^\/\/ BEGIN generated geometry\n([\s\S]*?)\n\/\/ END generated geometry$/m);
+    if(!body)return;
+    event.preventDefault();
+    const lines=body[1].split('\n');
+    for(const i of SC_RUNTIME.exports)lines[i]='export '+lines[i];
+    downloadExperimentFile('smooth-corner.js',lines.join('\n')+SC_RUNTIME.tail,'text/javascript');
+  });
+}
 
 // 等宽字体、表面、动效和视觉模拟可独立于主题切换。窄屏时卡片内边距也会变化。
 new MutationObserver(renderLiveExporter).observe(document.documentElement,{
@@ -22014,7 +22113,7 @@ function mountStrokeInspection(getProfile) {
     if (apply.getAttribute('aria-disabled')==='true') return;
     setPageCorner(cfg(),{fromLab:true});
     updateStatus();
-    showToast('已更新全站控件，第 04 节 SVG 参数保持不变');
+    showToast('已更新全站控件，第 01 节 SVG 参数保持不变');
   });
   // Inspect the geometry actually used for each laid-out control. An element
   // can keep the law and degree but use a smaller angle on a narrow cap.

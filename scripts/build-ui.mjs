@@ -59,7 +59,15 @@ const data = jsonFiles(fixtures).flatMap(name => {
     return 'const ' + key + ' = ' + JSON.stringify(value).replaceAll('<', '\\u003c') + ';';
   })];
 }).join('\n');
-const specimen = embedScript(page, 'specimen data', data);
+// A local file link can navigate to the module instead of downloading it.
+// Reuse the embedded geometry and keep only the missing ESM lines and mask code.
+const shared = source.slice(0, source.indexOf('// END shared geometry')).trimEnd();
+const runtime = {
+  exports: shared.split('\n').flatMap((line, i) => line.startsWith('export ') ? [i] : []),
+  tail: source.slice(shared.length)
+};
+const specimen = embedScript(page, 'specimen data',
+  data + '\nconst SC_RUNTIME = ' + JSON.stringify(runtime).replaceAll('<', '\\u003c') + ';');
 // Only the offline specimen embeds the optional canvas backend. Ordinary
 // bindContinuousUI users pay neither its shader size nor a WebGL context.
 const batch = assembleCornerLayer(read);

@@ -80,7 +80,7 @@
 
 ### 标签页和其他圆角表面
 
-[第 06 节](../specimen.html#surface-tabs)可检查标签列表、选中底色和描边。键盘左右移动焦点，Home 和 End 跳到首尾，Tab 进入对应内容。焦点线画在内侧。选择动画只移动底色，保持文字、点击区和端部曲线不变。减少动态效果时直接切换。
+[第 07 节](../specimen.html#surface-tabs)可检查标签列表、选中底色和描边。键盘左右移动焦点，Home 和 End 跳到首尾，Tab 进入对应内容。焦点线画在内侧。选择动画只移动底色，保持文字、点击区和端部曲线不变。减少动态效果时直接切换。
 
 引入 [基础样式](../templates/base.css)，用 [bindContinuousUI](../docs/api.md#continuous-ui) 接管 `role="tab"`、`.ds-tab`、`.ds-btn`、`.ds-card` 以及系统控件。`.ds-toolbar` 内的 `[role="tab"]` 由工具栏组接管并沿用工具栏选中态，不会与独立标签样式冲突。`<details>` 展开、切换显隐类名和字体就绪后会自动重绘可见轮廓；卡片、按钮、标签栏、弹层和输入框外层也可用 `data-continuous` 标记。菜单浮层放在裁切容器之外。新组件须在窄屏、键盘聚焦、动态插入和切换主题后复查。
 
@@ -110,13 +110,13 @@
 
 [基础样式](../templates/base.css)内置了零特异度的常用报告与数据基元：`.ds-btn`（含 `-primary`、`-ghost`、`-danger`、`-sm`、`-lg`、`-toolbar`）、`.ds-card`、`.ds-table-wrap` / `.ds-table`（`th.num` 与 `td.num` 统一右对齐且启用等宽数字）、`details.ds-fold` / `.ds-accordion`、`.ds-legend` / `.ds-legend-item` 以及 `.ds-with-sidenotes` / `.ds-sidenote`（宽屏双栏、窄屏自动折为单栏并约束主栏最小宽度）。
 
-[第 09 节](../specimen.html#sec-pro-controls)按操作方式组织控件。
+[第 10 节](../specimen.html#sec-pro-controls)按操作方式组织控件。
 
 - [数值框](../specimen.html#numeric-controls)可拖动微调，按住 `Shift` 降低步长，双击键入。进度色和输入区共用外框。三轴向量的两个外端随外框转弯，轴与轴之间保持直边。
 - 双端滑块调节上下限，拖动中间选区整体平移。离散档位用刻度表示。旋钮和二维坐标板在邻近位置显示读数。
 - 多选框用回车添加选项，退格删除。键入时整框高亮，焦点移到移除按钮时只标记该按钮。下拉菜单关闭后，焦点回到触发按钮。
 - [导出菜单](../specimen.html#demo-split-btn)把选格式和执行导出分开。进度、成功和失败在操作附近反馈。
-- 文件示例与[第 03 节](../specimen.html#sec-space)共用本地队列。只读取文件名和大小，进度为演示。指标卡、键值卡、带插图的卡片和紧凑列表各自保留一个主要读数或操作。
+- 文件示例与[第 05 节](../specimen.html#sec-space)共用本地队列。只读取文件名和大小，进度为演示。指标卡、键值卡、带插图的卡片和紧凑列表各自保留一个主要读数或操作。
 
 ### 日期范围
 

@@ -42,7 +42,7 @@
     "test:dense": "node tests/corner-fit.mjs --dense",
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts src/continuous-ui.d.ts",
     "test:surfaces": "node tests/surface-layer.mjs",
-    "test:ui": "node tests/curve-menu.cjs && node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
+    "test:ui": "node tests/curve-menu.cjs && node tests/corner-export.cjs && node tests/specimen-ui.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
     "fit": "node scripts/fit/cli.mjs",
     "fit:high": "node scripts/fit/high-order.mjs",
     "fit:archive": "node scripts/fit/archive.mjs",

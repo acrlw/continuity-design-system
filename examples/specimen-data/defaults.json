@@ -21,12 +21,12 @@
     "smoothCapsule": true
   },
   "CANVAS_DEFAULTS": {
-    "view": "corner",
+    "view": "rect",
     "capSize": "compact",
     "straight": null,
     "ruler": false,
     "guide": false,
-    "d": 54,
+    "d": 373,
     "t": 16,
     "compactAlpha": null,
     "colored": false,

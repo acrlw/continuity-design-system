@@ -146,7 +146,7 @@ Each of up to four numeric controls declares `label`, `min`, `max`, `step` and `
 
 Use `F(u)` without controls or `F(u, { mix })` with named controls. The compiler accepts arithmetic, comparisons, conditional expressions, local `const` declarations and [selected Math functions](../scripts/lib/curve-definitions.mjs). It rejects imports, side effects and arbitrary JavaScript in a definition. It samples curvature and symmetry before emitting code. Sampling cannot prove continuity for every input. Run `npm run test:dense` and `npm run test:ui` to check the fitted paths and controls. Direct path constructors require a separate geometry implementation.
 
-`npm run build:ui` alone registers a new profile for live fitting. It assembles existing fits and rejects obsolete data. The builder writes the profile and fit registries, declarations, browser bundle, offline specimen and `spec.json` profile metadata. Keep the module and `spec.json` from the same build when using a section 18 snapshot. The snapshot contains the ID and values under `shape.cornerLaw` and `shape.params`. It does not contain executable code.
+`npm run build:ui` alone registers a new profile for live fitting. It assembles existing fits and rejects obsolete data. The builder writes the profile and fit registries, declarations, browser bundle, offline specimen and `spec.json` profile metadata. Keep the module and `spec.json` from the same build when using a section 15 snapshot. The snapshot contains the ID and values under `shape.cornerLaw` and `shape.params`. It does not contain executable code.
 
 ## Insets
 

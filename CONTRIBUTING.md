@@ -13,7 +13,7 @@
 | 曲线构造、内缩、路径输出 | 在 `src/geometry/` 修改算法，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
 | 公共 API | 同步 [类型声明](src/smooth-corner.d.ts)、[界面类型](src/continuous-ui.d.ts)和 [API 参考](docs/api.md)，运行 `npm run test:types` 与 `npm test` |
 | 组件、裁切、描边或交互 | 改动适配器源码后运行 `npm run build:ui`，再执行浏览器测试 |
-| 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 18 节导出的设置，按需重新生成图版与手册 |
+| 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 15 节导出的设置，按需重新生成图版与手册 |
 
 [示例数据](examples/specimen-data/defaults.json)按用途分文件存放。只把静态值写进 JSON，交互状态从默认值复制。主题、示例图标、表格数据与预设供样本页使用，几何模块不会加载它们。
 
@@ -48,11 +48,13 @@ npm run test:dense
 
 ```sh
 npx playwright install webkit
+WEBKIT=1 node tests/corner-export.cjs
 WEBKIT=1 node tests/specimen-ui.cjs
 WEBKIT=1 node tests/continuous-ui.cjs
 WEBKIT=1 node tests/outline-width.cjs
 ```
 
+- [圆角导出测试](tests/corner-export.cjs)核对 1024 px 图标、精确输入、短胶囊、预览、复制和下载内容。
 - [样本测试](tests/specimen-ui.cjs)覆盖全局设置、局部预览和浮层交互。[组件测试](tests/continuous-ui.cjs)覆盖标签切换、焦点线、减弱动效、动态插入和卸载。
 - `npm run test:ui` 包含[描边测试](tests/outline-width.cjs)，在 0.75×、1×、1.1×、1.25×、1.5×、1.75×、2× 和 3× 下测量配色卡与大面板的像素覆盖率，在分数倍率下另检查胶囊端帽与控件直边。复现渲染差异时，请注明浏览器版本、设备像素比及像素抗锯齿开关状态。
 
@@ -76,7 +78,7 @@ npm run handbook
 python3 scripts/prepare-pdf.py
 ```
 
-- [参数采集](scripts/capture-design.cjs)读取样本第 18 节的实际默认值及各主题颜色，合并 [基础参数](tokens/primitives.json)、[动效和可访问性参数](tokens/motion-and-layers.json)与[媒介规范](rules/media.json)。
+- [参数采集](scripts/capture-design.cjs)读取样本第 15 节的实际默认值及各主题颜色，合并 [基础参数](tokens/primitives.json)、[动效和可访问性参数](tokens/motion-and-layers.json)与[媒介规范](rules/media.json)。
 - [图版脚本](scripts/art.mjs)调用几何模块与[接点测量函数](scripts/lib/join-study.mjs)，生成 [README 与手册共用的曲率图](docs/continuous-corners.svg)。修改拟合后请比较测量值，再核对刻度、标注和曲线的位置。
 - [手册源稿](scripts/build-handbook.mjs)生成 HTML 和 PDF。请在源稿中修改正文与布局，避免下次构建覆盖手工改动。
 - [PDF 检查](scripts/prepare-pdf.py)需要 Python 3 与 pypdf 6.x。它替换浏览器写入的文档信息，检查 20 张 A4 页面的尺寸和文本，并核对 19 个内部目标。生成环境需要中文字体。提交前逐页检查缺字、图注、分页和目录跳转。
@@ -85,7 +87,7 @@ python3 scripts/prepare-pdf.py
 
 GitHub Pages 从 `main` 分支根目录发布静态文件。保留 `.nojekyll`，以便原样提供模板和样本。站点根入口 [index.html](index.html) 将查询参数和片段传给 [完整样本](specimen.html)。[双语几何演示](playground.html) 使用 ES 模块。
 
-在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开[全局圆角对照](http://127.0.0.1:8000/?settings=corners#sec-ui)检查第 06 节的标签与按钮，再打开[双语演示](http://127.0.0.1:8000/playground.html)检查语言切换和导出。移动文件或更改章节 ID 时，运行 `npm test` 核对中英文 README 的线上链接。
+在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开[全局圆角对照](http://127.0.0.1:8000/?settings=corners#sec-ui)检查第 07 节的标签与按钮，再打开[双语演示](http://127.0.0.1:8000/playground.html)检查语言切换和导出。移动文件或更改章节 ID 时，运行 `npm test` 核对中英文 README 的线上链接。
 
 发布工具可用 `node tests/project.mjs --stdin < draft.html` 在写入仓库前检查候选页面。检查覆盖内联几何、目录顺序、相对链接与定位锚点。它不会执行页面脚本。实际渲染和交互由浏览器测试验证。
 
