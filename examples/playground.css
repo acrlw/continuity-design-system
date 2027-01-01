@@ -17,6 +17,10 @@
 body { width: min(1232px, 94%); margin: auto; padding-bottom: 2rem }
 h1, h2, ul, fieldset, legend { margin: 0; padding: 0 }
 button, select, input, a { color: inherit; font: inherit; cursor: pointer; margin: 0 }
+:where(button, select, input, a, label, summary) { -webkit-tap-highlight-color: transparent }
+@media (any-pointer:coarse) {
+  :where(button:enabled, a[href], summary):active { opacity:.72 }
+}
 button, select { border: 0; padding: 0; background: transparent }
 a { text-decoration: none }
 a:hover, summary:hover { text-decoration: underline; text-underline-offset: 4px }

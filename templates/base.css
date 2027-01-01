@@ -1,6 +1,17 @@
 /* Continuity 设计系统基础样式表 · 8 套主题 · 6 组中英文字体 · 3 种数学字体 */
 
 
+/* 保留原生命中范围。按压反馈由控件自身绘制，避免系统方块覆盖选中层。 */
+:where(button, a[href], summary, label, input, select, textarea, [role=button], [role=tab], [role=option],
+  .ds-btn, .ds-toolbar, .ds-option-list, [data-continuous]) {
+  -webkit-tap-highlight-color:transparent;
+}
+@media (any-pointer:coarse) {
+  :where(button:enabled, a[href], summary, [role=button], [role=tab], [role=option]):where(:not([aria-disabled=true])):active {
+    opacity:.72;
+  }
+}
+
 :root {
   --type-caption: 12px;
   --type-note: 13px;

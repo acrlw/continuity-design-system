@@ -52,6 +52,7 @@ WEBKIT=1 npm run test:ui
 ```
 
 - [圆角导出测试](tests/corner-export.cjs)核对 1024 px 图标、精确输入、短胶囊、预览、复制和下载内容。
+- [移动端测试](tests/mobile-canvas.cjs)检查触屏高亮、图标工具栏、画布边界、横竖屏切换和退出时的焦点。Chrome 还会模拟双指缩放与单指平移。
 - [样本测试](tests/specimen-ui.cjs)覆盖全局设置、局部预览和浮层交互。[组件测试](tests/continuous-ui.cjs)覆盖标签切换、焦点线、减弱动效、动态插入和卸载。
 - [工具栏测试](tests/toolbar.cjs)沿按钮公共边检查热区、切换时序与键盘操作。[界面走查测试](tests/interface-review.cjs)核对列对齐、字号、控件尺寸、浮层和焦点返回，也检查离屏内容在窗口收窄后是否撑开页面。验证方法见[界面走查](rules/interface-review.md)。
 - `npm run test:ui` 包含[描边测试](tests/outline-width.cjs)，在 0.75×、1×、1.1×、1.25×、1.5×、1.75×、2× 和 3× 下测量配色卡与大面板的像素覆盖率，在分数倍率下另检查胶囊端帽与控件直边。复现渲染差异时，请注明浏览器版本、设备像素比及像素抗锯齿开关状态。

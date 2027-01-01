@@ -25,8 +25,16 @@ async function check(browser,width) {
   const sample=()=>at('#export-outline path').first().getAttribute('d');
   const edit=async(id,number,action='Enter')=>{
     const out=get(id+'-val'),input=get(id+'-input');
+    const plain=()=>out.evaluate(el=>{
+      const button=el.closest('button'),style=getComputedStyle(button);
+      return style.textAlign==='right'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&
+        style.visibility==='visible'&&!button.closest('.ds-input-wrap')&&
+        !button.parentElement.querySelector('.sc-value-field:not([hidden])');
+    });
+    assert.ok(await plain(),id+' should show a plain right-aligned value');
     const before=(await get(id).boundingBox()).width;
     await (mobile?out.tap():out.click());
+    assert.ok(await out.isHidden(),id+' should show only one value while editing');
     assert.ok(await input.evaluate(el=>el===document.activeElement && el.selectionEnd===el.value.length));
     assert.ok(await input.evaluate(el=>{
       const field=el.closest('.ds-input-wrap.sc-active');
@@ -38,7 +46,7 @@ async function check(browser,width) {
     if(action==='blur')await input.blur();
     else await input.press(action);
     await frame();
-    assert.ok(!await input.isVisible());
+    assert.ok(!await input.isVisible()&&await plain(),id+' should return to the plain value after '+action);
   };
   const download=async s=>{
     const [item]=await Promise.all([page.waitForEvent('download'),click(s)]);

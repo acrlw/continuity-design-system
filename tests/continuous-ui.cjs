@@ -90,6 +90,10 @@ async function checkTabs(page) {
   assert.equal(await repo.count(), 1, 'Show one repository link at each viewport size');
   assert.equal(await repo.getAttribute('href'), 'https://github.com/acrlw/continuity-design-system');
   assert.equal(await repo.getAttribute('target'), '_blank');
+  assert.ok(await repo.locator('svg use[href="#repo-mark"]').evaluate(mark => {
+    const {width,height}=mark.getBoundingClientRect();
+    return width>=16 && height>=16;
+  }), 'The repository icon should be drawn in both the sidebar and the floating toolbar');
   const inView = () => repo.evaluate(a => {
     const r = a.getBoundingClientRect();
     return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;

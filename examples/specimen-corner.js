@@ -48,10 +48,10 @@ function scBindValue(range) {
   input.enterKeyHint='done';
   input.autocomplete='off';
   input.setAttribute('aria-label',label+(unit?'（'+unit+'）':''));
-  input.hidden=true;
+  field.hidden=true;
   input.setAttribute('aria-describedby','sc-edit-help');
-  output.before(field);
-  field.append(button,input);
+  output.before(field,button);
+  field.append(input);
   button.append(output);
   let original;
   button.addEventListener('click',()=>{
@@ -59,20 +59,18 @@ function scBindValue(range) {
     original=scNumber(range.valueAsNumber/factor);
     input.value=original;
     input.title=scNumber(+range.min/factor)+' – '+scNumber(+range.max/factor)+' '+unit+' · 回车确认，Esc 取消';
-    button.hidden=true;
-    input.hidden=false;
+    field.hidden=false;
     updateSingleSmoothSurface(field);
     input.focus({preventScroll:true});
     input.select();
   });
   function close(commit,returnFocus){
-    if(input.hidden)return;
+    if(field.hidden)return;
     // Hide before moving focus so blur cannot commit a cancelled edit.
     // Accept a value copied from a readout, including its own unit or full-width digits.
     let raw=input.value.normalize('NFKC').trim().replace(',','.');
     if(unit&&raw.toLowerCase().endsWith(unit))raw=raw.slice(0,-unit.length).trimEnd();
-    input.hidden=true;
-    button.hidden=false;
+    field.hidden=true;
     if(returnFocus)button.focus({preventScroll:true});
     if(!commit||raw===original||!raw||range.disabled)return;
     const value=Number(raw);
