@@ -110,10 +110,11 @@ async function check(page, segs) {
         const pickers=$$('#sc-pick-layer [data-sc-pick]');
         const outer=$('#sc-base-layer [data-sc-outline]')?.getAttribute('d');
         const {w,h,options}=scShown;
-        const straight=$('#sc-base-layer > path');
+        const edge=$('#sc-base-layer > .sc-edge');
         return {
-          sides:scState.view!=='rect'||options.n==null||!!straight&&
-            Math.abs(straight.getTotalLength()-2*(w+h-4*smoothRectExtent(w,h,options.d)))<.01,
+          sides:scState.view!=='rect'||!!edge&&(scState.colorMode==='mono'
+            ? edge.getAttribute('d')===outer
+            : options.n==null||Math.abs(edge.getTotalLength()-2*(w+h-4*smoothRectExtent(w,h,options.d)))<.01),
           hits:pieces.length>0 && pieces.length===pickers.length && pieces.every((piece,i)=>{
             const target=pickers[i];
             return piece.dataset.inspectPiece===target.dataset.scPick && typeof target.onclick==='function' &&

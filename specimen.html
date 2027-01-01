@@ -547,7 +547,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   margin: 0;
   appearance: none; -webkit-appearance: none;
   width: 100%; height: 4px; border-radius: 999px; outline: none; cursor: pointer;
-  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), var(--surface-soft) var(--pct, 50%), var(--surface-soft) 100%);
+  background: linear-gradient(to right, var(--range-ink,var(--accent)) var(--pct,50%), var(--surface-soft) var(--pct,50%));
 }
 .range-slot {position:relative;display:flex;align-items:center;min-width:0;width:100%;}
 .range-slot:has(#detent-slider) {width:calc(100% - 16px);margin-inline:8px;}
@@ -556,7 +556,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .range-rail.sc-surface {position:absolute;inset-inline:0;width:100%;height:4px;pointer-events:none;background:var(--surface-soft);}
 :is(.sc-adjust,#sc-float-pop) .range-rail {height:3px;}
 @media (forced-colors:none) {
-  .range-slot .range-rail {background:linear-gradient(to right,var(--accent) var(--pos),var(--surface-soft) var(--pos));}
+  .range-slot .range-rail {background:linear-gradient(to right,var(--range-ink,var(--accent)) var(--pos),var(--surface-soft) var(--pos));}
   .range-slot .ds-range {background:none;min-height:24px;border-radius:0;}
   .range-slot input.ds-range:focus-visible {outline:none!important;border-radius:0!important;}
   .range-slot input.ds-range:focus-visible::-webkit-slider-thumb {
@@ -569,23 +569,29 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 @media (forced-colors:active) {.range-slot .range-rail {display:none;}}
 .ds-range::-webkit-slider-thumb {
   appearance: none; -webkit-appearance: none;
-  width: 15px; height: 15px; border-radius: 50%;
-  background: var(--surface); border: 1.6px solid var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); cursor: pointer;
+  box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--surface); border: 1.6px solid var(--range-ink,var(--accent));
+  box-shadow: var(--range-shadow,0 1px 4px rgba(0, 0, 0, 0.14)); cursor: inherit;
   transition: transform 0.12s var(--ease);
 }
-.ds-range::-webkit-slider-thumb:hover { transform: scale(1.12); }
+.ds-range:enabled::-webkit-slider-thumb:hover { transform: scale(1.12); }
 .ds-range::-moz-range-thumb {
-  width: 15px; height: 15px; border-radius: 50%;
-  background: var(--surface); border: 1.6px solid var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); cursor: pointer;
+  box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--surface); border: 1.6px solid var(--range-ink,var(--accent));
+  box-shadow: var(--range-shadow,0 1px 4px rgba(0, 0, 0, 0.14)); cursor: inherit;
 }
 
 .ds-check:focus-visible, .ds-radio:focus-visible, .ds-range:focus-visible {
   outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px; box-shadow:none;
 }
 .ds-range:focus-visible {outline-offset:5px;}
-:is(.ds-check,.ds-radio,.ds-range):disabled {cursor:default;opacity:.56;}
+:is(.ds-check,.ds-radio):disabled {cursor:default;opacity:.56;}
+/* 轨道和滑块分层绘制。只调淡进度与边框，滑块中心始终遮住轨道。 */
+.ds-range:disabled {cursor:default;opacity:1;}
+.ds-range:disabled, .range-slot:has(> .ds-range:disabled) {
+  --range-ink:color-mix(in srgb,var(--accent) 40%,var(--surface-soft));
+  --range-shadow:none;
+}
 @media (prefers-reduced-motion:reduce) {
   .ds-check, .ds-radio {transition:none;}
   .ds-range::-webkit-slider-thumb {transition:none;}
@@ -1383,7 +1389,8 @@ html[data-motion="normal"][data-page-ready] {scroll-behavior:smooth;}
 }
 .palette-card:hover { background: var(--surface-subtle); }
 .palette-card.active { background: var(--accent-soft); }
-.palette-strip { display: grid; grid-template-columns: 2fr 2fr 1.2fr 1fr; height: 22px; overflow: hidden; }
+/* 24px 在 125%、150% 和 175% 下都占整数行设备像素，避免内外蒙版错开。 */
+.palette-strip { display: grid; grid-template-columns: 2fr 2fr 1.2fr 1fr; height: 24px; overflow: hidden; }
 .palette-name { font-size: 13px; font-weight: 600; color: var(--ink-primary); }
 .palette-mood { font-size: 11.5px; color: var(--ink-note); }
 
@@ -3944,8 +3951,13 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
   display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:0 0 12px;
   font-size:12px;color:var(--ink-secondary);
 }
-#export-svg-segs {display:grid;grid-template-columns:repeat(3,minmax(42px,1fr));min-width:min(164px,100%)}
+#export-svg-settings:not([hidden]) {margin:0;gap:8px;flex-wrap:nowrap;}
+#export-svg-label {white-space:nowrap;}
+#export-svg-segs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:164px;}
 #export-svg-segs button {min-height:28px;padding-inline:8px;font-variant-numeric:tabular-nums}
+@container exports (max-width: 751px) {
+  #export-svg-settings:not([hidden]) {order:1;justify-content:space-between;width:100%;}
+}
 @container exports (max-width: 520px) {
   #export-fmt-seg {
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;
@@ -3955,22 +3967,51 @@ html[data-dialog-open] #toast, #settings-wrap.open ~ #toast {visibility:hidden;}
   #export-fmt-seg button.active {background:var(--accent-soft);color:var(--accent-fg,var(--accent));box-shadow:none;}
   #export-fmt-seg button:not(.active):hover {background:var(--surface-hover);}
   #sec-export .export-actions {width:100%;justify-content:flex-end;}
-  #sec-export .export-code-pre {padding:10px 11px;white-space:pre-wrap;overflow-wrap:anywhere;}
+  #sec-export .export-actions > button {flex:1;}
+  #export-svg-segs {min-width:0;flex:1;max-width:195px;}
+  #export-svg-segs button {padding-inline:2px;}
+  #export-svg-settings:not([hidden]) {gap:4px 8px;}
+  #sec-export .export-code-pre {padding-inline:11px;}
 }
 @container exports (max-width: 246px) {
   #export-fmt-seg button {font-size:11px;}
   #sec-export .export-actions > button {flex:1;padding-inline:6px;}
 }
 
-.export-body {display:grid;grid-template-columns:clamp(122px,17cqi,164px) minmax(0,1fr);gap:18px;align-items:center;}
-#export-outline {display:block;width:100%;height:clamp(122px,17cqi,164px);}
-#export-code-pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:clamp(160px,22cqi,240px);}
+#sec-export [hidden] {display:none!important;}
+.export-body {
+  --preview-height:280px;
+  display:grid;grid-template-columns:clamp(235px,29cqi,288px) minmax(0,1fr);gap:14px;
+}
+.export-preview {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:color-mix(in srgb,var(--accent) 5%,var(--surface-subtle));padding:14px 10px;
+}
+#export-outline {
+  display:block;width:100%;height:calc(var(--preview-height) - 80px);
+  filter:drop-shadow(0 1px 2px rgba(18,45,79,.07)) drop-shadow(0 5px 6px rgba(18,45,79,.07));
+}
+#export-art {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,238px);
+  padding:3px;gap:0;background:color-mix(in srgb,var(--ink-primary) 7%,transparent);
+}
+#export-art button {padding:0 3px;min-width:0;min-height:29px;font-size:12px;}
+/* 滚动区域止于内边距，整行显示代码，避免字符贴住描边。 */
+#export-code-pre {
+  white-space:pre-wrap;overflow-wrap:anywhere;padding-block:0;line-height:18px;
+  height:calc(var(--preview-height) - 28px);max-height:none;
+}
+@container exports (max-width:860px) {
+  .export-body {--preview-height:244px;}
+}
 @container exports (max-width:520px) {
-  .export-body {grid-template-columns:minmax(0,1fr);gap:14px;}
-  #export-outline {height:118px;}
+  .export-body {grid-template-columns:minmax(0,1fr);gap:12px;}
+  #export-outline {height:152px;}
+  #export-code-pre {height:144px;}
+  #export-art button {min-height:32px;}
 }
 .export-code-shell {
-  border-radius: 10px; overflow: hidden;
+  border-radius: 10px; overflow: hidden; padding-block:14px;
   background: var(--surface); border: 1px solid var(--border-hairline);
 }
 .export-code-pre {
@@ -4268,6 +4309,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-zoom { display:flex;align-items:center;gap:1px;pointer-events:auto; padding:3px;
   background:var(--surface);border:1px solid var(--border-hairline); }
 .sc-zoom .sc-fb-btn {width:36px;height:25px;padding:0;line-height:1;font-size:15px;}
+#sc-tb-outline {width:74px;font-size:12px;white-space:nowrap;}
 #sc-zoom-reset {width:50px; font-size:11.5px;}
 .sc-canvas-foot { position:static; display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px; margin:3px 13px 8px; color:var(--ink-secondary);font-size:11.5px; white-space:nowrap; }
 #sc-stats-foot {justify-self:end;font-variant-numeric:tabular-nums;}
@@ -4300,7 +4342,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 .sc-gain .sc-value-field {width:58px;}
 .sc-gain .sc-readout {padding-inline:4px;}
 @media (pointer:coarse) {.sc-entry {font-size:16px;}}
-.sc-adjust .ds-range, #sc-float-pop .ds-range { height:30px; min-width:0; cursor:ew-resize; background-size:100% 3px;background-position:center;background-repeat:no-repeat; }
+.sc-adjust .ds-range:enabled, #sc-float-pop .ds-range:enabled {cursor:ew-resize;}
+.sc-adjust .ds-range, #sc-float-pop .ds-range { height:30px; min-width:0; background-size:100% 3px;background-position:center;background-repeat:no-repeat; }
 .sc-adjust .ds-range:focus-visible, #sc-float-pop .ds-range:focus-visible {outline:2px solid var(--accent);outline-offset:1px;border-radius:5px;}
 .sc-cap-row {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:34px;}
 #sc-cap-size button {min-height:26px;font-size:12px;padding:4px 10px;font-variant-numeric:tabular-nums;}
@@ -4319,8 +4362,11 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
 #sc-canvas-shell[data-color="mono"] .comb-band {fill:var(--sc-comb)}
 #sc-canvas-shell[data-color="mono"] .sc-piece:not(.is-highlight){opacity:1}
 #sc-canvas-shell[data-color="mono"] .sc-piece.is-highlight .comb-band {fill-opacity:.085}
-#sc-canvas-shell[data-color="mono"] .sc-piece.is-highlight .piece-outline {stroke-width:2.5}
-#sc-canvas-shell[data-color="mono"] .piece-outline {stroke-width:1.85}
+#sc-kappa-svg[aria-disabled="true"] {cursor:default;pointer-events:none;}
+/* 单色时直边和曲线沿原始轮廓一次描完，分段路径仅供取点。 */
+#corner-svg .sc-edge {stroke-width:2.2px;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+#sc-canvas-shell[data-color="mono"] .sc-edge {stroke-width:1.5px;}
+#sc-canvas-shell[data-color="mono"] .piece-outline {display:none;}
 /* 高段数拖动时，WebKit 对每条路径单独做 non-scaling-stroke 成本较高。
    画布使用等比缩放，同一帧所有分段可以共用一个屏幕像素的长度。 */
 @supports (-webkit-backdrop-filter: blur(0)) {
@@ -4328,7 +4374,6 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   #corner-svg.sc-live-strokes .comb-teeth {stroke-width:calc(.85 * var(--sc-screen-px))}
   #corner-svg.sc-live-strokes .comb-envelope {stroke-width:calc(1.35 * var(--sc-screen-px))}
   #corner-svg.sc-live-strokes .piece-outline {stroke-width:calc(2.2 * var(--sc-screen-px))}
-  #sc-canvas-shell[data-color="mono"] #corner-svg.sc-live-strokes .piece-outline {stroke-width:calc(1.85 * var(--sc-screen-px))}
   /* 在两种单位间切换时不能对线宽插值。 */
   #corner-svg:not(.has-active-piece) :is(.comb-teeth,.comb-envelope) {transition-property:stroke-opacity}
 }
@@ -4594,7 +4639,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
   .sc-zoom {grid-column:2;grid-row:1/3;align-self:center;}
   #sc-stats-foot {grid-column:1;justify-self:start;}
 }
-@container corner-frame (max-width:335px) {
+@container corner-frame (max-width:440px) {
+  #sc-tb-outline {width:65px;}
   .sc-canvas-foot{display:flex;flex-direction:column;gap:6px;margin:5px 4px 8px;}
   .sc-legend{justify-content:center;gap:11px;}
   .sc-legend span {gap:4px;}
@@ -4856,7 +4902,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
     <section class="section" id="sec-corner">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">01</span><h2 class="sec-title">连续圆角与胶囊体</h2></div>
-        <span class="sec-hint">点数值直接输入，按 Esc 取消。点轮廓或曲率图锁定读数。</span>
+        <span class="sec-hint">点数值直接输入，按 Esc 取消。<span id="sc-probe-hint">点轮廓或曲率图锁定读数。</span></span>
       </div>
 
       <div class="card sc-surface" data-sc-d="28">
@@ -4870,7 +4916,7 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
               <button type="button" id="sc-svg-choice" data-sdegree="3" aria-pressed="false" aria-expanded="false" aria-controls="sc-fit-panel" title="预览并设置 SVG 下载路径">SVG<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button>
             </div>
             <button type="button" class="ds-btn ds-btn-sm" id="btn-download-sc-svg">
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载 SVG
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span id="sc-download-label">下载图标 SVG</span>
             </button>
           </header>
 
@@ -4955,7 +5001,8 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
               <svg id="corner-svg" class="sc-canvas-svg" viewBox="0 0 520 350" role="img" aria-label="外框、内框与曲率梳" aria-describedby="sc-gesture-hint"></svg>
               <div class="sc-canvas-foot">
                 <span class="sc-legend"><span>外框</span><span id="sc-name-inner">等距内框</span><span id="sc-name-comb">曲率梳</span></span>
-              <div class="sc-zoom ds-toolbar" role="group" aria-label="画布缩放">
+              <div class="sc-zoom ds-toolbar" role="group" aria-label="画布显示与缩放">
+                <button type="button" class="sc-fb-btn" id="sc-tb-outline" aria-pressed="false" title="隐藏辅助图层并暂停取点">只看轮廓</button>
                 <button type="button" class="sc-fb-btn" id="sc-zoom-out" aria-label="缩小" title="缩小"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10h12"/></svg></button>
                 <button type="button" class="sc-fb-btn num" id="sc-zoom-reset" title="复位视图" aria-label="100%，复位视图">100%</button>
                 <button type="button" class="sc-fb-btn" id="sc-zoom-in" aria-label="放大" title="放大"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10h12M10 4v12"/></svg></button>
@@ -5169,16 +5216,24 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
     <section class="section" id="sec-export">
       <div class="sec-head">
         <div class="sec-title-wrap"><span class="sec-num num">02</span><h2 class="sec-title">样式导出</h2></div>
-        <span class="sec-hint">按画布原尺寸导出外框。</span>
+        <span class="sec-hint">按画布原尺寸导出。</span>
       </div>
 
       <div class="card sc-surface" data-sc-d="28">
         <div class="export-head">
-          <div class="ds-seg ds-toolbar" id="export-fmt-seg">
-            <button type="button" class="active" data-efmt="svg">SVG</button>
-            <button type="button" data-efmt="react">React</button>
-            <button type="button" data-efmt="css">CSS</button>
-            <button type="button" data-efmt="tailwind" title="Tailwind v4">Tailwind</button>
+          <div class="ds-seg ds-toolbar" id="export-fmt-seg" role="group" aria-label="导出格式">
+            <button type="button" class="active" aria-pressed="true" data-efmt="svg">SVG</button>
+            <button type="button" aria-pressed="false" data-efmt="react">React</button>
+            <button type="button" aria-pressed="false" data-efmt="css">CSS</button>
+            <button type="button" aria-pressed="false" data-efmt="tailwind" title="Tailwind v4">Tailwind</button>
+          </div>
+          <div id="export-svg-settings" hidden>
+            <span id="export-svg-label">每侧贝塞尔段数</span>
+            <div class="ds-seg ds-toolbar" id="export-svg-segs" role="group" aria-labelledby="export-svg-label">
+              <button type="button" data-svg-segs="4" aria-pressed="true" class="active">4C</button>
+              <button type="button" data-svg-segs="8" aria-pressed="false">8C</button>
+              <button type="button" data-svg-segs="16" aria-pressed="false">16C</button>
+            </div>
           </div>
           <div class="export-actions">
             <button type="button" class="ds-btn ds-btn-primary ds-btn-sm" id="btn-export-copy">复制代码</button>
@@ -5190,16 +5245,15 @@ html[data-arch="hairline"] .card > .sc-outline.sc-ring { --sc-ink: var(--border-
           <span>固定尺寸使用 <code>clip-path</code>，需要自适应宽高可选 React。</span>
         </div>
         <p class="quiet-meta" id="export-runtime" hidden>下载 <a href="./standalone/smooth-corner.js" download="smooth-corner.js">smooth-corner.js</a>，和组件放在同一目录。改变宽高后，组件会重算轮廓。</p>
-        <div id="export-svg-settings" hidden>
-          <span id="export-svg-label">每侧贝塞尔段数</span>
-          <div class="ds-seg ds-toolbar" id="export-svg-segs" role="group" aria-labelledby="export-svg-label">
-            <button type="button" data-svg-segs="4" aria-pressed="true" class="active">4C</button>
-            <button type="button" data-svg-segs="8" aria-pressed="false">8C</button>
-            <button type="button" data-svg-segs="16" aria-pressed="false">16C</button>
-          </div>
-        </div>
         <div class="export-body">
-          <svg id="export-outline" role="img" aria-label="导出外框" preserveAspectRatio="xMidYMid meet"><path fill="var(--accent)"/></svg>
+          <div class="export-preview sc-surface" data-sc-d="18">
+            <svg id="export-outline" role="img" aria-label="导出预览" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="ds-seg ds-toolbar" id="export-art" role="group" aria-label="SVG 样式" hidden>
+              <button type="button" data-art="icon" class="active" aria-pressed="true">白底图标</button>
+              <button type="button" data-art="grid" aria-pressed="false">网格模板</button>
+              <button type="button" data-art="plain" aria-pressed="false">纯色轮廓</button>
+            </div>
+          </div>
           <div class="export-code-shell sc-surface"><pre class="export-code-pre" id="export-code-pre" role="region" tabindex="0" aria-label="导出代码"></pre></div>
         </div>
         <div class="export-meta">
@@ -7786,6 +7840,7 @@ const FLAME_ROOT = {"id":"root","name":"step_env()","dur":2.18,"color":"var(--pr
 const WB_PANEL_TITLES = {"tree":"层级与节点","log":"运行日志","queue":"任务队列","inspector":"属性检视器"};
 const WB_SLOT_NAMES = {"left":"左侧停靠","right":"右侧停靠","bottom":"底部停靠","top":"顶部停靠","float":"浮动窗格","hidden":"已收起"};
 const WORKBENCH_DEFAULTS = {"slots":{"left":["tree"],"right":["inspector"],"bottom":["log","queue"],"top":[]},"active":{"left":"tree","right":"inspector","bottom":"log","top":null},"floats":[],"hidden":[],"leftRail":false,"leftHidden":false,"bottomHidden":false};
+const SC_ICON_MARK = "\u003cg transform=\"translate(232 216) scale(16)\" fill=\"none\" stroke-width=\"4\" stroke-linecap=\"round\">\n  \u003cpath d=\"M3 4H9C26 4 32 10 32 27V33\" stroke=\"#0066cc\"/>\n  \u003cpath d=\"M3 12H9C20 12 24 16 24 27V33M3 20H9C14 20 16 22 16 27V33\" stroke=\"#218e95\"/>\n\u003c/g>";
 const SC_RUNTIME = {"exports":[5,68,97,115,458,481,530,3226,3330,3416,3445,3480,3551,3603,3614,3836,3849,3936,3950,4172,4181,4202],"tail":"\n\n// END shared geometry\n\n// src/surfaces/mask.js\nfunction smoothBoxSize(el,cs,grouped=false) {\n  const n=name=>parseFloat(cs[name])||0;\n  const extra=cs.boxSizing==='border-box'?0:1;\n  const w=n('width')+extra*(n('paddingLeft')+n('paddingRight')+n('borderLeftWidth')+n('borderRightWidth'));\n  const h=n('height')+extra*(n('paddingTop')+n('paddingBottom')+n('borderTopWidth')+n('borderBottomWidth'));\n  // 在显示端将总宽高对齐到最近的设备像素，避免分数倍率把右边或下边裁掉一部分。\n  // 这一步不改布局尺寸、起弯距离或导出路径。\n  const dpr=window.devicePixelRatio||1;\n  if(grouped&&(!Number.isInteger(dpr)||el.matches('.ds-toolbar,.ds-toolbar > *')))return {w,h};\n  const snap=v=>Math.round(v*dpr)/dpr;\n  return {w:snap(w||el.offsetWidth),h:snap(h||el.offsetHeight)};\n}\n\n/**\n * 在实际布局尺寸上裁剪轮廓。strokeWidth 是保留在内部的 CSS 像素数。\n * pixelCoverage 默认开启，适用时按像素覆盖面积绘制。设为 false 时用当前屏幕轮廓直接裁剪。\n * 改变尺寸后用相同参数再调用，或在 ResizeObserver 中调用。\n */\nexport function applyAnalyticSmoothMask(el,options={}) {\n  applySmoothMasks([{el,options}]);\n}\n\n// Use the observer's border box directly. A sliced axis has a minimum length,\n// an unsliced one must stay fixed (notably the short side of a capsule).\nfunction resizeSmoothMask(entry,ratio,preview) {\n  const paint=entry.target._scMaskSig,grid=paint?.stretch,box=entry.borderBoxSize?.[0];\n  if(!grid || paint.hidden || !box || grid.ratio!==ratio)return false;\n  const w=Math.round(box.inlineSize*ratio),h=Math.round(box.blockSize*ratio);\n  if((grid.sliceX?w\u003cgrid.iw2:w!==grid.iw2) || (grid.sliceY?h\u003cgrid.ih2:h!==grid.ih2)\n      || !coverageWithinLimit(w,h,grid.pad,grid.limit))return false;\n  if(w!==paint.w*ratio || h!==paint.h*ratio) {\n    preview.show(entry.target,grid);\n    paint.w=w/ratio;\n    paint.h=h/ratio;\n  }\n  return true;\n}\n\n// 同一批控件先去掉备用边框，再一起测量。逐个插入描边会使下一次测量反复触发布局。\nfunction applySmoothMasks(entries) {\n  if(!entries.length || !globalThis.CSS?.supports('clip-path','path(\"M0 0L1 0L0 1Z\")'))return;\n  const ready=[], initial=[];\n  for(const entry of entries){\n    const {el,options}=entry;\n    if(!el)continue;\n    if(!el.getClientRects().length || (el.checkVisibility && !el.checkVisibility())){\n      // A hidden control may have changed profile since the last visible frame.\n      if(el._scMaskSig)el._scMaskSig.hidden=true;\n      continue;\n    }\n    if(!el.classList.contains('sc-active')||el.style.borderRadius!=='0px'||el.style.borderWidth!=='0px'){\n      const {w,h}=smoothBoxSize(el,getComputedStyle(el),options.grouped);\n      if(!(w>0 && h>0))continue;\n      initial.push(el);\n    }\n    ready.push(entry);\n  }\n  for(const el of initial){\n    el.classList.add('sc-active');\n    el.style.borderRadius='0';\n    el.style.borderWidth='0';\n  }\n  const stable=new Map();\n  const measured=ready.map(({el,options})=>{\n    const cs=getComputedStyle(el);\n    const stretch=options.pixelCoverage!==false && !options.grouped && canStretchCoverage(el,cs,stable);\n    const sized=stretch && hasSizedButtonBox(el,cs);\n    return {el,options,position:cs.position,stretch,sized,...smoothBoxSize(el,cs,options.grouped)};\n  });\n  measured.forEach(paintSmoothMask);\n}\n\nfunction paintSmoothMask({el,options,w,h,position,stretch,sized}) {\n  if(!(w>0 && h>0)){\n    if(el._scMaskSig)el._scMaskSig.hidden=true;\n    return;\n  }\n  let {\n    law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,\n    strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces\n  }=options;\n  if(params)law=curveKey({law,params});\n  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');\n  const prev=el._scMaskSig;\n  if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||\n    (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&\n    (!(strokeWidth>0)||el.querySelector(':scope > [data-smooth-outline]'))){\n    prev.hidden=false;\n    prev.sized=sized;\n    return;\n  }\n  const opts={law,alpha,n,segs,fitMode,optimize,quarter,degree,pieces,stretch};\n  d=smoothRectExtent(w,h,d);\n  const shape=highOrderSurface(w,h,d,opts,capsule,inset);\n  if(shape){\n    el.dataset.scDegree=String(shape.degree);\n    el.dataset.scPieces=String(shape.pieces);\n    el.dataset.scAlpha=String(shape.alpha);\n  }else{\n    delete el.dataset.scDegree;\n    delete el.dataset.scPieces;\n    delete el.dataset.scAlpha;\n  }\n  strokeWidth=Math.max(0,+strokeWidth||0);\n  if(strokeWidth && position==='static') el.style.position='relative';\n  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);\n  let layer;\n  if(tile)layer=applySmoothCoverage(el,tile,'sc-outline');\n  else {\n    const path=controlSurfacePath(w,h,d,opts,capsule,inset);\n    layer=applySmoothVector(el,pixelCoverage?smoothDisplayPath(path):path,strokeWidth>0,'sc-outline');\n  }\n  if(layer){\n    Object.assign(layer.style,{position:'absolute',inset:'0',margin:'0',padding:'0',width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',pointerEvents:'none',overflow:'visible',display:'block',zIndex:'4'});\n    if(tile){\n      layer.style.setProperty('--sc-ink',stroke);\n      if(!tile.outset)layer.style.backgroundColor=stroke;\n      layer.style.webkitMaskBoxImage='var(--sc-mask-regular)';\n    }else{\n      const line=layer.firstElementChild;\n      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);\n    }\n  }\n  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};\n}\n\n// src/surfaces/group.js\n// 传入已挂载的水平工具栏或竖排选项列表。只绘制轮廓，选择与键盘语义交由组件维护。\nconst smoothGroups = new WeakMap();\nexport function bindSmoothGroup(group, init = {}) {\n  if (!group?.matches?.('.ds-toolbar,.ds-option-list')) throw new TypeError('需要 .ds-toolbar 或 .ds-option-list');\n  smoothGroups.get(group)?.destroy();\n  const options={...DEFAULT_CORNER_PROFILE,fitMode:'arc',strokeWidth:0, ...init};\n  const saved=new Map(), win=group.ownerDocument.defaultView;\n  const props=['clip-path','-webkit-mask-box-image','border-radius','border-width','position','--sc-slot'];\n  let frame=0,observer,children,resolution,disposed=false;\n  // 只有当前按钮需要焦点框。内沿沿用累计内缩，外沿由按钮本身的蒙版限定。\n  const clearFocus=el=>{\n    if(!saved.has(el)||!el.hasAttribute('data-sc-focus'))return;\n    el.removeAttribute('data-sc-focus');\n    el.style.removeProperty('--sc-focus-edge');\n  };\n  function paintFocus(el){\n    clearFocus(el);\n    const geom=saved.get(el)?.shape;\n    if(!geom||!win.CSS?.supports('clip-path','path(evenodd,\"M0 0H1V1Z\")'))return;\n    const {w,h,d,options}=geom,sw=2;\n    if(Math.min(w,h)\u003c9)return;\n    const path=controlSurfacePath(w-2*sw,h-2*sw,Math.max(0,d-sw),options,options.capsule,options.inset+sw);\n    if(!path)return;\n    const pts=smoothDisplayPath(path,.008).slice(1,-1).split(' ').map(p=>{\n      const [x,y]=p.split(',').map(Number);\n      return smoothXY(x+sw,y+sw);\n    });\n    const edge='path(evenodd,\"M-2 -2H'+(w+2)+'V'+(h+2)+'H-2ZM'+pts.join(' ')+'Z\")';\n    if(!win.CSS.supports('clip-path',edge))return;\n    el.style.setProperty('--sc-focus-edge',edge);\n    el.setAttribute('data-sc-focus','');\n  }\n  const onFocus=e=>paintFocus(e.target),onBlur=e=>clearFocus(e.target);\n  const clearMask=el=>{\n    const value=saved.get(el);\n    if (!value) return;\n    clearFocus(el);\n    for(const [key,v,priority] of value.styles){\n      if (v)el.style.setProperty(key,v,priority);\n      else el.style.removeProperty(key);\n    }\n    if(!value.active)el.classList.remove('sc-active');\n    if(value.degree===null)el.removeAttribute('data-sc-degree');\n    else el.setAttribute('data-sc-degree',value.degree);\n    if(value.pieces===null)el.removeAttribute('data-sc-pieces');\n    else el.setAttribute('data-sc-pieces',value.pieces);\n    if(value.alpha===null)el.removeAttribute('data-sc-alpha');\n    else el.setAttribute('data-sc-alpha',value.alpha);\n    el.querySelector(':scope > [data-smooth-outline]')?.remove();\n    delete el._scMaskSig;\n    delete value.shape;\n  };\n  const restore=el=>{\n    if (!saved.has(el)) return;\n    clearMask(el);\n    if (el===group) {\n      group.removeAttribute('data-sc-wrapped');\n      group.removeAttribute('data-sc-balanced');\n    }\n    observer?.unobserve(el);\n    saved.delete(el);\n  };\n  const itemSelector=':scope > button, :scope > [role=\"tab\"]';\n  const isGroupItem=node=>node?.nodeType===1&&node.matches?.('button,[role=\"tab\"]');\n  function refresh(changes) {\n    if(disposed)return;\n    if(changes)Object.assign(options,changes);\n    const nodes=[group,...group.querySelectorAll(itemSelector)];\n    for(const el of saved.keys())if(!nodes.includes(el))restore(el);\n    for(const el of nodes)if(!saved.has(el)){\n      saved.set(el,{active:el.classList.contains('sc-active'),degree:el.getAttribute('data-sc-degree'),pieces:el.getAttribute('data-sc-pieces'),alpha:el.getAttribute('data-sc-alpha'),\n        styles:props.map(k=>[k,el.style.getPropertyValue(k),el.style.getPropertyPriority(k)])});\n      observer?.observe(el,{box:'border-box'});\n    }\n    const toolbar=group.classList.contains('ds-toolbar');\n    if(toolbar)balanceToolbarRows(group);\n    const [frame,...buttons]=nodes.map(el=>{\n      const cs=win.getComputedStyle(el);\n      const visible=el.getClientRects().length>0&&(!el.checkVisibility||el.checkVisibility());\n      const top=visible?el.getBoundingClientRect().top:0;\n      return {el,...smoothBoxSize(el,cs,true),gap:parseFloat(cs.paddingTop)||0,visible,top};\n    });\n    const {w,h,gap}=frame, items=buttons.filter(b=>b.visible&&b.w>0&&b.h>0);\n    for(const b of buttons)if(!b.visible||!b.w||!b.h)delete saved.get(b.el).shape;\n    if(!frame.visible||!w||!h)return;\n    let {law,alpha,n,segs,fitMode,optimize=true,strokeWidth,\n      stroke=toolbar?'var(--border-toolbar,color-mix(in srgb,var(--border-hairline,currentColor) 55%,var(--border-strong,currentColor)))':'var(--border-hairline,currentColor)'}=options;\n    if(options.params)law=curveKey(options);\n    // 工具栏换行后由边缘选项向外推导外框。选项列表仍按外框的法线内缩。\n    const wrapped=toolbar&&items.length>1&&\n      (Math.max(...items.map(b=>b.top))-Math.min(...items.map(b=>b.top)))>Math.min(...items.map(b=>b.h))*0.5;\n    group.toggleAttribute('data-sc-wrapped',wrapped);\n    const capsule=toolbar&&!wrapped;\n    if(capsule){\n      alpha=options.capsuleAlpha??alpha;\n      if(options.smoothCapsule===false)law='circle';\n    }\n    let d=options.d;\n    if(capsule){\n      // 单个圆形图标不能迫使整条工具栏退化成半圆。\n      const ends=items.length?[items[0],items.at(-1)]:[];\n      let span=w;\n      for (const button of ends) {\n        if(button.w\u003c=button.h+.001)alpha=Math.min(alpha,12);\n        else span=Math.min(span,button.w+h-button.h);\n      }\n      const effective=fitHighOrderCap(span,h,{law,alpha,fitMode,optimize,degree:options.degree,pieces:options.pieces})?.alpha\n        ??resolveSmoothCapsule(span,h,{law,alpha,n,segs,fitMode,optimize}).aEff;\n      if(effective)alpha=effective;\n      d=h/2;\n    }else if(!wrapped){\n      d??=law==='micro'?5:(8.5+gap)*getLawKFactor(law,alpha,n);\n      d=smoothRectExtent(w,h,Math.min(d,...items.map(b=>gap+Math.min(b.w,b.h)/2)));\n    }\n    const opts={law,alpha,n,segs,fitMode,optimize,capsule,grouped:true,pixelCoverage:options.pixelCoverage,degree:options.degree,pieces:options.pieces};\n    const inner=wrapped?{...opts,capsule:true,alpha:options.capsuleAlpha??alpha,\n      law:options.smoothCapsule===false?'circle':law}:opts;\n    if(wrapped){\n      const pair=options.d==null && law!=='micro' && toolbarPair(items,gap,inner,options.toolbarCorners);\n      if(pair){\n        opts.quarter=pair.outer;\n        inner.quarter=pair.inner;\n        d=pair.outer.D;\n      }else d=smoothRectExtent(w,h,options.d??wrappedToolbarExtent(items,gap,opts,inner));\n    }\n    applyAnalyticSmoothMask(group,{...opts,d,strokeWidth,stroke});\n    for(const {el,w,h} of items){\n      const circle=toolbar&&Math.abs(w-h)\u003c.001;\n      const itemOpts={...inner,law:circle?'circle':inner.law,\n        d:toolbar?Math.min(w,h)/2:Math.max(0,d-gap),inset:circle||wrapped?0:gap,strokeWidth:0};\n      applyAnalyticSmoothMask(el,itemOpts);\n      saved.get(el).shape={w,h,d:smoothRectExtent(w,h,itemOpts.d),options:itemOpts};\n      if(el.matches(':focus'))paintFocus(el);\n    }\n  }\n  const schedule=()=>{\n    if(!frame&&!disposed)frame=win.requestAnimationFrame(()=>{frame=0;refresh();});\n  };\n  const changedDpr=()=>{\n    resolution?.removeEventListener('change',changedDpr);\n    resolution=win.matchMedia('(resolution: '+win.devicePixelRatio+'dppx)');\n    resolution.addEventListener('change',changedDpr);\n    schedule();\n  };\n  if(win.ResizeObserver)observer=new win.ResizeObserver(schedule);\n  else win.addEventListener('resize',schedule);\n  children=new win.MutationObserver(records=>{\n    if(records.some(r=>{\n      if(r.type==='attributes')return r.target.parentElement===group&&isGroupItem(r.target);\n      if(r.target===group)return [...r.addedNodes,...r.removedNodes].some(isGroupItem);\n      // 固定列宽时文字更新未必触发 ResizeObserver。忽略绘制轮廓时添加的空图层。\n      if(!group.hasAttribute('data-sc-balanced'))return false;\n      if(r.type==='childList'&&![...r.addedNodes,...r.removedNodes].some(node=>node.textContent))return false;\n      const parent=r.type==='characterData'?r.target.parentElement:r.target;\n      return parent?.closest('button,[role=\"tab\"]')?.parentElement===group;\n    }))schedule();\n  });\n  children.observe(group,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden','data-icon']});\n  group.addEventListener('focusin',onFocus);\n  group.addEventListener('focusout',onBlur);\n  // 移动层沿用整组确定的接入角、接点跨度与内缩量。\n  function outline(button,w,h){\n    if(disposed||button.parentElement!==group||!group.classList.contains('ds-toolbar'))return '';\n    const shape=saved.get(button)?.shape;\n    if(!shape)return '';\n    const {options:opts}=shape;\n    return controlSurfacePath(w,h,opts.capsule?h/2:shape.d,opts,opts.capsule,opts.inset);\n  }\n  const api={refresh,outline,destroy(){\n    if(disposed)return;\n    disposed=true;\n    if(frame)win.cancelAnimationFrame(frame);\n    observer?.disconnect();children.disconnect();\n    group.removeEventListener('focusin',onFocus);\n    group.removeEventListener('focusout',onBlur);\n    resolution?.removeEventListener('change',changedDpr);\n    win.removeEventListener('resize',schedule);\n    for(const el of saved.keys())restore(el);\n    smoothGroups.delete(group);\n  }};\n  smoothGroups.set(group,api);\n  changedDpr();\n  refresh();\n  return api;\n}\n"};
 // END generated specimen data
 
@@ -7983,7 +8038,7 @@ function placeSelectPortal() {
   // 先按最长选项排版，再量真实宽高。窄屏上允许长选项换行。
   selectPortal.style.maxWidth = available+'px';
   const format=rows[0].querySelector('.ds-opt-icon');
-  const minimum=Math.min(available,Math.max(r.width,format?178:168));
+  const minimum=Math.min(available,Math.ceil(Math.max(r.width,format?178:168)));
   if(format)selectPortal.style.setProperty('--format-width',minimum+'px');
   selectPortal.style.minWidth=minimum+'px';
   selectScroll.style.maxHeight = '';
@@ -8006,10 +8061,17 @@ function placeSelectPortal() {
   const room=Math.max(44,down?bottomRoom:topRoom);
   selectScroll.style.maxHeight = Math.max(1,Math.floor(Math.min(280,room,h-2*pad)-frame))+'px';
   fitMenuViewport(selectScroll);
+  // Whole CSS pixels keep the two edges of a composited menu on the same
+  // mask grid in Chromium, even when the trigger has fractional text metrics.
   const box = selectPortal.getBoundingClientRect();
+  const width=Math.min(available,Math.ceil(box.width));
+  if(width>box.width){
+    if(format)selectPortal.style.setProperty('--format-width',width+'px');
+    selectPortal.style.minWidth=width+'px';
+  }
   const top = down ? r.bottom+gap : r.top-gap-box.height;
-  placeCornerFrame(selectPortal,Math.max(x+pad,Math.min(r.left,x+w-pad-box.width)),
-    Math.max(y+pad,Math.min(top,y+h-pad-box.height)));
+  placeCornerFrame(selectPortal,Math.max(x+pad,Math.min(r.left,x+w-pad-width)),
+    Math.max(y+pad,Math.min(top,y+h-pad-box.height)),Number.isInteger(devicePixelRatio)?{dpr:1}:undefined);
   if (useSmoothPath) measureSurfaceBatch([selectPortal,...rows]).forEach(drawSmoothSurface);
   // 改变高度时浏览器可能把滚动位置归零。重排保留阅读位置，打开时再定位选中项。
   if(placed)selectScroll.scrollTop=scrollBefore;
@@ -14065,7 +14127,7 @@ function setFocusEdge(target) {
   // 深色底上的浅色焦点线与外缘错开，避免它和白色页面融为一体。
   const gap=el.matches('.cal-day.is-edge,.split-btn,.ds-btn-primary,.ds-btn-danger,.is-primary,.dock-btn-primary,#motion-play')&&Math.min(right-left,h)>=16?2:0;
   // 焦点沿用外框的像素网格和整张蒙版，避免小数坐标下对边相差一个像素。
-  if(el.matches('.combo-box,.scroll-box-frame,.export-code-shell,.cal-day,.scrub-field,.vec3-group,.tool-group,.split-btn,.ds-stepper,.cp-hex-field,.ds-icon-btn,.ds-btn,.wb-slot-tab,.wb-tree-item,.wb-tree-group,.wb-prop-toggle,.ds-select-btn,.ds-opt,.ds-seg button,.copy-mini,.detent-ticks button,.ds-crumbs button')){
+  if(el.matches('.ds-menu,.ctx-menu,.combo-drop,.combo-box,.scroll-box-frame,.export-code-shell,.cal-day,.scrub-field,.vec3-group,.tool-group,.split-btn,.ds-stepper,.cp-hex-field,.ds-icon-btn,.ds-btn,.wb-slot-tab,.wb-tree-item,.wb-tree-group,.wb-prop-toggle,.ds-select-btn,.ds-opt,.ds-seg button,.copy-mini,.detent-ticks button,.ds-crumbs button')){
     const flat=(left>0?1:0)|(right<w?2:0);
     // 分数倍率的矢量裁切已按实际尺寸定位，焦点若再取整会多裁掉右侧和底部。
     const vectorClip=!Number.isInteger(window.devicePixelRatio||1)&&el.style.clipPath.startsWith('path(');
@@ -15653,10 +15715,62 @@ function scBindValue(range) {
 
 // Keep history local to the corner studio. A drag is committed on release,
 // never per animation frame. No derived paths, DOM or page settings are saved.
+// 图标图层只用于方形 SVG，外框沿用参数面板算出的路径。胶囊和前端代码保持纯色。
+const scArtNames={icon:'白底图标',grid:'网格模板',plain:'纯色轮廓'};
+let scSvgStyle='icon';
+function scSvgArtwork(current,style){
+  const {path,w,h}=current;
+  if(style==='grid'){
+    // 图标网格与示例色块分组，沿当前曲线裁剪。只存储一次外框路径。
+    const lines=Array.from({length:7},(_,i)=>(i+1)*128)
+      .map(x=>`M${x} 0V1024M0 ${x}H1024`).join('');
+    return `<defs>
+    <clipPath id="icon-mask"><path d="${path}"/></clipPath>
+  </defs>
+  <g clip-path="url(#icon-mask)">
+    <rect width="${w}" height="${h}" fill="#ffffff"/>
+    <g id="artwork">
+      <circle cx="512" cy="358.4" r="256" fill="#c0ccd8"/>
+      <circle cx="512" cy="512" r="256" fill="#60d898"/>
+      <circle cx="512" cy="665.6" r="256" fill="#51a7ef"/>
+    </g>
+    <g id="keylines" fill="none" stroke="#50719f" stroke-width="3">
+      <path d="${lines}M0 0L1024 1024M0 1024L1024 0" stroke-opacity=".34"/>
+      <circle cx="512" cy="512" r="102.4" stroke-opacity=".48"/>
+      <circle cx="512" cy="512" r="256" stroke-opacity=".48"/>
+      <circle cx="512" cy="512" r="409.6" stroke-opacity=".48"/>
+    </g>
+  </g>`;
+  }
+  const color=style==='icon'?'#ffffff':cssVar('--accent')||'#0066cc';
+  const outline=`<path d="${path}" fill="${color}"/>`;
+  return style==='icon'?outline+'\n  '+SC_ICON_MARK.replaceAll('\n','\n  '):outline;
+}
+
+// 只保存图层，恢复时保留在「只看轮廓」下调整的尺寸和拟合参数。
+const scPlainLayers={comb:false,overlay:false,knots:false,ruler:false,guide:false,ctrlAlways:false,
+  colorMode:'mono',colored:false,bg:'plain'};
+const scLayerValues=state=>Object.fromEntries(Object.keys(scPlainLayers).map(k=>[k,state[k]]));
+let scSavedLayers=null;
+function scOutlineOnly(){
+  return !scState.comb&&!scState.overlay&&!scState.knots&&scState.colorMode==='mono'&&
+    !(scState.view==='capsule'&&scState.guide);
+}
+$('#sc-tb-outline').addEventListener('click',()=>{
+  if(scOutlineOnly()){
+    Object.assign(scState,scSavedLayers??scLayerValues(scDefaults));
+    scSavedLayers=null;
+  }else{
+    scSavedLayers=scLayerValues(scState);
+    Object.assign(scState,scPlainLayers);
+  }
+  renderSmoothCorner();
+});
+
 const scHistory=[];
 function scRemember() {
   const state=JSON.stringify(scState);
-  const entry={state,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
+  const entry={state,layers:scSavedLayers,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
   if(scHistory.at(-1)?.state===state)scHistory[scHistory.length-1]=entry;
   else{
     scHistory.push(entry);
@@ -15676,6 +15790,7 @@ function scRestore(entry) {
   scFitOpen=entry?.open??false;
   scLastHigh=entry?.high??{degree:scDefaults.degree,pieces:scDefaults.pieces};
   scSvgPrefs=entry?.svg??null;
+  scSavedLayers=entry?.layers??null;
   scPinnedId=null;scHeldProbe=null;
   SELECT_INSTANCES.get('sc-law').setValue(scState.law);
   for(const [id,value] of [['d',state.d],['comb-gain',state.combGain*100]]){
@@ -16510,6 +16625,18 @@ function syncScControls(current,dragging) {
   }
   const surface=$('#sc-canvas-shell');
   if(surface.dataset.color!==scState.colorMode)surface.dataset.color=scState.colorMode;
+  const bare=scOutlineOnly(), outline=$('#sc-tb-outline');
+  if(!bare)scSavedLayers=null;
+  scSelectButton(outline,bare);
+  outline.title=bare?'恢复辅助图层和取点':'隐藏辅助图层并暂停取点';
+  $('#corner-svg').setAttribute('aria-label',bare?'外框轮廓':'圆角预览');
+  const probeHint=$('#sc-probe-hint'), tip=bare?'再点「只看轮廓」恢复辅助图层。':'点轮廓或曲率图锁定读数。';
+  if(probeHint.textContent!==tip)probeHint.textContent=tip;
+  $('#sc-pieces-toggle').hidden=bare;
+  if(bare){
+    $('#sc-pieces').hidden=true;
+    $('#sc-pieces-toggle').setAttribute('aria-expanded','false');
+  }
   const title=$('#corner-stage-title');
   const type=document.createElement('span');
   type.textContent=cap?'胶囊':single?$('#sc-view-seg [data-sview="ramp"]').textContent:view==='corner'?'单角':'圆角正方形';
@@ -16562,7 +16689,7 @@ function syncScControls(current,dragging) {
   $('#sc-cap-guide').parentElement.hidden=!cap||['circle','micro'].includes(law)||options.n===2;
   $('#sc-t-row').hidden=single||!overlay;
   $('#corner-caliper-badge').hidden=!(view==='corner'&&overlay&&(scState.ruler||nest!=='offset'))&&
-    !(view==='rect'&&overlay&&nest!=='offset')&&!single;
+    !(view==='rect'&&overlay&&nest!=='offset')&&(!single||bare);
   $('#sc-tb-inner').disabled=!hasOverlay;
   $('#sc-knots').checked=scState.knots;
   $('#sc-ctrl-always').checked=scState.ctrlAlways;
@@ -16672,13 +16799,13 @@ function ensureScPickers(layers,pieces,comb){
 // 完整矩形的内外框是长路径。连续调参时保留分组、描边和直线，只写变化的坐标。
 function syncScBase(layers,rect,extra){
   if(!rect){layers.under.innerHTML=extra.join('');layers.rect=null;return;}
-  const {ox,oy,T,outer,inner,straight,stroke,scale}=rect,overlay=inner!==null;
+  const {ox,oy,T,outer,inner,edge,stroke,scale}=rect,overlay=inner!==null;
   const transform=`translate(${ox},${oy}) scale(${scale})`;
   let base=layers.rect;
   if(!base||base.overlay!==overlay){
     layers.under.innerHTML=`<g transform="${transform}"><path data-sc-outline="" fill="${overlay?'var(--sc-band)':'var(--surface)'}"/></g>
       ${overlay?'<g><path data-sc-inset="" fill="var(--surface)" stroke="var(--sc-inner)" stroke-width="1.5" stroke-opacity="0.82" vector-effect="non-scaling-stroke"/></g>':''}
-      <path transform="${transform}" fill="none" stroke-width="1.5" vector-effect="non-scaling-stroke"/><g></g>`;
+      <path class="sc-edge" transform="${transform}" fill="none"/><g></g>`;
     const children=layers.under.children;
     base=layers.rect={overlay,outer:children[0].firstElementChild,inner:overlay&&children[1].firstElementChild,
       line:children[children.length-2],controls:layers.under.lastElementChild};
@@ -16689,7 +16816,7 @@ function syncScBase(layers,rect,extra){
     base.t=T;
     base.inner.setAttribute('d',inner);
   }
-  if(base.line.getAttribute('d')!==straight)base.line.setAttribute('d',straight);
+  if(base.line.getAttribute('d')!==edge)base.line.setAttribute('d',edge);
   if(base.line.getAttribute('stroke')!==stroke)base.line.setAttribute('stroke',stroke);
   if(extra.length||base.controls.firstChild)base.controls.innerHTML=extra.join('');
 }
@@ -16920,7 +17047,9 @@ function renderSmoothCorner(dragging=false) {
   if(!activeCornerRange)scRemember();
   const {view,law,fitMode,segs,nest,d,knots,comb,overlay,combGain,combDensity,ctrlAlways}=scState;
   const {t,options:{alpha,optimize,n}}=scShown;
-  const stroke=scState.colorMode==='mono'?'var(--accent)':SC_ROLE_COLORS.straight;
+  const mono=scState.colorMode==='mono', bare=scOutlineOnly();
+  const stroke=mono?'var(--accent)':SC_ROLE_COLORS.straight;
+  if(bare){scPinnedId=null;scHeldProbe=null;}
   const effLaw = scShown.options.law;
   const lawObj = resolveSmoothLaw(effLaw);
   const shortSquircle = lawObj.kind==='squircle' && segs<=3;
@@ -16933,6 +17062,9 @@ function renderSmoothCorner(dragging=false) {
   const segTag=high?scDegreeLabel(high.degree,high.shape.pieces):scShown.topology;
   const pieces = []; // { id, chipLabel, role, num, title, kind, color, pathD, rows, ctrl?, arc?, strip? }
   const knotMarks = [], extraUnder = [], extraOver = [];
+  const drawEdge=(d,transform='')=>extraUnder.push(
+    `<path class="sc-edge" d="${d}" transform="${transform}" fill="none" stroke="${stroke}"/>`
+  );
   let rectBase;
   let combGainPx = 46 * combGain, totalToothCount = combDensity, footerStats = '', logicalScale = 1;
 
@@ -16994,6 +17126,7 @@ function renderSmoothCorner(dragging=false) {
     const transform='translate('+(rightX-W*scale)+','+topY+') scale('+scale+')';
     const outFill=scCornerWindow(scShown.displayPath,W,left,bottom);
     extraUnder.push(`<g transform="${transform}"><path data-sc-outline="" d="${outFill} L ${left},${bottom} Z" fill="${overlay?'var(--sc-band)':'var(--surface)'}"/></g>`);
+    if(mono)drawEdge(outFill,transform);
     if (overlay) {
       const inPath=scCornerWindow(scRectInset(scShown,nest),W-2*t,left-t,bottom-t);
       extraUnder.push(`<g transform="${transform} translate(${t},${t})">
@@ -17021,7 +17154,7 @@ function renderSmoothCorner(dragging=false) {
     if (isArcOnly) {
       const rArc = u4.R * dPx;
       const pA = { x: rightX - rArc, y: topY }, pB = { x: rightX, y: topY + rArc };
-      extraUnder.push(`<path d="M ${leftX},${topY} L ${f(pA.x)},${f(pA.y)} M ${f(pB.x)},${f(pB.y)} L ${rightX},${botY}" fill="none" stroke="${stroke}" stroke-width="1.85" vector-effect="non-scaling-stroke"/>`);
+      if(!mono)drawEdge(`M ${leftX},${topY} L ${f(pA.x)},${f(pA.y)} M ${f(pB.x)},${f(pB.y)} L ${rightX},${botY}`);
       addArcPiece({ id:'arc-0', chipLabel:'A', role:'arc', title:'1/4 标准圆弧 (G¹)', p0:pA, p1:pB, R:rArc, cx:rightX-rArc, cy:topY+rArc, a0:-Math.PI/2, a1:0, spanDeg:90, color:scPieceColor('arc'), strip:true });
       addKnot(pA.x, pA.y, 'var(--danger)', 'straight'); addKnot(pB.x, pB.y, 'var(--danger)', 'straight');
       footerStats = `纯 1/4 圆弧 · G¹ 两端曲率阶跃 · ${combDensity} 条短线`;
@@ -17029,7 +17162,7 @@ function renderSmoothCorner(dragging=false) {
       const {cs,middle,rev} = scRectSegments(u4);
       const R = u4.R * dPx, nC = cs.length, aRad = Math.min(45, alpha) * Math.PI / 180;
       const pStart = mapC(scFirst(cs[0]).dx, scFirst(cs[0]).dy), pEnd = mapC(scLast(rev[nC-1]).dx, scLast(rev[nC-1]).dy);
-      extraUnder.push(`<path d="M ${leftX},${topY} L ${f(pStart.x)},${f(pStart.y)} M ${f(pEnd.x)},${f(pEnd.y)} L ${rightX},${botY}" fill="none" stroke="${stroke}" stroke-width="1.85" vector-effect="non-scaling-stroke"/>`);
+      if(!mono)drawEdge(`M ${leftX},${topY} L ${f(pStart.x)},${f(pStart.y)} M ${f(pEnd.x)},${f(pEnd.y)} L ${rightX},${botY}`);
       addKnot(pStart.x, pStart.y, SC_ROLE_COLORS.straight, 'straight');
       cs.forEach((s, i) => {
         const c = scTransform(s,mapC);
@@ -17076,7 +17209,7 @@ function renderSmoothCorner(dragging=false) {
     const rArcUnit = u4.R || getCircleEquivR(alpha);
     const gap = isArcOnly ? extent * rArcUnit : extent;
     rectBase={ox,oy,T:t,scale:logicalScale,stroke,outer:scShown.displayPath,inner:overlay?scRectInset(scShown,nest):null,
-      straight:`M ${gap},0 H ${w-gap} M ${w},${gap} V ${h-gap} M ${w-gap},${h} H ${gap} M 0,${h-gap} V ${gap}`};
+      edge:mono?scShown.displayPath:`M ${gap},0 H ${w-gap} M ${w},${gap} V ${h-gap} M ${w-gap},${h} H ${gap} M 0,${h-gap} V ${gap}`};
 
     const hasArc = u4.R > 0 && u4.betaRad > 1e-4;
     const kNominal = (hasArc ? 1 / (u4.R * D) : u4.maxKPerD / D);
@@ -17134,7 +17267,7 @@ function renderSmoothCorner(dragging=false) {
     logicalScale=R/d;
     combGainPx=56*combGain*R;
     $('#corner-caliper-badge').textContent='前半角 0° → 45° · 恒定曲率 '+(1/d).toFixed(6)+' px⁻¹';
-    extraUnder.push(`<path d="M 32,${y} H ${x}" stroke="${stroke}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
+    if(!mono)drawEdge(`M 32,${y} H ${x}`);
     addArcPiece({id:'rmp-arc',chipLabel:'A',role:'arc',title:'45° 圆弧',p0:{x,y},p1:{x:x+340,y:y+R-340},
       R,cx:x,cy:y+R,a0:-Math.PI/2,a1:-Math.PI/4,spanDeg:45,color:scPieceColor('arc'),strip:true});
     addKnot(x,y,'var(--danger)','straight');
@@ -17160,8 +17293,8 @@ function renderSmoothCorner(dragging=false) {
     $('#corner-caliper-badge').style.color = 'var(--accent)';
     $('#corner-safety-badge').textContent = high?segTag+'贝塞尔曲线':u.quadrant ? '前半角含 C1 和 C2 的前半段' : `本段含 ${cs.length} 条三次贝塞尔曲线`;
 
-    extraUnder.push(`<path d="M 32,${y0} L ${f(x0 + X1*sc + 42)},${y0}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`);
-    extraUnder.push(`<path d="M 32,${y0} L ${x0},${y0}" stroke="${stroke}" stroke-width="1.8" vector-effect="non-scaling-stroke"/>`);
+    if(!bare)extraUnder.push(`<path d="M 32,${y0} L ${f(x0 + X1*sc + 42)},${y0}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`);
+    if(!mono)drawEdge(`M 32,${y0} L ${x0},${y0}`);
     const pJoin = mp(X1, Y1), aRad = endDeg * Math.PI / 180;
     if (overlay && hasNextArc) {
       const arcCx = pJoin.x - sc * Math.sin(aRad), arcCy = pJoin.y + sc * Math.cos(aRad);
@@ -17170,8 +17303,8 @@ function renderSmoothCorner(dragging=false) {
       extraUnder.push(`<path d="M ${f(pJoin.x)},${f(pJoin.y)} A ${f(sc)},${f(sc)} 0 0 1 ${f(pArcEnd.x)},${f(pArcEnd.y)}" fill="none" stroke="var(--sc-inner)" stroke-width="1.8" stroke-dasharray="5 3.5" stroke-opacity="0.72" vector-effect="non-scaling-stroke"/>`);
       extraOver.push(`<text x="${f(Math.min(502, pArcEnd.x - 10))}" y="${f(pArcEnd.y + 18)}" text-anchor="end" data-base-fs="10.5" font-size="10.5" fill="var(--accent)">接续中心圆弧 (κ = 1/R)</text>`);
     }
-    extraOver.push(`<text x="${x0}" y="${y0+18}" text-anchor="middle" data-base-fs="10.5" font-size="10.5" fill="var(--ink-secondary)">K₀ (κ=0)</text>`);
-    extraOver.push(`<text x="${f(pJoin.x+8)}" y="${f(pJoin.y-10)}" data-base-fs="10.5" font-size="10.5" font-weight="600" fill="var(--ink-primary)">K${cs.length} (θ=${endDeg}°, ${hasNextArc?'κ=1/R':'κ=κ_max'})</text>`);
+    if(!bare)extraOver.push(`<text x="${x0}" y="${y0+18}" text-anchor="middle" data-base-fs="10.5" font-size="10.5" fill="var(--ink-secondary)">K₀ (κ=0)</text>`);
+    if(!bare)extraOver.push(`<text x="${f(pJoin.x+8)}" y="${f(pJoin.y-10)}" data-base-fs="10.5" font-size="10.5" font-weight="600" fill="var(--ink-primary)">K${cs.length} (θ=${endDeg}°, ${hasNextArc?'κ=1/R':'κ=κ_max'})</text>`);
 
     combGainPx = 56 * combGain * sc / kPeakUnit;
     totalToothCount = combDensity;
@@ -17198,6 +17331,7 @@ function renderSmoothCorner(dragging=false) {
     $('#corner-safety-badge').textContent='端帽进深 '+end.Dcap.toFixed(2)+' px · 最小曲率半径 '+scShown.minR.toFixed(2)+' px';
     const trans='translate('+ox+','+oy+') scale('+logicalScale+')';
     extraUnder.push(`<g transform="${trans}"><path data-sc-outline="" d="${scShown.displayPath}" fill="${overlay?'var(--sc-band)':'var(--surface)'}"/></g>`);
+    if(mono)drawEdge(scShown.displayPath,trans);
     if(overlay){
       const inner=high?scScreenPath(high,t):buildExactOffsetCapsulePath(w-2*t,h-2*t,t,h,scShown.options);
       extraUnder.push(`<g transform="${trans} translate(${t},${t})"><path data-sc-inset="" d="${inner}" fill="var(--surface)" stroke="var(--sc-inner)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></g>`);
@@ -17206,7 +17340,7 @@ function renderSmoothCorner(dragging=false) {
       const g1=buildSmoothCapsulePath(w,h,{law:'circle'});
       extraUnder.push(`<g transform="${trans}"><path d="${g1}" fill="none" stroke="var(--danger)" stroke-width="1.3" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/></g>`);
     }
-    extraUnder.push(`<path d="M ${f(xL)},${yT} L ${f(xR)},${yT} M ${f(xR)},${yB} L ${f(xL)},${yB}" fill="none" stroke="${stroke}" stroke-width="1.85" vector-effect="non-scaling-stroke"/>`);
+    if(!mono)drawEdge(`M ${f(xL)},${yT} L ${f(xR)},${yT} M ${f(xR)},${yB} L ${f(xL)},${yB}`);
 
     combGainPx = 28 * combGain * scShown.minR * logicalScale;
     totalToothCount = combDensity;
@@ -17267,6 +17401,8 @@ function renderSmoothCorner(dragging=false) {
     }
   }
 
+  if(view==='ramp'&&mono)drawEdge('M 32,132 '+pieces.map(p=>p.pathD.replace(/^M /,'L ')).join(' '));
+
   // 每角分别累计弧长，据此均匀放置曲率梳。
   const groupTotals = new Map();
   pieces.forEach(p => {
@@ -17289,7 +17425,8 @@ function renderSmoothCorner(dragging=false) {
       if(comb)layers.parts.forEach(node=>node.band.removeAttribute('d'));
     }
     scFinishTimer=activeCornerRange?-1:setTimeout(finishScRender,150);
-  }else ensureScPickers(layers,pieces,comb);
+  }else if(bare)layers.hits.remove();
+  else ensureScPickers(layers,pieces,comb);
   const f3 = n => n.toFixed(3);
   const tipOf = q => ({ x: q.x + combGainPx * q.k * q.ty, y: q.y - combGainPx * q.k * q.tx });
   let paths;
@@ -17327,7 +17464,7 @@ function renderSmoothCorner(dragging=false) {
     });
 
     node.outline.setAttribute('d',p.pathD);
-    if(!live)node.hit.setAttribute('d',p.pathD);
+    if(!live&&!bare)node.hit.setAttribute('d',p.pathD);
     if (comb) {
       const saved=live&&paths?.comb[index];
       if(saved){
@@ -17418,11 +17555,18 @@ function renderSmoothCorner(dragging=false) {
   drawScProbe=id=>{
     const marker=$('#sc-chart-station');
     if(!marker)return;
+    const p=byName.get(id),info=$('#sc-hover-hud');
+    if(!p||bare){
+      marker.replaceChildren();station.replaceChildren();brief.textContent='';
+      info.classList.remove('is-locked');
+      info.removeAttribute('title');
+      info.textContent=(view==='capsule'?'单端弧长 ':view==='ramp'?'本段弧长 ':'单角弧长 ')+(stripTotS/logicalScale).toFixed(2)+' px';
+      chart.setAttribute('aria-valuenow','0');
+      chart.setAttribute('aria-valuetext',info.textContent);
+      return;
+    }
     const read=scHoverId?scProbe:scHeldProbe;
-    const rest=.33*stripTotS;
-    const p=byName.get(id)||lookup(rest);
-    if(!p)return;
-    const fLocal=!id?clamp01((rest-p.sStart)/Math.max(1e-12,p.lenPx)):read?.id===id?read.f:.5;
+    const fLocal=read?.id===id?read.f:.5;
     const local=fLocal*p.lenPx,q=interpRowAtS(p.rows,local),s=p.sStart+local;
     const tip=comb?tipOf(q):q,accent='var(--ink-primary)';
     const px=X(s),py=Y(q.k);
@@ -17435,7 +17579,6 @@ function renderSmoothCorner(dragging=false) {
     const name=id&&p.kind!=='arc'?p.chipLabel+' '+section:section;
     brief.textContent=p.title+' · 分段弧长 '+(p.lenPx/logicalScale).toFixed(2)+' px';
     const text=name+'　弧长 '+sp+' px　曲率 '+kp+' px⁻¹';
-    const info=$('#sc-hover-hud');
     info.textContent=text;
     info.classList.toggle('is-locked',!!lock);
     info.title=p.title+(lock?'，按 Esc 解锁':'，点击锁定');
@@ -17528,19 +17671,26 @@ function renderSmoothCorner(dragging=false) {
     const r=chart.getBoundingClientRect();
     seekS((width*(e.clientX-r.x)/r.width-left)*stripTotS/span);
   }
-  chart.onpointermove=atGraph;chart.onpointerleave=stopRead;
-  chart.onclick=e=>{atGraph(e);toggleRead();if(e.pointerType==='touch')stopRead();};
-  chart.onblur=stopRead;
-  chart.onkeydown=e=>{
-    const k=e.key;
-    if(k==='Escape'){stopRead();return;}
-    if(!['ArrowLeft','ArrowRight','Home','End','Enter',' '].includes(k))return;
-    e.preventDefault();e.stopPropagation();
-    const q=scProbe||(scPinnedId?(scHeldProbe||{id:scPinnedId,f:.5}):null),part=byName.get(q?.id);
-    const s=part?part.sStart+part.lenPx*q.f:0;
-    if(k==='Enter'||k===' '){if(!scProbe)seekS(s);toggleRead();return;}
-    seekS(k==='Home'?0:k==='End'?stripTotS:s+(k==='ArrowLeft'?-1:1)*stripTotS/(e.shiftKey?20:200));
-  };
+  chart.setAttribute('aria-disabled',String(bare));
+  chart.setAttribute('aria-label',bare?'曲率与弧长，取点已暂停':'沿弧长读取曲率，用左右键移动，回车锁定');
+  chart.setAttribute('tabindex',bare?'-1':'0');
+  if(bare){
+    chart.onpointermove=chart.onpointerleave=chart.onclick=chart.onblur=chart.onkeydown=null;
+  }else{
+    chart.onpointermove=atGraph;chart.onpointerleave=stopRead;
+    chart.onclick=e=>{atGraph(e);toggleRead();if(e.pointerType==='touch')stopRead();};
+    chart.onblur=stopRead;
+    chart.onkeydown=e=>{
+      const k=e.key;
+      if(k==='Escape'){stopRead();return;}
+      if(!['ArrowLeft','ArrowRight','Home','End','Enter',' '].includes(k))return;
+      e.preventDefault();e.stopPropagation();
+      const q=scProbe||(scPinnedId?(scHeldProbe||{id:scPinnedId,f:.5}):null),part=byName.get(q?.id);
+      const s=part?part.sStart+part.lenPx*q.f:0;
+      if(k==='Enter'||k===' '){if(!scProbe)seekS(s);toggleRead();return;}
+      seekS(k==='Home'?0:k==='End'?stripTotS:s+(k==='ArrowLeft'?-1:1)*stripTotS/(e.shiftKey?20:200));
+    };
+  }
   function atShape(e,p){
     if(stage.classList.contains('is-panning'))return;
     const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(stage.getScreenCTM().inverse());
@@ -17553,7 +17703,7 @@ function renderSmoothCorner(dragging=false) {
     }
     seek(p,(a+b)/Math.max(2*p.lenPx,1e-9));
   }
-  if(!live){
+  if(!live&&!bare){
     for(const el of layers.pickers){
       const p=byName.get(el.dataset.scPick);
       el.onpointermove=e=>atShape(e,p);
@@ -17808,13 +17958,15 @@ $('#btn-apply-sc-global').addEventListener('click', () => {
   showToast('已应用 '+scShortNames[law]+note);
 });
 function scSvgFile(current=scCurrentOutline()) {
-  const {w,h,path,cap,options,topology}=current;
-  const color=cssVar('--accent')||'#0066cc';
+  const {w,h,cap,options,topology}=current;
+  const style=cap?'plain':scSvgStyle;
+  const body=scSvgArtwork(current,style);
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-  <path d="${path}" fill="${color}"/>
+  ${body}
 </svg>`;
+  const kind=cap?'capsule':style==='plain'?'corner':style==='grid'?'icon-grid':'icon';
   const suffix=options.n!=null?'-n'+options.n+'-'+topology:'';
-  return {svg,name:(cap?'capsule':'corner')+'-'+w+'x'+h+suffix+'.svg',w,h};
+  return {svg,body,name:kind+'-'+w+'x'+h+suffix+'.svg',w,h};
 }
 $('#btn-download-sc-svg').addEventListener('click',()=>{
   const {svg,name}=scSvgFile();
@@ -17822,7 +17974,7 @@ $('#btn-download-sc-svg').addEventListener('click',()=>{
 });
 $('#btn-copy-sc-svg').addEventListener('click',()=>{
   const {svg,name,w,h}=scSvgFile();
-  copyText(svg,'已复制 '+w+' × '+h+' px 外框',{kind:'SVG',mime:'image/svg+xml',name});
+  copyText(svg,'已复制 '+w+' × '+h+' px SVG',{kind:'SVG',mime:'image/svg+xml',name});
 });
 $('#btn-copy-sc-json').addEventListener('click',()=>{
   const {w,h,options,topology,t,cap,end,degree,screen,requested,variable}=scCurrentOutline();
@@ -21536,8 +21688,8 @@ function buildExportPayload(fmt,current) {
   current??=scCurrentOutline();
   switch(fmt) {
     case 'svg': {
-      const {name,svg}=scSvgFile(current);
-      return file(name,'image/svg+xml',svg);
+      const {name,svg,body}=scSvgFile(current);
+      return {...file(name,'image/svg+xml',svg),body};
     }
     case 'react': return file('ContinuousCorner.jsx','text/plain',exportCornerReact(current));
     case 'css': return file('continuous-corner.css','text/css',exportCornerStyle(current,false));
@@ -21551,12 +21703,27 @@ function renderLiveExporter() {
   const current=scDeferred||!scShown?scOutline():scShown;
   scExported=current;
   const {cap,w,h,options,variable,topology,degree}=current;
-  const {code}=buildExportPayload(curExportFmt,current);
+  const {code,body}=buildExportPayload(curExportFmt,current);
   const react=curExportFmt==='react';
-  const sample=$('#export-outline'), path=react?current.displayPath:current.path;
+  const svg=curExportFmt==='svg', style=cap?'plain':scSvgStyle;
+  const sample=$('#export-outline'), art=$('#export-art');
+  art.hidden=!svg||cap;
+  for(const b of art.querySelectorAll('button'))scSelectButton(b,b.dataset.art===style);
   const viewBox=`0 0 ${w} ${h}`;
   if(sample.getAttribute('viewBox')!==viewBox)sample.setAttribute('viewBox',viewBox);
-  if(sample.firstElementChild.getAttribute('d')!==path)sample.firstElementChild.setAttribute('d',path);
+  const label=cap?'胶囊':scArtNames[style];
+  sample.setAttribute('aria-label',svg?label+'预览':'导出外框');
+  if(pre.textContent!==code||sample.dataset.format!==curExportFmt){
+    sample.innerHTML=body??`<path d="${react?current.displayPath:current.path}" fill="var(--accent)"/>`;
+    sample.dataset.format=curExportFmt;
+  }
+  const download=$('#btn-download-sc-svg');
+  const action=style==='icon'?'下载图标 SVG':style==='grid'?'下载网格 SVG':'下载 SVG';
+  const caption=$('#sc-download-label');
+  if(caption.textContent!==action)caption.textContent=action;
+  download.title='下载'+label+' SVG'+(cap?'':'，可在「样式导出」切换');
+  $('#btn-copy-sc-svg').title='复制'+label+' SVG';
+  $('#sec-export .sec-hint').textContent=svg&&!cap?'选择图标样式，保留当前圆角。':'按画布原尺寸导出。';
   $('#export-ui').hidden=!['css','tailwind'].includes(curExportFmt);
   $('#export-runtime').hidden=!react;
   const svgControls=$('#export-svg-settings');
@@ -21570,7 +21737,7 @@ function renderLiveExporter() {
   }
   if(pre.textContent!==code)pre.textContent=code;
   const law=scShortNames[scState.law]??SMOOTH_LAWS[scState.law].label;
-  const parts=[cap?'胶囊':'圆角正方形',w+' × '+h+' px',law];
+  const parts=[svg&&style!=='plain'?label:cap?'胶囊':'圆角正方形',w+' × '+h+' px',law];
   if(!cap)parts.push('起弯距离 '+options.d+' px');
   if(variable)parts.push('接入角 '+scDegrees(options.alpha));
   if(options.n!=null)parts.push('n = '+options.n);
@@ -21583,13 +21750,18 @@ function renderLiveExporter() {
   }));
 }
 
+$$('#export-art button').forEach(button=>button.addEventListener('click',()=>{
+  scSvgStyle=button.dataset.art;
+  renderLiveExporter();
+  $('#export-code-pre').scrollTo(0,0);
+}));
 $$('#export-svg-segs button').forEach(button=>button.addEventListener('click',()=>{
   applySurfaceSettings(scState,{segs:+button.dataset.svgSegs});
   renderSmoothCorner();
 }));
 $('#export-include-theme').addEventListener('change',renderLiveExporter);
 $$('#export-fmt-seg button').forEach(b => b.addEventListener('click', () => {
-  $$('#export-fmt-seg button').forEach(x=>x.classList.toggle('active',x===b));
+  $$('#export-fmt-seg button').forEach(x=>scSelectButton(x,x===b));
   curExportFmt=b.dataset.efmt;
   renderLiveExporter();
   $('#export-code-pre').scrollTo(0,0);

@@ -66,8 +66,16 @@ const runtime = {
   exports: shared.split('\n').flatMap((line, i) => line.startsWith('export ') ? [i] : []),
   tail: source.slice(shared.length)
 };
-const specimen = embedScript(page, 'specimen data',
-  data + '\nconst SC_RUNTIME = ' + JSON.stringify(runtime).replaceAll('<', '\\u003c') + ';');
+// Keep the exported icon in sync with the project mark, including in file:// mode.
+const mark = read('assets/mark.svg').trim()
+  .replace(/^<svg[^>]*viewBox="0 0 36 36"/, '<g transform="translate(232 216) scale(16)"')
+  .replace(/<\/svg>$/, '</g>');
+if (!mark.startsWith('<g ')) throw new Error('Check the icon viewBox before placing the mark.');
+const specimen = embedScript(page, 'specimen data', [
+  data,
+  'const SC_ICON_MARK = ' + JSON.stringify(mark).replaceAll('<', '\\u003c') + ';',
+  'const SC_RUNTIME = ' + JSON.stringify(runtime).replaceAll('<', '\\u003c') + ';'
+].join('\n'));
 // Only the offline specimen embeds the optional canvas backend. Ordinary
 // bindContinuousUI users pay neither its shader size nor a WebGL context.
 const batch = assembleCornerLayer(read);

@@ -8,7 +8,7 @@ const {chromium,webkit} = require('playwright');
 async function check(browser,width) {
   const {buildSmoothRectPath,buildSmoothCapsulePath}=await import('../src/smooth-corner.js');
   const mobile=width<600;
-  const page=await browser.newPage({viewport:{width,height:840},hasTouch:mobile,reducedMotion:'reduce'});
+  const page=await browser.newPage({viewport:{width,height:840},deviceScaleFactor:mobile?1:2,hasTouch:mobile,reducedMotion:'reduce'});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/^https?:/,route=>route.abort());
@@ -22,7 +22,7 @@ async function check(browser,width) {
   const get=id=>at('#sc-'+id);
   const value=async id=>Number(await get(id).inputValue());
   const code=()=>at('#export-code-pre').textContent();
-  const sample=()=>at('#export-outline path').getAttribute('d');
+  const sample=()=>at('#export-outline path').first().getAttribute('d');
   const edit=async(id,number,action='Enter')=>{
     const out=get(id+'-val'),input=get(id+'-input');
     const before=(await get(id).boundingBox()).width;
@@ -77,12 +77,17 @@ async function check(browser,width) {
         });
         const first=rows[0],last=rows.at(-1),a=first.getBoundingClientRect(),b=last.getBoundingClientRect();
         const {gap,d,degree}=host._scGeometry;
-        return {gap,edges:[a.top-frame.top,frame.bottom-b.bottom,a.left-frame.left,frame.right-b.right],
+        return {gap,frame:[frame.x,frame.y,frame.width],focusEdge:host.dataset.focusEdge,
+          edges:[a.top-frame.top,frame.bottom-b.bottom,a.left-frame.left,frame.right-b.right],
           nested:[first,last].every(el=>{
             const g=el._scGeometry;
             return g.t===gap&&g.degree===degree&&Math.abs(g.d+g.t-d)<.001;
           })};
       });
+      if(!mobile){
+        assert.ok(bounds.frame.every(Number.isInteger),'the menu mask must start and end on whole CSS pixels');
+        assert.ok(['area','mask'].includes(bounds.focusEdge),'menu focus must use the same mask grid');
+      }
       assert.ok(bounds.nested&&bounds.edges.every(n=>Math.abs(n-bounds.gap)<.1),key+' '+JSON.stringify(bounds));
     }
     await at('#ds-select-scroll').evaluate(view=>{view.scrollTop=12;});
@@ -164,9 +169,43 @@ async function check(browser,width) {
     const svg=await format('svg');
     assert.deepEqual(svg,direct);
     assert.ok(svg.data.includes('d="'+adjusted+'"'));
-    assert.doesNotMatch(svg.data,/comb|circle|inset|<g\b/);
+    assert.equal(svg.name,'icon-1024x1024.svg');
+    assert.match(svg.data,/fill="#ffffff"/);
+    assert.doesNotMatch(svg.data,/comb|circle|inset/);
+    const mark=await fs.readFile(join(__dirname,'../assets/mark.svg'),'utf8');
+    for(const [attr] of mark.matchAll(/<path [^>]+\/>/g))assert.ok(svg.data.includes(attr));
+    for(const style of ['grid','plain','icon']){
+      await click('[data-art="'+style+'"]');
+      assert.equal(await at('#export-art [aria-pressed="true"]').getAttribute('data-art'),style);
+      assert.equal(await sample(),adjusted);
+      const action=style==='icon'?'下载图标 SVG':style==='grid'?'下载网格 SVG':'下载 SVG';
+      assert.equal((await at('#btn-download-sc-svg').innerText()).trim(),action);
+      const art=await format('svg');
+      assert.deepEqual(art,await download('#btn-download-sc-svg'));
+      await click('#btn-copy-sc-svg');
+      assert.equal(await page.evaluate(()=>window.testClipboard),art.data);
+      assert.ok(await page.evaluate(code=>{
+        const doc=new DOMParser().parseFromString(code,'image/svg+xml');
+        const elements=root=>Array.from(root.querySelectorAll('*'),el=>[el.localName,
+          ...el.getAttributeNames().map(n=>[n,el.getAttribute(n)])]);
+        return !doc.querySelector('parsererror')&&JSON.stringify(elements(doc.documentElement))===
+          JSON.stringify(elements(document.querySelector('#export-outline')));
+      },art.data),'SVG preview must match downloaded layers');
+      if(style==='grid'){
+        assert.equal(art.name,'icon-grid-1024x1024.svg');
+        assert.equal(await at('#export-outline #artwork circle').count(),3);
+        assert.equal(await at('#export-outline #keylines circle').count(),3);
+        assert.match(art.data,/clip-path="url\(#icon-mask\)"/);
+      }else if(style==='plain'){
+        assert.equal(art.name,'corner-1024x1024.svg');
+        assert.equal(await at('#export-outline > path:only-child').count(),1);
+        assert.doesNotMatch(art.data,/comb|circle|inset|<g\b/);
+      }else assert.deepEqual(art,svg);
+    }
     for(const fmt of ['css','tailwind']){
       const file=await format(fmt);
+      assert.ok(await at('#export-art').isHidden());
+      assert.equal(await at('#export-outline > path:only-child').count(),1);
       assert.ok(file.data.includes('clip-path: path("'+adjusted+'")'));
       assert.ok(file.data.includes(fmt==='css'?'.continuous-corner {':'@utility continuous-corner {'));
       assert.ok(!file.data.includes('--corner-card-d'));
@@ -217,6 +256,8 @@ async function check(browser,width) {
     await click('.sc-presets-menu summary');
     assert.equal(await code(),original);
     await click('[data-sview="capsule"]');
+    assert.ok(await at('#export-art').isHidden());
+    assert.doesNotMatch(await code(),/circle|<g\b/);
     await edit('width','88.5');
     await edit('run','3.125');
     assert.equal(await value('width'),88.5);
@@ -259,10 +300,64 @@ async function check(browser,width) {
         assert.equal(await code(),before,view+' drag is a single undo step');
       }
     }
+    // Inspection is opt-in. Hidden layers must not leave a live pick target or a default dot.
+    await click('#sc-reset');
+    const markers='#sc-station-layer > *,#sc-chart-station > *,#sc-hover-layer > *';
+    assert.equal(await at(markers).count(),0);
+    await get('kappa-svg').press('ArrowRight');
+    await get('kappa-svg').press('Enter');
+    assert.ok(await at(markers).count()>0);
+    await click('#sc-tb-outline');
+    assert.equal(await get('tb-outline').getAttribute('aria-pressed'),'true');
+    assert.equal(await code(),original);
+    for(const view of ['rect','corner','capsule','ramp']){
+      await click('[data-sview="'+view+'"]');
+      const edge=at('#corner-svg .sc-edge');
+      assert.equal(await edge.count(),1);
+      assert.ok(await edge.evaluate((el,view)=>{
+        const css=getComputedStyle(el);
+        return css.strokeWidth==='1.5px'&&css.vectorEffect==='non-scaling-stroke'&&
+          el.getTotalLength()>0&&el.getAttribute('d').match(/M/g).length===1&&
+          (!['rect','capsule'].includes(view)||el.getAttribute('d')===scShown.displayPath);
+      },view),view+' has one continuous stroke');
+      assert.equal(await at('#corner-svg :is([data-sc-pick],.piece-outline:visible,.comb-teeth,[data-sc-inset],text,.sc-knots-layer > *)').count(),0);
+      assert.equal(await get('kappa-svg').getAttribute('aria-disabled'),'true');
+      const point=await edge.evaluate(el=>{
+        const p=el.getPointAtLength(el.getTotalLength()*.125).matrixTransform(el.getScreenCTM());
+        return [p.x,p.y];
+      });
+      await page.mouse.move(...point);
+      if(!mobile)await page.mouse.click(...point);
+      await get('kappa-svg').evaluate(el=>el.dispatchEvent(new PointerEvent('pointermove',{clientX:100})));
+      await frame();
+      assert.equal(await at(markers).count(),0);
+      assert.equal(await at('#corner-svg .is-highlight').count(),0);
+    }
+    await click('[data-sview="rect"]');
+    await edit('d',382.5);
+    await click('#sc-tb-outline');
+    assert.equal(await value('d'),382.5,'restoring layers must keep the new geometry');
+    assert.ok(await at('#corner-svg [data-sc-pick]').count()>0);
+    await get('kappa-svg').press('Home');
+    assert.ok(await at(markers).count()>0);
+    await click('#sc-tb-inner');
+    await click('#sc-tb-comb');
+    await click('#sc-tb-settings');
+    await click('#sc-knots');
+    assert.equal(await at(markers).count(),0);
+    assert.equal(await get('tb-outline').getAttribute('aria-pressed'),'true');
+    assert.equal(await at('#corner-svg [data-sc-pick]').count(),0);
+    await click('#sc-fp-close');
+    await click('#sc-undo');
+    assert.equal(await get('tb-outline').getAttribute('aria-pressed'),'false');
+    const settings=await page.evaluate(()=>scLayerValues(scState));
+    await click('#sc-tb-outline');
+    await click('#sc-tb-outline');
+    assert.deepEqual(await page.evaluate(()=>scLayerValues(scState)),settings);
     assert.equal(await page.evaluate(()=>pageCornerCfg.alpha),27,'local edits must not affect global controls');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
-    console.log(browser.browserType().name(),width,'precision controls, 1024 px icon, capsule and four exports passed');
+    console.log(browser.browserType().name(),width,'precision, inspection, icon templates, capsule and four exports passed');
   } finally {await page.close();}
 }
 

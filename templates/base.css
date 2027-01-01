@@ -217,27 +217,33 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .ds-range {
   appearance: none; -webkit-appearance: none;
   width: 100%; height: 4px; border-radius: 999px; outline: none; cursor: pointer;
-  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--pct, 50%), var(--surface-soft) var(--pct, 50%), var(--surface-soft) 100%);
+  background: linear-gradient(to right, var(--range-ink,var(--accent)) var(--pct,50%), var(--surface-soft) var(--pct,50%));
 }
 .ds-range::-webkit-slider-thumb {
   appearance: none; -webkit-appearance: none;
-  width: 15px; height: 15px; border-radius: 50%;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); cursor: pointer;
+  box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--surface); border: 1.5px solid var(--range-ink,var(--accent));
+  box-shadow: var(--range-shadow,0 1px 4px rgba(0, 0, 0, 0.14)); cursor: inherit;
   transition: transform 0.12s;
 }
-.ds-range::-webkit-slider-thumb:hover { transform: scale(1.1); }
+.ds-range:enabled::-webkit-slider-thumb:hover { transform: scale(1.1); }
 .ds-range::-moz-range-thumb {
-  width: 15px; height: 15px; border-radius: 50%;
-  background: var(--surface); border: 1.5px solid var(--accent);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14); cursor: pointer;
+  box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%;
+  background: var(--surface); border: 1.5px solid var(--range-ink,var(--accent));
+  box-shadow: var(--range-shadow,0 1px 4px rgba(0, 0, 0, 0.14)); cursor: inherit;
 }
 
 .ds-check:focus-visible, .ds-radio:focus-visible, .ds-range:focus-visible {
   outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px; box-shadow:none;
 }
 .ds-range:focus-visible {outline-offset:5px;}
-:is(.ds-check,.ds-radio,.ds-range):disabled {cursor:default;opacity:.56;}
+:is(.ds-check,.ds-radio):disabled {cursor:default;opacity:.56;}
+/* 轨道和滑块分层绘制。只调淡进度与边框，滑块中心始终遮住轨道。 */
+.ds-range:disabled {cursor:default;opacity:1;}
+.ds-range:disabled, .ct-rail:has(> .ds-range:disabled) {
+  --range-ink:color-mix(in srgb,var(--accent) 40%,var(--surface-soft));
+  --range-shadow:none;
+}
 @media (prefers-reduced-motion:reduce) {
   .ds-check, .ds-radio {transition:none;}
   .ds-range::-webkit-slider-thumb {transition:none;}
@@ -624,9 +630,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .ct-rail::before {
   content:""; position:absolute; pointer-events:none; inset-inline:0;
   top:calc(50% - 2px); height:4px; clip-path:var(--ct-rail);
-  background:linear-gradient(to right, var(--accent) var(--ct-value), var(--surface-soft) var(--ct-value));
+  background:linear-gradient(to right, var(--range-ink,var(--accent)) var(--ct-value), var(--surface-soft) var(--ct-value));
 }
-.ct-rail:has(:disabled)::before {opacity:.56;}
 .ct-rail > .ds-range {
   position:relative; min-inline-size:0; margin:0; border-radius:0; background:transparent;
 }

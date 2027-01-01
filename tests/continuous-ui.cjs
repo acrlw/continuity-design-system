@@ -328,6 +328,16 @@ async function checkAdapter(page) {
     .every(q => document.querySelector(q).dataset.scDegree==='7' && document.querySelector(q).style.clipPath.includes('L')));
   assert.equal(await page.locator('[data-continuous=off] .sc-active').count(), 0);
   assert.match(await page.locator('.ct-rail').evaluate(el => el.style.getPropertyValue('--ct-rail')), /L/);
+  assert.ok(await page.locator('.ct-rail').evaluate(rail=>{
+    const input=rail.querySelector('.ds-range');
+    const track=()=>getComputedStyle(rail,'::before').backgroundImage;
+    const original=track();
+    input.disabled=true;
+    const solid=getComputedStyle(input).opacity==='1'&&getComputedStyle(rail,'::before').opacity==='1';
+    const disabled=track();
+    input.disabled=false;
+    return solid&&disabled!==original&&track()===original;
+  }),'the disabled rail changes color while the thumb stays opaque');
   await page.keyboard.press('Tab');
   // The system Tab setting can skip buttons. Roving tablists call focus explicitly.
   await page.locator('main > button').first().focus();

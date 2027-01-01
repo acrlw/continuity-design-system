@@ -83,13 +83,13 @@ async function checkFractionalEdges(page, dpr) {
   await page.setViewportSize({ width: 1440, height: 980 });
   // 只增强对比度，保留实际位置、裁切、蒙版和玻璃模糊。黑白覆盖量可直接换算为线宽。
   await page.addStyleTag({ content: `
-    .sc-canvas-shell, .sc-float-bar, .glass-stage, .glass-tile, .export-code-shell,
+    .sc-canvas-shell, .sc-float-bar, .glass-stage, .glass-tile, .export-preview, .export-code-shell,
     .palette-strip > :not([data-smooth-outline]) {background:white!important; box-shadow:none!important}
-    :is(.sc-canvas-shell,.sc-float-bar,.glass-tile,.export-code-shell,.palette-strip)
+    :is(.sc-canvas-shell,.sc-float-bar,.glass-tile,.export-preview,.export-code-shell,.palette-strip)
        > [data-smooth-outline] {--sc-ink:black!important}
   ` });
   for (const selector of ['.palette-strip', '#sc-canvas-shell', '.sc-float-bar',
-    '.glass-tile.is-thin', '.glass-tile.is-control', '.export-code-shell']) {
+    '.glass-tile.is-thin', '.glass-tile.is-control', '.export-preview', '.export-code-shell']) {
     const item = page.locator(selector).first();
     await item.evaluate(el => el.scrollIntoView({ block:'center', behavior:'instant' }));
     const edges = await measure(page, item, dpr);
@@ -280,6 +280,33 @@ async function checkWrappedToolbar(page,dpr) {
   }
 }
 
+// The studio puts the rail and native input on separate layers. Disabled
+// opacity on the input used to reveal a line through the left half of the knob.
+async function checkDisabledThumb(page,dpr) {
+  await page.locator('#sc-tb-comb').click();
+  await page.locator('#sc-tb-settings').click();
+  const input=page.locator('#sc-comb-gain');
+  assert.ok(await input.isDisabled());
+  await input.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const png=await page.screenshot({animations:'disabled'});
+  const result=await input.evaluate(async (el,data)=>{
+    const img=new Image();
+    img.src='data:image/png;base64,'+data;
+    await img.decode();
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+    canvas.width=img.width;canvas.height=img.height;
+    ctx.drawImage(img,0,0);
+    const r=el.getBoundingClientRect(),t=(el.valueAsNumber-el.min)/(el.max-el.min);
+    const x=r.x+7.5+t*(r.width-15),y=r.y+r.height/2;
+    const pixel=dx=>ctx.getImageData(Math.floor((x+dx)*devicePixelRatio),Math.floor(y*devicePixelRatio),1,1).data[0];
+    return {center:[-3,-1,1,3].map(pixel),rail:pixel(-15)};
+  },png.toString('base64'));
+  assert.ok(result.center.every(v=>v>=252)&&result.rail<225,
+    'disabled thumb must fully cover the tinted rail at '+dpr+'× '+JSON.stringify(result));
+  await page.locator('#sc-fp-close').click();
+  await page.locator('#sc-tb-comb').click();
+}
+
 async function check(browser, dpr) {
   const page = await browser.newPage({
     viewport: { width: 1142, height: 840 }, deviceScaleFactor: dpr, reducedMotion: 'reduce'
@@ -293,6 +320,7 @@ async function check(browser, dpr) {
       .palette-card {width:194px;height:65px;background:white!important;transition:none!important}
       .palette-card:is(.active,:hover) > [data-smooth-outline] {--sc-ink:black!important;transition:none!important}
     ` });
+    if(dpr===1||dpr===2)await checkDisabledThumb(page,dpr);
     const cards = page.locator('#palette-gallery .palette-card');
     const active = page.locator('#palette-gallery .palette-card.active');
     const hover = cards.nth(4);

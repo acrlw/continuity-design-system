@@ -15,8 +15,9 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 | 用途 | 操作 |
 | --- | --- |
 | [调整圆角](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 01 节可查看单角、1024 × 1024 px 方形和胶囊。默认方形参照 iOS 图标模板，起弯距离 373 px，接入角 27°。点击滑杆右侧数值输入小数，回车或移开焦点确认，Esc 取消。确认后仍可撤销。「重置」只恢复本节预览。 |
+| [只看轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 在画布下方点「只看轮廓」，隐藏曲率梳、内框、分段和标记，同时暂停取点。再点一次恢复原图层，保留刚调好的参数。 |
 | [切换拟合方式](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) | 选「高阶拟合」可在误差表里切换段数与次数。选「SVG」可直接预览下载路径并调整贝塞尔段数。打开「内框」后，在「内缩」下方选择内框画法。 |
-| [导出当前轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 第 02 节跟随画布，直接复制或下载 SVG、React、CSS 和 Tailwind。SVG 和样式代码使用固定尺寸，React 会随宽高重算。 |
+| [导出图标与轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 第 02 节的方形 SVG 默认使用白底与项目标志。可切换到网格模板或单路径纯色轮廓。第 01 节的复制和下载也沿用所选 SVG 样式。胶囊、CSS、Tailwind 和 React 只输出轮廓，React 会随宽高重算。 |
 | [比较控件上的圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | 在「圆角曲线」中切换指数缓和、超椭圆和传统圆弧，观察标签、焦点环和按钮的变化。矩形与胶囊可分别调整接入角。 |
 
 全局菜单内置 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认采用 G³ 三次多项式。曲率从零增至圆弧曲率，在两端对弧长的导数均为零。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。

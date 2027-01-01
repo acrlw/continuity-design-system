@@ -101,10 +101,62 @@ function scBindValue(range) {
 
 // Keep history local to the corner studio. A drag is committed on release,
 // never per animation frame. No derived paths, DOM or page settings are saved.
+// 图标图层只用于方形 SVG，外框沿用参数面板算出的路径。胶囊和前端代码保持纯色。
+const scArtNames={icon:'白底图标',grid:'网格模板',plain:'纯色轮廓'};
+let scSvgStyle='icon';
+function scSvgArtwork(current,style){
+  const {path,w,h}=current;
+  if(style==='grid'){
+    // 图标网格与示例色块分组，沿当前曲线裁剪。只存储一次外框路径。
+    const lines=Array.from({length:7},(_,i)=>(i+1)*128)
+      .map(x=>`M${x} 0V1024M0 ${x}H1024`).join('');
+    return `<defs>
+    <clipPath id="icon-mask"><path d="${path}"/></clipPath>
+  </defs>
+  <g clip-path="url(#icon-mask)">
+    <rect width="${w}" height="${h}" fill="#ffffff"/>
+    <g id="artwork">
+      <circle cx="512" cy="358.4" r="256" fill="#c0ccd8"/>
+      <circle cx="512" cy="512" r="256" fill="#60d898"/>
+      <circle cx="512" cy="665.6" r="256" fill="#51a7ef"/>
+    </g>
+    <g id="keylines" fill="none" stroke="#50719f" stroke-width="3">
+      <path d="${lines}M0 0L1024 1024M0 1024L1024 0" stroke-opacity=".34"/>
+      <circle cx="512" cy="512" r="102.4" stroke-opacity=".48"/>
+      <circle cx="512" cy="512" r="256" stroke-opacity=".48"/>
+      <circle cx="512" cy="512" r="409.6" stroke-opacity=".48"/>
+    </g>
+  </g>`;
+  }
+  const color=style==='icon'?'#ffffff':cssVar('--accent')||'#0066cc';
+  const outline=`<path d="${path}" fill="${color}"/>`;
+  return style==='icon'?outline+'\n  '+SC_ICON_MARK.replaceAll('\n','\n  '):outline;
+}
+
+// 只保存图层，恢复时保留在「只看轮廓」下调整的尺寸和拟合参数。
+const scPlainLayers={comb:false,overlay:false,knots:false,ruler:false,guide:false,ctrlAlways:false,
+  colorMode:'mono',colored:false,bg:'plain'};
+const scLayerValues=state=>Object.fromEntries(Object.keys(scPlainLayers).map(k=>[k,state[k]]));
+let scSavedLayers=null;
+function scOutlineOnly(){
+  return !scState.comb&&!scState.overlay&&!scState.knots&&scState.colorMode==='mono'&&
+    !(scState.view==='capsule'&&scState.guide);
+}
+$('#sc-tb-outline').addEventListener('click',()=>{
+  if(scOutlineOnly()){
+    Object.assign(scState,scSavedLayers??scLayerValues(scDefaults));
+    scSavedLayers=null;
+  }else{
+    scSavedLayers=scLayerValues(scState);
+    Object.assign(scState,scPlainLayers);
+  }
+  renderSmoothCorner();
+});
+
 const scHistory=[];
 function scRemember() {
   const state=JSON.stringify(scState);
-  const entry={state,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
+  const entry={state,layers:scSavedLayers,open:scFitOpen,high:scLastHigh,svg:scSvgPrefs,previous:previousCornerFit.get(scState)};
   if(scHistory.at(-1)?.state===state)scHistory[scHistory.length-1]=entry;
   else{
     scHistory.push(entry);
@@ -124,6 +176,7 @@ function scRestore(entry) {
   scFitOpen=entry?.open??false;
   scLastHigh=entry?.high??{degree:scDefaults.degree,pieces:scDefaults.pieces};
   scSvgPrefs=entry?.svg??null;
+  scSavedLayers=entry?.layers??null;
   scPinnedId=null;scHeldProbe=null;
   SELECT_INSTANCES.get('sc-law').setValue(scState.law);
   for(const [id,value] of [['d',state.d],['comb-gain',state.combGain*100]]){
