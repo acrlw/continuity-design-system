@@ -153,6 +153,12 @@
   }
   function release() {
     layer?.destroy();layer=null;geometry='';
+    // 离屏后不再重新测量。旧的绝对定位样本会在窗口收窄时撑开页面。
+    if(!visible){
+      dom.replaceChildren();
+      aligned.replaceChildren();
+      samples=[];
+    }
   }
   const markMethod=scModelSelector('#proof-method','proof-model',cfg(),null,(degree,count)=>{
     method=degree;pieces=count;

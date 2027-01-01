@@ -5550,6 +5550,11 @@ function bindContinuousUI(root = document, init = {}) {
 }
 
 const selectionMotionBindings=new WeakMap();
+// A toolbar can inset the painted face without clipping the native hit area.
+function toolFace(button) {
+  return button.firstElementChild?.classList.contains('ds-tool-face') ? button.firstElementChild : button;
+}
+
 /**
  * Single-selection toolbars. Load base.css first. The active button, keyboard
  * target and live data all change immediately. Only an inert background moves.
@@ -5569,7 +5574,7 @@ function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active
   // Observe only while the moving background exists.
   const resize=win.ResizeObserver&&new win.ResizeObserver(()=>{
     if(!layer)return;
-    const target=destination.getBoundingClientRect();
+    const target=toolFace(destination).getBoundingClientRect();
     const box=host.getBoundingClientRect();
     if(Math.abs(target.width-parseFloat(layer.style.width))>.25||
        Math.abs(target.height-parseFloat(layer.style.height))>.25||
@@ -5596,7 +5601,7 @@ function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active
     if(current===previous)return;
     const old=previous;previous=current;
     if(!old||!current||!host.contains(old)||!host.isConnected||reduced()||doc.hidden||!win.Element.prototype.animate)return stop();
-    const origin=old.getBoundingClientRect(), b=current.getBoundingClientRect();
+    const origin=toolFace(old).getBoundingClientRect(), b=toolFace(current).getBoundingClientRect();
     const sameRow=Math.abs(origin.y-b.y)<.5;
     const sameColumn=Math.abs(origin.x-b.x)<.5||Math.abs(origin.x+origin.width/2-b.x-b.width/2)<.5;
     // Keep travel on one axis when a second key press changes direction.
@@ -5611,7 +5616,7 @@ function bindSelectionMotion(host, {item='button,[role="tab"]',selected='.active
     if(!a.width||!b.width||!a.height||!b.height||box.bottom<0||box.top>win.innerHeight||
         (!sameRow&&!sameColumn)||Math.abs(a.height-b.height)>.5||Math.hypot(dx,dy)<.25||
         Math.abs(box.width-host.offsetWidth)>1||Math.abs(box.height-host.offsetHeight)>1)return;
-    const style=win.getComputedStyle(current), group=win.getComputedStyle(host);
+    const style=win.getComputedStyle(toolFace(current)), group=win.getComputedStyle(host);
     const cssDuration=group.getPropertyValue('--dur-fast').trim()||'160ms';
     const duration=parseFloat(cssDuration)*(cssDuration.endsWith('ms')?1:1000);
     if(!Number.isFinite(duration)||duration<=0)return;

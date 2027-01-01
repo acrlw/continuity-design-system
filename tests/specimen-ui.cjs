@@ -322,9 +322,11 @@ async function check(browser, width, height, dpr) {
       await click(host+' button');
       assert.ok(await at('#ds-select-portal').evaluate(el=>{
         const outline=el.querySelector(':scope > [data-sc-grid],:scope > svg[data-smooth-outline]');
-        const placed=['left','top'].every(axis=>{
-          const value=parseFloat(el.style[axis])*devicePixelRatio;
-          return Math.abs(value-Math.round(value))<.01;
+        const frame=el.closest('.popup-origin');
+        const box=el.getBoundingClientRect();
+        const placed=frame && ['left','top'].every(axis=>{
+          const value=parseFloat(frame.style[axis])*devicePixelRatio;
+          return Math.abs(value-Math.round(value))<.01 && Math.abs(box[axis]*devicePixelRatio-value)<.05;
         });
         return placed && (!outline||getComputedStyle(el).overflow==='visible') &&
           getComputedStyle(el.querySelector('.ds-menu-scroll')).overflowY==='auto';
@@ -430,7 +432,7 @@ async function check(browser, width, height, dpr) {
       const bar=document.querySelector(selector),box=bar._scGeometry;
       const items=Array.from(bar.querySelectorAll('button')).filter(el=>el.getClientRects().length);
       return items.length>0 && box?.degree===7 && [items[0],items.at(-1)].every(item=>{
-        const g=item._scGeometry;
+        const g=item.querySelector('.ds-tool-face')._scGeometry;
         return g?.degree===box.degree && g.alpha===box.alpha && g.t===box.gap;
       });
     }));

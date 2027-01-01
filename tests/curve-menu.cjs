@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 
 async function check(page) {
   const { SMOOTH_LAWS, buildSmoothRectPath, buildSmoothCapsulePath, resolveHighOrderCapsule } = await import('../src/smooth-corner.js');
@@ -311,7 +311,8 @@ async function check(page) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+  const browser = process.env.WEBKIT ? await webkit.launch() :
+    await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
   try {
     await check(await browser.newPage({ viewport: { width: 1440, height: 1024 }, reducedMotion: 'reduce' }));
   } finally {

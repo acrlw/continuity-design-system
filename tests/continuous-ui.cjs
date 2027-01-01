@@ -177,14 +177,14 @@ async function checkTabs(page) {
     const frame = bar._scGeometry;
     return bar.hasAttribute('data-sc-wrapped') && bar.classList.contains('sc-active') && frame && !frame.cap &&
       b2.top > b1.top + b1.height * 0.5 && [...bar.querySelectorAll('[role=tab]')].every(tab => {
-        const g = tab._scGeometry;
+        const g = tab.querySelector('.ds-tool-face')._scGeometry;
         return g?.cap && g.t === 0 && Math.abs(g.d - Math.min(g.w, g.h)/2) < .01;
       });
   });
   const categories = page.locator('#demo-adaptive-bar');
   // Compare the two actual paths along independent normals, including near the straight portions.
   const maxGapError = await categories.evaluate(bar => {
-    const first = bar.querySelector('[role=tab]'), frame = bar.getBoundingClientRect();
+    const first = bar.querySelector('[role=tab] .ds-tool-face'), frame = bar.getBoundingClientRect();
     const samples = el => {
       const g = el._scGeometry, box = el.getBoundingClientRect(), points = [];
       eachSmoothPoint(controlSurfacePath(g.w,g.h,g.d,g,g.cap,g.t), .0001, (x,y) => {
@@ -217,14 +217,14 @@ async function checkTabs(page) {
     await page.emulateMedia({reducedMotion:'no-preference'});
     const buttons = categories.getByRole('tab');
     await categories.evaluate(el => el.style.setProperty('--dur-fast','2s'));
-    const selected = await buttons.first().evaluate(b => getComputedStyle(b).backgroundColor);
+    const selected = await buttons.first().evaluate(b => getComputedStyle(b.querySelector('.ds-tool-face')).backgroundColor);
     await buttons.nth(4).click();
     await categories.evaluate(el => el.getAnimations({subtree:true}).forEach(a => a.finish()));
     await buttons.nth(3).hover();
     await buttons.nth(3).click();
     const oneLayer = () => categories.evaluate(el => {
       const paints = el.querySelectorAll('.ds-selection-paint');
-      const visible = [...el.querySelectorAll('button')].filter(b => getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)');
+      const visible = [...el.querySelectorAll('button')].filter(b => getComputedStyle(b.querySelector('.ds-tool-face')).backgroundColor !== 'rgba(0, 0, 0, 0)');
       return [paints.length, visible.length, paints[0] && getComputedStyle(paints[0]).backgroundColor];
     });
     assert.deepEqual(await oneLayer(),[1,0,selected]);
@@ -232,7 +232,7 @@ async function checkTabs(page) {
     assert.deepEqual(await oneLayer(),[1,0,selected]);
     await page.emulateMedia({reducedMotion:'reduce'});
     await categories.locator('.ds-selection-paint').waitFor({state:'detached'});
-    assert.equal(await buttons.nth(2).evaluate(b => getComputedStyle(b).backgroundColor),selected);
+    assert.equal(await buttons.nth(2).evaluate(b => getComputedStyle(b.querySelector('.ds-tool-face')).backgroundColor),selected);
   }
   await page.locator('#viz-key-legend').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelectorAll('#viz-key-legend .ds-legend-item').length === 6);

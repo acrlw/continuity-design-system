@@ -32,6 +32,8 @@ Clone this repository or [download and extract the ZIP](https://github.com/acrlw
 
 Run `node scripts/brief.mjs ui` from the repository root to print a JSON brief with design settings, relevant guidelines, example files and acceptance checks. Replace `ui` with `ux`, `print`, `blog`, `graphic` or `video` for other tasks. The script has no external dependencies. Without Node.js, the agent can read `defaults` and `media` in [spec.json](spec.json) directly.
 
+To review an existing interface, choose UI or UX in section 15, check **走查已有界面** and copy the prompt. The [review guide](rules/interface-review.md) helps you reproduce an issue with the same content and viewport. Both briefs include [toolbar](specimen.html#demo-format) hit areas and tooltip timing you can adjust for the target device and input method.
+
 [Section 15](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) offers sample prompts and global settings snapshots. To reuse the palette from section 03 and your appearance settings, download JSON or DTCG there and attach it to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
 
 ## Publish long-form writing with Continuity Reader

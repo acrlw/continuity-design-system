@@ -17,6 +17,18 @@ if (input !== undefined) {
 }
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
+assert.deepEqual(spec.media, JSON.parse(read('rules/media.json')));
+assert.deepEqual(spec.toolbar, JSON.parse(read('tokens/motion-and-layers.json')).toolbar);
+assert.deepEqual(spec.scale, JSON.parse(read('tokens/primitives.json')).typography.scale);
+const sizes = JSON.parse(read('tokens/design-settings.json')).typography.fontSize;
+const dtcgSizes = JSON.parse(read('tokens/design-tokens.dtcg.json')).typography.fontSize;
+const styleSources = [read('templates/base.css'), read('specimen.html')];
+for (const [role, { size }] of Object.entries(spec.scale)) {
+  assert.equal(sizes[role].$value, size, role);
+  const { value, unit } = dtcgSizes[role].$value;
+  assert.equal(String(value) + unit, size, role);
+  assert.ok(styleSources.every(css => css.includes('--type-' + role + ': ' + size + ';')), role);
+}
 const dataviz = JSON.parse(read('tokens/dataviz.json'));
 const vizSeries = dataviz.categorical.okabeItoSafe;
 assert.equal(vizSeries.length, 6, 'Expected 6 categorical Okabe-Ito series');

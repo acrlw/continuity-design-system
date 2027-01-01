@@ -31,13 +31,14 @@ const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
         ...(Object.keys(customCurves).length?{customCurves}:{})};
     });
     const {typography,print,spacing}=json('tokens/primitives.json');
-    const {accessibility:a}=json('tokens/motion-and-layers.json');
+    const {accessibility:a,toolbar}=json('tokens/motion-and-layers.json');
     const spec={
       id:'continuity-design-system',version:'1.0.0',language:'zh-CN',
       source:'specimen.html#sec-pdf',
       precedence:['用户明确要求','本次第 15 节导出设置','所选主题与本规范默认值','媒介示例建议'],
       ...data,scale:typography.scale,spacing,print:{pageSize:print.pageSize,pageMarginsMm:print.pageMarginsMm,
         bodySizePt:print.bodySizePt,baselinePt:print.baselinePt,minStrokePt:print.minStrokePt},
+      toolbar,
       accessibility:{desktopPx:a.minTargetDesktopPx,touchPx:a.minTargetTouchPx,standardControlPx:a.standardControlHeightPx,
         normalContrast:a.normalTextMinContrast,largeContrast:a.largeTextMinContrast,insideFocusPx:a.insetFocusLinePx},
       layout:{craft:'纯平明度',editorial:'瑞士图纸',hairline:'经典描边'},

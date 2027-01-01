@@ -85,7 +85,7 @@
     },
     "fontSize": {
       "caption": {"$value":"12px","$type":"dimension"},
-      "sm": {"$value":"13.5px","$type":"dimension"},
+      "sm": {"$value":"14px","$type":"dimension"},
       "note": {"$value":"13px","$type":"dimension"},
       "body": {"$value":"15px","$type":"dimension"},
       "h3": {"$value":"17px","$type":"dimension"},

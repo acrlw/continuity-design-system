@@ -82,6 +82,7 @@ function run([key,flag,file,...rest]){
   const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
   console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
     rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,
+    ...(key==='ui'||key==='ux'?{toolbar:spec.toolbar}:{}),
     ...(key==='print'?{print:spec.print}:{}),geometry:{rect,capsule,note:'d 需根据实际尺寸确定。cardExtent、controlExtent 分别对应 240 × 140、78 × 32 px 的参考组件。'}
   },null,2));
 }

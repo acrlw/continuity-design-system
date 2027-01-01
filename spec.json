@@ -684,7 +684,7 @@
       "lineHeight": 1.45
     },
     "sm": {
-      "size": "13.5px",
+      "size": "14px",
       "lineHeight": 1.5
     },
     "note": {
@@ -754,6 +754,13 @@
     "baselinePt": 15,
     "minStrokePt": 0.35
   },
+  "toolbar": {
+    "iconTargetPx": 36,
+    "iconFacePx": 28,
+    "hitGapPx": 0,
+    "tooltipDelayMs": 400,
+    "tooltipReentryMs": 300
+  },
   "accessibility": {
     "desktopPx": 24,
     "touchPx": 44,
@@ -790,7 +797,9 @@
     "ui": {
       "label": "UI 与产品界面",
       "rules": [
+        "interface-review",
         "visual-principles",
+        "typography",
         "components",
         "shape-and-corners",
         "iconography"
@@ -803,14 +812,16 @@
       ],
       "suggestion": "圆角按控件实际尺寸生成。容器和选中项共用外轮廓时，按累计间距向内偏移。",
       "checks": [
-        "320 px 与桌面宽度",
-        "浅色、深色和长标签",
-        "键盘焦点、命中区域与法向间距"
+        "检查窄栏、桌面和刚好换行的两侧，长名称与完整数值能读到",
+        "同组操作的字级、图标笔画、行首与尾列对齐，主操作清楚",
+        "核对浅深主题的实际对比度、焦点线和选中状态",
+        "核对外框、内缩、首末行与滚动后的裁切，投影可见"
       ]
     },
     "ux": {
       "label": "UX 与交互",
       "rules": [
+        "interface-review",
         "accessibility-and-focus",
         "microcopy-and-recovery",
         "motion-and-layers",
@@ -822,9 +833,10 @@
       ],
       "suggestion": "先画出成功、校验失败、重试和取消的路径，再安排动效。",
       "checks": [
-        "键盘及触摸可达，退出恢复焦点",
-        "失败保留输入，重试不重复提交",
-        "减弱动态和静态替代"
+        "键盘和触屏能完成任务，返回和关闭后焦点有去处",
+        "连续工具的热区相接，提示不拦点击，按下或退出即消失",
+        "模式与有效参数一致，失败保留输入，重试不重复提交",
+        "切换缓动、减弱动态、滚动条与窄屏时保留状态"
       ]
     },
     "blog": {

@@ -2,6 +2,14 @@
 
 
 :root {
+  --type-caption: 12px;
+  --type-note: 13px;
+  --type-sm: 14px;
+  --type-body: 15px;
+  --type-h3: 17px;
+  --type-h2: 21px;
+  --type-h1: 32px;
+  --type-display: 36px;
   --font-ui: "Fira Sans", "MiSans", "MiSans VF", "HarmonyOS Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-heading: "Fira Sans", "MiSans", "MiSans VF", "HarmonyOS Sans SC", "Noto Sans CJK SC", "PingFang SC", sans-serif;
   --font-quote: "Kaiti SC", "STKaiti", "Source Serif 4", "Songti SC", serif;
@@ -328,13 +336,13 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .ds-badge {
   display:inline-block; flex:0 0 auto; box-sizing:border-box; max-inline-size:100%;
   padding:3px 9px; border-radius:999px; background:var(--surface-soft); color:var(--ink-secondary);
-  font:500 12px/1.4 var(--font-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;
+  font:500 var(--type-caption)/1.4 var(--font-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;
 }
 .ds-badge[data-tone="accent"] {background:var(--accent-soft); color:var(--accent-fg);}
 
 /* 工具栏与列表使用相同的按键状态。内外边距由布局提供，轮廓由 bindSmoothGroup 同步。 */
 .ds-toolbar,.ds-option-list {
-  box-sizing:border-box; font:500 13px/1.45 var(--font-ui);
+  box-sizing:border-box; font:500 var(--type-note)/1.45 var(--font-ui);
   background:var(--surface); color:var(--ink-primary); border:0;
 }
 .ds-toolbar {
@@ -511,7 +519,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   min-block-size:var(--btn-height,var(--control-h)); max-inline-size:100%; padding:4px 14px;
   border-radius:var(--r-inner); border:1px solid var(--border-hairline);
   background:var(--surface); color:var(--ink-primary);
-  font:500 13px/1.2 var(--font-ui); text-decoration:none;
+  font:500 var(--type-sm)/1.2 var(--font-ui); text-decoration:none;
   cursor:pointer; white-space:normal; text-wrap:balance; overflow-wrap:anywhere; vertical-align:middle;
   transition:background-color var(--dur-fast,160ms) var(--ease,ease), color var(--dur-fast,160ms) var(--ease,ease), border-color var(--dur-fast,160ms) var(--ease,ease);
 }
@@ -539,8 +547,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   :where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):hover) {background:var(--danger-hover);}
 }
 :where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):active) {background:var(--danger-press);}
-:where(.ds-btn-sm) {--btn-height:var(--control-h-sm); padding:0 11px; font-size:12px;}
-:where(.ds-btn-lg) {--btn-height:var(--control-h-lg); padding:0 16px; font-size:13.5px;}
+:where(.ds-btn-sm) {--btn-height:var(--control-h-sm); padding:0 11px; font-size:var(--type-note);}
+:where(.ds-btn-lg) {--btn-height:var(--control-h-lg); padding:0 16px; font-size:var(--type-body);}
 :where(.ds-btn-toolbar) {--btn-height:calc(var(--tool-height,32px) + 2 * var(--tool-inset,4px)); padding:0 14px;}
 
 :where(.ds-card) {
@@ -553,10 +561,10 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 
 /* 数据表、折叠详情、交互图例与边注布局。 */
 :where(.ds-table-wrap) {max-inline-size:100%; overflow-x:auto; -webkit-overflow-scrolling:touch;}
-:where(.ds-table) {width:100%; border-collapse:collapse; font:400 13px/1.45 var(--font-ui); color:var(--ink-primary);}
-:where(.ds-table caption) {caption-side:top; text-align:start; padding-block:0 8px; color:var(--ink-secondary); font-size:12.5px;}
+:where(.ds-table) {width:100%; border-collapse:collapse; font:400 var(--type-note)/1.45 var(--font-ui); color:var(--ink-primary);}
+:where(.ds-table caption) {caption-side:top; text-align:start; padding-block:0 8px; color:var(--ink-secondary); font-size:var(--type-note);}
 :where(.ds-table :is(th,td)) {padding:9px 12px; text-align:start; vertical-align:middle; border-bottom:1px solid var(--border-hairline);}
-:where(.ds-table thead th) {color:var(--ink-secondary); font-size:12px; font-weight:500; border-bottom:1px solid var(--border-strong); white-space:nowrap;}
+:where(.ds-table thead th) {color:var(--ink-secondary); font-size:var(--type-caption); font-weight:500; border-bottom:1px solid var(--border-strong); white-space:nowrap;}
 :where(.ds-table :is(th,td).num) {text-align:end; font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1,"zero" 0; white-space:nowrap;}
 @media (hover:hover) { :where(.ds-table tbody tr:hover) {background:var(--surface-subtle);} }
 
@@ -585,7 +593,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 
 :where(.ds-legend) {
   display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px;
-  min-inline-size:0; font:500 12.5px/1.35 var(--font-ui);
+  min-inline-size:0; font:500 var(--type-note)/1.35 var(--font-ui);
 }
 :where(.ds-legend-item) {
   appearance:none; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px;
@@ -609,7 +617,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   box-sizing:border-box; min-inline-size:0; padding:10px 12px;
   border-inline-start:2px solid var(--border-strong);
   background:var(--surface-subtle); color:var(--ink-secondary);
-  font:400 12.5px/1.55 var(--font-ui); overflow-wrap:anywhere;
+  font:400 var(--type-note)/1.55 var(--font-ui); overflow-wrap:anywhere;
 }
 @media (max-width: 900px) {
   :where(.ds-with-sidenotes) {grid-template-columns:minmax(0,1fr);}

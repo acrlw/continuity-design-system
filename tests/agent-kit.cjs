@@ -5,12 +5,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'spec.json'), 'utf8'));
 
 async function capture() {
-  const browser = await chromium.launch({ channel: process.env.CHANNEL || 'chrome' });
+  const browser = await (process.env.WEBKIT ? webkit.launch() : chromium.launch({ channel: process.env.CHANNEL || 'chrome' }));
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
     await page.route(/^https?:/, route => route.abort());
@@ -27,6 +27,22 @@ async function capture() {
       prompts.add(prompt);
     }
     assert.equal(prompts.size,6);
+    const review=page.locator('#pdf-review'), prompt=page.locator('#pdf-agent-prompt');
+    const medium=key=>page.locator('#pdf-agent-seg [data-medium="'+key+'"]').click();
+    assert.ok(await review.isHidden());
+    await medium('ui');
+    await review.check();
+    assert.match(await prompt.textContent(),/interface-review\.md.*曲率/);
+    assert.equal(await page.locator('#pdf-example').getAttribute('href'),'./rules/interface-review.md');
+    await medium('ux');
+    assert.match(await prompt.textContent(),/interface-review\.md.*失败重试/);
+    await medium('print');
+    assert.ok(await review.isHidden());
+    assert.ok(prompts.has(await prompt.textContent()));
+    await medium('ui');
+    await review.uncheck();
+    assert.ok(prompts.has(await prompt.textContent()));
+    assert.equal(await page.locator('#pdf-example').getAttribute('href'),'./examples/interface.html');
     const snapshots = await page.evaluate(() => {
       setTheme('studio-dark');
       setFont('ibm-plex');
@@ -82,6 +98,9 @@ async function check(dir) {
   for (const key of media) {
     const out = brief(key);
     assert.equal(out.medium, key);
+    const interactive = key === 'ui' || key === 'ux';
+    assert.deepEqual(out.toolbar, interactive ? spec.toolbar : undefined);
+    assert.equal(out.rules.includes('rules/interface-review.md'), interactive);
     assert.deepEqual(out.settings, spec.defaults);
     for(const target of [out.geometry.rect,out.geometry.capsule]){
       assert.equal(target.law,'poly-g3');

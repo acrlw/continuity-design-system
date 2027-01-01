@@ -71,8 +71,10 @@ const mark = read('assets/mark.svg').trim()
   .replace(/^<svg[^>]*viewBox="0 0 36 36"/, '<g transform="translate(232 216) scale(16)"')
   .replace(/<\/svg>$/, '</g>');
 if (!mark.startsWith('<g ')) throw new Error('Check the icon viewBox before placing the mark.');
+const toolbar = JSON.parse(read('tokens/motion-and-layers.json')).toolbar;
 const specimen = embedScript(page, 'specimen data', [
   data,
+  'const TOOLBAR = ' + JSON.stringify(toolbar) + ';',
   'const SC_ICON_MARK = ' + JSON.stringify(mark).replaceAll('<', '\\u003c') + ';',
   'const SC_RUNTIME = ' + JSON.stringify(runtime).replaceAll('<', '\\u003c') + ';'
 ].join('\n'));

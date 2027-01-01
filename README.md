@@ -32,6 +32,8 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 
 在仓库根目录运行 `node scripts/brief.mjs ui` 可生成一份 JSON，列出设计参数、相关规范、示例文件和验收项。其他用途可将 `ui` 换成 `ux`、`print`、`blog`、`graphic` 或 `video`。脚本无需安装依赖。没有 Node.js 时，Agent 可直接读取 [spec.json](spec.json) 的 `defaults` 和 `media`。
 
+评审现有项目时，在第 15 节选择 UI 或 UX 交互，勾选「走查已有界面」并复制指令。也可以直接从[界面走查](rules/interface-review.md)中选一个任务，在相同内容和宽度下复现问题。两份简报都列出[工具栏](specimen.html#demo-format)的命中范围与提示时序，项目可按设备和输入方式调整。
+
 [第 15 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf)提供各媒介的任务示例和全局设置快照。要复用第 03 节的配色和「外观设置」中的参数，下载 JSON 或 DTCG，随任务附上文件。用 `node scripts/brief.mjs ui --settings ./tokens.json` 读取快照，将路径替换为实际文件路径。
 
 ## 用 Continuity Reader 发布长文

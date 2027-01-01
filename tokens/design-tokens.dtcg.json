@@ -929,7 +929,7 @@
       },
       "sm": {
         "$value": {
-          "value": 13.5,
+          "value": 14,
           "unit": "px"
         },
         "$type": "dimension"

@@ -22,6 +22,13 @@
       "reducedMotionPolicy": "instant-zero-overshoot"
     }
   },
+  "toolbar": {
+    "iconTargetPx": 36,
+    "iconFacePx": 28,
+    "hitGapPx": 0,
+    "tooltipDelayMs": 400,
+    "tooltipReentryMs": 300
+  },
   "zIndex": {
     "base": 0,
     "sticky": 20,
