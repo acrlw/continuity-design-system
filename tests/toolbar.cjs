@@ -40,6 +40,15 @@ async function check(browser, touch) {
           const prev=rects[i-1];
           if(!prev||Math.abs(prev.top-r.top)>.25)continue;
           if(Math.abs(prev.right-r.left)>.1)misses.push([i,'gap',r.left-prev.right]);
+          if(tools[i].matches('[data-format=left],#sc-tb-comb')){
+            // A divider can favour one face even when the hit targets meet.
+            const line=getComputedStyle(tools[i],'::before');
+            const dx=line.transform==='none'?0:new DOMMatrix(line.transform).e;
+            const x=r.left+parseFloat(line.left)+parseFloat(line.width)/2+dx;
+            const other=tools[i-1].querySelector('.ds-tool-face').getBoundingClientRect();
+            if(!(Math.abs(x-r.left)<.1&&Math.abs(x-other.right-(face.left-x))<.1))
+              misses.push([i,'divider',x-other.right,face.left-x]);
+          }
           for(const dx of [-1.5,1.5])for(const dy of [2,r.height/2,r.height-2]){
             const hit=document.elementFromPoint(r.left+dx,r.top+dy)?.closest('button,a');
             if(hit!==tools[dx<0?i-1:i])misses.push([i,dx,dy,hit?.id]);

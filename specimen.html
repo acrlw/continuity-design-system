@@ -364,10 +364,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
   background:var(--accent-soft);color:var(--accent-fg,var(--accent));
 }
 .ds-tools button:disabled {opacity:.4;cursor:default;}
-/* 分隔线落在两项的公共边上。 */
+/* 让分隔线中心落在两项的公共边上。先跨边各占 1px，再向中心收至 1px。 */
 .ds-tools :is([data-format=left],#sc-tb-comb)::before {
-  content:""; position:absolute; inset-inline-start:0; top:27%; bottom:27%;
-  width:1px; background:var(--border-hairline); pointer-events:none;
+  content:""; position:absolute; inset-inline-start:-1px; top:27%; bottom:27%;
+  width:2px; transform:scaleX(.5); background:var(--border-hairline); pointer-events:none;
 }
 .ds-tooltip {
   display:flex; align-items:center; gap:8px; position:fixed; z-index:var(--z-toast);
@@ -6131,22 +6131,22 @@ SOFTWARE.
             <div class="sub-label">文字工具栏</div>
             <div class="ds-toolbar ds-tools" role="toolbar" aria-label="文字格式" id="demo-format-bar">
               <button type="button" data-format="bold" data-tooltip aria-label="粗体" aria-pressed="false" aria-keyshortcuts="Meta+b Control+b">
-                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h7.5a4 4 0 0 1 0 8H6m0-8v16h8a4 4 0 0 0 0-8"/></svg></span>
+                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.4h7.7a3.8 3.8 0 0 1 0 7.6H6m0-7.6v15.2h8.2a3.8 3.8 0 0 0 0-7.6"/></svg></span>
               </button>
               <button type="button" data-format="italic" data-tooltip aria-label="斜体" aria-pressed="false" tabindex="-1" aria-keyshortcuts="Meta+i Control+i">
                 <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h9M5 20h9M15 4 9 20"/></svg></span>
               </button>
               <button type="button" data-format="underline" data-tooltip aria-label="下划线" aria-pressed="false" tabindex="-1" aria-keyshortcuts="Meta+u Control+u">
-                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v6a6 6 0 0 0 12 0V4M4.5 20h15"/></svg></span>
+                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4v5a6 6 0 0 0 12 0V4M5 20h14"/></svg></span>
               </button>
               <button type="button" data-format="left" data-tooltip aria-label="左对齐" aria-pressed="true" tabindex="-1">
-                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16M4 9.5h10M4 14.5h16M4 19.5h7"/></svg></span>
+                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h14M4 9.333h8M4 14.667h16M4 20h13"/></svg></span>
               </button>
               <button type="button" data-format="center" data-tooltip aria-label="居中对齐" aria-pressed="false" tabindex="-1">
-                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16M7 9.5h10M4 14.5h16M8 19.5h8"/></svg></span>
+                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14M8 9.333h8M4 14.667h16M5.5 20h13"/></svg></span>
               </button>
               <button type="button" data-format="right" data-tooltip aria-label="右对齐" aria-pressed="false" tabindex="-1">
-                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5h16M10 9.5h10M4 14.5h16M13 19.5h7"/></svg></span>
+                <span class="ds-tool-face"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h14M12 9.333h8M4 14.667h16M7 20h13"/></svg></span>
               </button>
             </div>
             <div class="ds-input-wrap sc-surface" data-sc-d="11">

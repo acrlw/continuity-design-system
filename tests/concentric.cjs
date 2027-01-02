@@ -35,18 +35,32 @@ async function checkRow(page, title, action, buttons, tolerance=.6) {
     assert.ok(icon.height>0&&Math.abs(icon.offset)<=tolerance&&Math.abs(icon.target)<=.6,message);
 }
 
-// The longest tooth can centre the bounds while most of the comb still sits low.
-// Sample equal lengths of this uniform stroke, including the curved trunk.
-async function checkComb(page) {
-  const offset=await page.locator('#sc-tb-comb').evaluate(button=>{
-    const line=button.querySelector('.ds-tool-face svg:not([data-smooth-outline]) path');
-    const samples=201,step=line.getTotalLength()/samples,matrix=line.getScreenCTM();
-    const rect=button.getBoundingClientRect(),mid=rect.top+rect.height/2;
-    const ys=Array.from({length:samples},(_,i)=>
-      line.getPointAtLength(step*(i+.5)).matrixTransform(matrix).y-mid);
-    return ys.sort((a,b)=>a-b)[Math.floor(samples/2)];
-  });
-  assert.ok(Math.abs(offset)<.5,'Comb stroke median, CSS px: '+offset);
+// These marks are single, uniformly scaled strokes with round caps. Include
+// the stroke in the edges and estimate ink distribution by equal arc lengths.
+function strokeProfile(button) {
+  const line=button.querySelector('.ds-tool-face svg:not([data-smooth-outline]) path');
+  const matrix=line.getScreenCTM(),length=line.getTotalLength(),samples=201;
+  const rect=button.closest('.ds-toolbar').getBoundingClientRect(),mid=rect.top+rect.height/2;
+  const stroke=parseFloat(getComputedStyle(line).strokeWidth)*matrix.d;
+  const {y,height}=line.getBBox(),top=y*matrix.d+matrix.f-mid-stroke/2;
+  const ys=Array.from({length:samples},(_,i)=>
+    line.getPointAtLength(length*(i+.5)/samples).matrixTransform(matrix).y-mid);
+  return {top,bottom:top+height*matrix.d+stroke,weight:length*matrix.d*stroke,
+    mean:ys.reduce((a,b)=>a+b,0)/samples,median:ys.sort((a,b)=>a-b)[Math.floor(samples/2)]};
+}
+
+async function checkFormatGroups(page) {
+  const selectors=['bold','italic','underline','left','center','right'].map(id=>'[data-format="'+id+'"]');
+  await checkRow(page,'#demo-format-bar',null,selectors,.25);
+  const marks=await Promise.all(selectors.map(s=>page.locator(s).evaluate(strokeProfile)));
+  // Centred boxes alone miss a short, top-heavy paragraph group next to B/I/U.
+  for(const edge of ['top','bottom']){
+    const ys=marks.map(m=>m[edge]);
+    assert.ok(Math.max(...ys)-Math.min(...ys)<.2,'Format '+edge+' edges, CSS px: '+ys);
+  }
+  const centre=group=>group.reduce((s,m)=>s+m.mean*m.weight,0)/group.reduce((s,m)=>s+m.weight,0);
+  const gap=centre(marks.slice(0,3))-centre(marks.slice(3));
+  assert.ok(Math.abs(gap)<.4,'Format group stroke offset, CSS px: '+gap);
 }
 
 async function checkEdges(page, frame, selectors) {
@@ -242,10 +256,11 @@ async function check(browser,touch) {
     await page.evaluate(()=>document.fonts.ready);
     await checkLocalResets(page,touch);
     await checkRow(page,'#sc-method',null,['#sc-models-toggle','#sc-svg-choice'],.25);
-    await checkRow(page,'#demo-format-bar',null,
-      ['bold','italic','underline','left','center','right'].map(id=>'[data-format="'+id+'"]'),.25);
+    await checkFormatGroups(page);
     await checkRow(page,'.sc-float-bar',null,['#sc-tb-comb','#sc-tb-inner','#sc-tb-settings']);
-    await checkComb(page);
+    // The longest tooth can centre the bounds while most of the comb sits low.
+    const comb=await page.locator('#sc-tb-comb').evaluate(strokeProfile);
+    assert.ok(Math.abs(comb.median)<.5,'Comb stroke median, CSS px: '+comb.median);
     await page.locator('#sc-tb-settings').click();
     await settle(page);
     await checkRow(page,'.sc-fp-head > span','#sc-fp-close',[]);
