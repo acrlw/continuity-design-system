@@ -1,10 +1,10 @@
 // Compile with --strict --noEmit and the ES2022 and DOM libraries.
 import { createCornerLayer, measureCornerFit } from 'continuity-design-system/batch';
-import { HIGH_ORDER_FITS, resolveHighOrderCorner, resolveHighOrderCapsule, getCapsuleAngleLimit } from 'continuity-design-system';
 import { bindSelectionMotion } from 'continuity-design-system/motion';
 import { bindContinuousUI } from 'continuity-design-system/ui';
 import { getCornerCacheInfo } from 'continuity-design-system/standalone';
 import {
+  HIGH_ORDER_FITS, resolveHighOrderCorner, resolveHighOrderCapsule, getCapsuleAngleLimit,
   SMOOTH_LAWS,
   alignCornerOrigin,
   applyAnalyticSmoothMask,
@@ -27,7 +27,7 @@ import {
   type CurveOptions,
   type RectOptions,
   type SmoothLaw,
-} from '../src/smooth-corner.js';
+} from 'continuity-design-system';
 
 function expectType<T>(_value: T): void {}
 
@@ -128,3 +128,19 @@ bindContinuousUI(element, profile);
 layer.destroy();
 // @ts-expect-error Degree and cubic segment count are separate settings.
 createCornerLayer(element, { degree: 16 });
+
+import * as lite from 'continuity-design-system/lite';
+import { bindContinuousUI as bindLite } from 'continuity-design-system/lite/ui';
+expectType<string>(lite.buildSmoothRectPath(144,36,{law:'poly-g3',d:12}));
+expectType<number>(lite.getSmoothInsetLimit(144,36,{capsule:true}));
+const liteBinding=bindLite(element,{degree:7,pieces:2});
+liteBinding.refresh({law:'poly-g3',segs:8});
+// @ts-expect-error The lightweight entry never switches to another law.
+liteBinding.refresh({law:'exp-default'});
+// @ts-expect-error Superellipse exponents require the full entry.
+lite.buildSmoothRectPath(144,36,{n:4});
+// @ts-expect-error The lightweight path entry is not a custom fit registry.
+lite.buildSmoothCapsulePath(144,36,{law:'blend'});
+// @ts-expect-error Offsets cannot silently switch to a different law.
+lite.buildExactOffsetRectPath(144,36,3,12,'circle');
+liteBinding.destroy();

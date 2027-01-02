@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { catalog, bind } from '../fit/catalog.mjs';
+import { DEFAULT_CORNER_PROFILE } from '../../src/geometry/defaults.js';
 
 export const highOrderSamples = 4096;
 // Read unbuilt user definitions as well. The generated registry may be one build behind.
@@ -52,5 +53,7 @@ export function validateHighOrderFits(data) {
         throw new Error('Invalid '+name+' data for '+key);
     }
   }
-  if (!keys.has('exp-default@27')) throw new Error('Missing default high-order profile');
+  const current=DEFAULT_CORNER_PROFILE.law+'@'+DEFAULT_CORNER_PROFILE.alpha;
+  if (!keys.has(current)) throw new Error('Missing default high-order profile '+current);
+  if (!keys.has('exp-default@27')) throw new Error('Missing reference high-order profile exp-default@27');
 }

@@ -114,6 +114,7 @@ export function publish(files) {
     'src/geometry/registered.js',
     'src/geometry/registered-fits.js',
     'standalone/smooth-corner.js',
+    'standalone/lite.js',
     'src/smooth-corner.d.ts',
     'src/continuous-ui.global.js',
     'specimen.html',

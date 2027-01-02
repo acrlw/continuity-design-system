@@ -34,7 +34,7 @@
 \fancyhead[R]{\footnotesize\color{InkNote}几何笔记\quad 01}
 \fancyfoot[L]{\footnotesize\color{InkNote}A4\quad / \quad 版心 166\,mm}
 \fancyfoot[R]{\footnotesize\color{InkNote}\thepage}
-\titleformat{\section}{\fontsize{14}{15}\bfseries\selectfont}{\color{Accent}0\thesection}{.75em}{}
+\titleformat{\section}{\fontsize{14}{15}\bfseries\selectfont}{\color{Accent}\ifnum\value{section}<10\relax0\fi\thesection}{.75em}{}
 \titlespacing*{\section}{0pt}{16pt}{4pt}
 \newenvironment{cleanquote}{%
   \par\smallskip\begin{list}{}{\leftmargin=1.5em\rightmargin=1.5em\topsep=0pt}%

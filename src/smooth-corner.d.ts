@@ -50,7 +50,7 @@ export interface CurveOptions {
   alpha?: number;
   /** Lamé exponent for 'squircle-4'. Pass 4 explicitly to use the current fit at n = 4. */
   n?: number;
-  /** Positive integer. Default 4. Counts depend on the shape, law and fit mode. */
+  /** Integer from 1 to 1024. Default 4. Counts depend on the shape, law and fit mode. */
   segs?: number;
   /** Default 'arc'. */
   fitMode?: FitMode;
@@ -207,7 +207,7 @@ export interface FittedCornerSamples {
   readonly length: number;
 }
 
-/** Sample one normalized 90-degree corner at samples + 1 positions, including both ends. */
+/** Sample one normalized 90-degree corner at samples + 1 positions. Use 1 to 262144 intervals. */
 export function getFittedCornerSamples(
   lawKey?: SmoothLaw, alpha?: number, samples?: number, segs?: number,
   fitMode?: FitMode, optimize?: boolean, n?: number, params?: CurveOptions['params']

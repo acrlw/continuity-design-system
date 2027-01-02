@@ -1,5 +1,5 @@
 {
-  "$description": "Continuity 设计系统默认设置。这个版本保留旧字段，标准格式见 design-tokens.dtcg.json。",
+  "$description": "Continuity 基础令牌库 v1，保留旧字段。标准格式见 design-tokens.dtcg.json。使用 brief --settings 时请从样本第 15 节导出当前设置。",
   "color": {
     "light": {
       "bgPage": {"$value":"#f6f7f9","$type":"color"},

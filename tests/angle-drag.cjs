@@ -170,6 +170,8 @@ async function check(page, segs) {
     // 初次载入时字体和样本会改变锚点位置。确保重画成本计入两种画布的测试。
     await page.evaluate(()=>document.fonts.ready.then(()=>document.querySelector('#sec-corner').scrollIntoView({behavior:'instant'})));
     await page.waitForFunction(()=>scStudioVisible && document.querySelector('#corner-svg').getBoundingClientRect().top<innerHeight);
+    // Segment picking is intentionally disabled in the initial outline view.
+    await page.locator('#sc-mode [data-mode=analysis]').click();
     if (process.env.FULL_RECT) await page.locator('[data-sview="rect"]').click();
     if (squircle) await page.locator('#sc-svg-choice').click();
     await page.locator('#btn-toggle-settings').click();

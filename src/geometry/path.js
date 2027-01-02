@@ -1,4 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
+import { checkCornerBox, finiteCornerValue } from './inputs.js';
 import { getCapsuleAngleLimit } from './capsule-angle.js';
 import { curveKey, resolveSmoothLaw } from './laws.js';
 import { smoothCornerCubics } from './bezier.js';
@@ -65,6 +66,7 @@ export function emitSmoothRect(w,h,D,r,cs,fullCorner=false,precise=false) {
 
 // d 从矩形的直角顶点量到起弯点。d 取上限时，短边上的直线恰好消失。
 export function smoothRectExtent(w,h,d,strict=false) {
+  finiteCornerValue(d, 'd');
   const limit=Math.min(w,h)/2;
   if(strict && (!(limit>0) || !(d>=0&&d<=limit)))throw new RangeError('起弯距离须在 0 到 '+limit+' px 之间。');
   return Math.max(0,Math.min(d,limit));
@@ -74,6 +76,8 @@ export function smoothRectExtent(w,h,d,strict=false) {
 // minimumLength 始终对应原来请求的角形，Dcap、R、aEff 则对应实际采用的端帽。
 export function resolveSmoothCapsule(w, h, { law = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, strict = false } = {}) {
   if (params) law = curveKey({law, params});
+  checkCornerBox(w,h);
+  finiteCornerValue(alpha, 'alpha');
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H>0&&Number.isFinite(W)))throw new RangeError('宽和高应为正的有限数。');
   const kind = resolveSmoothLaw(law)?.kind;
@@ -125,6 +129,7 @@ export function smoothCapCubics({ u, R }) {
 }
 
 export function buildSmoothCapsulePath(w, h, opts = {}) {
+  checkCornerBox(w,h);
   if (!(w > 0 && h > 0) && !opts.strict) return '';
   const cap = resolveSmoothCapsule(w,h,opts);
   if (cap.u.kind === 'circle') {
@@ -137,6 +142,7 @@ export function buildSmoothCapsulePath(w, h, opts = {}) {
 
 export function buildSmoothRectPath(w, h, { law = DEFAULT_CORNER_PROFILE.law, d = law === 'micro' ? 5 : 32, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, strict = false } = {}) {
   if (params) law = curveKey({law, params});
+  checkCornerBox(w,h);
   if(strict&&!(w>0&&h>0&&Number.isFinite(w+h)))throw new RangeError('宽和高应为正的有限数。');
   if (!(w > 0 && h > 0)) return '';
   if(strict&& !['whole','squircle','micro'].includes(resolveSmoothLaw(law)?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');

@@ -45,12 +45,12 @@ input[type=number] {background:transparent;border:0;min-height:42px;padding:7px 
         <div>
           <div class="between"><label for="shade"><i class="dot"></i>有树荫</label>
             <span data-continuous="10" data-continuous-stroke="1" class="reading"><input aria-describedby="limits hint" id="shade" type="number" value="31.6" min="30" max="38" step="0.1" required></span></div>
-          <input type="range" class="ds-range range" min="30" max="38" step="0.1" value="31.6" aria-label="调节有树荫地表温度" id="shade-range">
+          <span class="ct-rail"><input type="range" class="ds-range range" min="30" max="38" step="0.1" value="31.6" aria-label="调节有树荫地表温度" id="shade-range"></span>
         </div>
         <div>
           <div class="between"><label for="open"><i class="square"></i>无遮挡</label>
             <span data-continuous="10" data-continuous-stroke="1" class="reading"><input aria-describedby="limits hint" id="open" type="number" value="35.8" min="30" max="38" step="0.1" required></span></div>
-          <input type="range" class="ds-range range" min="30" max="38" step="0.1" value="35.8" aria-label="调节无遮挡地表温度" id="open-range">
+          <span class="ct-rail"><input type="range" class="ds-range range" min="30" max="38" step="0.1" value="35.8" aria-label="调节无遮挡地表温度" id="open-range"></span>
         </div>
         <div>
           <div class="actions"><button data-continuous="10" type="button" class="primary" id="swap">互换读数</button><button data-continuous="10" type="reset" class="light">恢复示例</button></div>

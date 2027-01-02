@@ -70,17 +70,23 @@ float signedDistance(out vec2 norm){
   }
   int lo=0,hi=N;
   for(int j=0;j<${Math.ceil(Math.log2(count))};++j){
+    if(hi-lo==1)break;
     int mid=(lo+hi)/2;
     if(proj(mid,q)>0.)lo=mid;else hi=mid;
   }
   float a=proj(lo,q),b=proj(hi,q);
   float t=clamp(a/max(a-b,1.e-8),0.,1.);
+  float lower=0.,upper=1.;
   vec2 z,v,acc;
   for(int k=0;k<4;++k){
     sampleCurve(lo,t,z,v,acc);
     vec2 r=q-z;
-    float denom=dot(v,v)-dot(r,acc);
-    t=clamp(t+dot(r,v)/max(1.e-8,denom),0.,1.);
+    // A thick inset can approach the centre of curvature. Bracket the
+    // projection and bisect if Newton would overshoot or reverse direction.
+    float residual=dot(r,v),denom=dot(v,v)-dot(r,acc);
+    if(residual>0.)lower=t;else upper=t;
+    float stepT=denom>1.e-8?t+residual/denom:-1.;
+    t=stepT>=lower&&stepT<=upper?stepT:.5*(lower+upper);
   }
   sampleCurve(lo,t,z,v,acc);
   norm=normalize(vec2(-v.y,v.x));

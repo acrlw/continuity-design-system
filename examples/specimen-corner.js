@@ -9,9 +9,11 @@ function scLinkedProfile() {
   return {law:row.law,alpha:row.alpha,capsuleAlpha:row.alpha,degree,pieces};
 }
 const scPreviewProfile=scLinkedProfile();
-if (scPreviewProfile) Object.assign(scState,scPreviewProfile);
+// Deep links to a specific fit are explicit requests to inspect its construction.
+const scAnalysisLayers={knots:true,comb:true,overlay:true};
+if (scPreviewProfile) Object.assign(scState,scPreviewProfile,scAnalysisLayers);
 if (new URLSearchParams(location.search).get('capsule')==='80x64') {
-  Object.assign(scState,{view:'capsule',capSize:'compact',colorMode:'pieces',colored:true});
+  Object.assign(scState,scAnalysisLayers,{view:'capsule',capSize:'compact',colorMode:'pieces',colored:true});
 }
 function scNumber(value, digits=5) { return String(+value.toFixed(digits)); }
 function scAngle(value) {return scNumber(value)+'°';}
@@ -140,16 +142,20 @@ function scOutlineOnly(){
   return !scState.comb&&!scState.overlay&&!scState.knots&&scState.colorMode==='mono'&&
     !(scState.view==='capsule'&&scState.guide);
 }
-$('#sc-tb-outline').addEventListener('click',()=>{
-  if(scOutlineOnly()){
-    Object.assign(scState,scSavedLayers??scLayerValues(scDefaults));
+function scSetMode(outline){
+  if(scOutlineOnly()===outline)return;
+  if(!outline){
+    Object.assign(scState,scSavedLayers??scAnalysisLayers);
     scSavedLayers=null;
   }else{
     scSavedLayers=scLayerValues(scState);
     Object.assign(scState,scPlainLayers);
   }
   renderSmoothCorner();
-});
+}
+$('#sc-tb-outline').addEventListener('click',()=>scSetMode(!scOutlineOnly()));
+for(const button of $$('#sc-mode button'))
+  button.addEventListener('click',()=>scSetMode(button.dataset.mode==='outline'));
 
 const scHistory=[];
 function scRemember() {

@@ -12,7 +12,7 @@ const highOrderRamps = createGeometryCache(64);
 // Size and colour never change a unit profile. Both law and angle do.
 const highOrderIndex = new Map(highOrderData.profiles.map(p=>[p.law+'@'+p.alpha,p]));
 export function findHighOrderFit(law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha) {
-  if (!Number.isFinite(alpha)) return null;
+  if (typeof law !== 'string' || !Number.isFinite(alpha)) return null;
   return highOrderIndex.get(law+'@'+alpha) ?? (law==='poly-g3' ? constructG3Ramp(alpha) : null);
 }
 export function highOrderControls(fit,degree,pieces=2) {

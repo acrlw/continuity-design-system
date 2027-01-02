@@ -1,6 +1,7 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
 import { registeredFits } from './registered-fits.js';
-import { SMOOTH_LAWS, curveKey, resolveSmoothLaw } from './laws.js';
+import { curveKey } from './laws.js';
+import { checkedCornerLaw, checkCornerCount, MAX_CORNER_SAMPLES } from './inputs.js';
 import { readUnit, cacheUnit } from './cache.js';
 import { smoothCubicPoint, smoothPeakK, smoothCornerCubics, smoothCubicTable, toRectCubics } from './bezier.js';
 import { buildSingleCubicG2, buildSingleCubicG3 } from './single-cubic.js';
@@ -25,12 +26,12 @@ function cacheSmoothCorner(key, res, alpha, monotone = false) {
 
 export function getUnit4C1A4C(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, segsPerRamp = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, segsPerRamp, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(4, Math.min(45, alphaDeg));
   const key = `4c:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2)) {
     // 等轴 Lamé 曲线 n=2 的半径就是 d，不能套用与指数缓和等对角的换算半径。
     const Rc = law.kind === 'circle' ? getCircleEquivR(aClamped) : 1;
@@ -129,12 +130,12 @@ export function getUnit4C1A4C(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DE
 // 胶囊端帽。先构造一个象限，另一个象限轴对称。
 export function getUnitCapsuleData(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, segsPerRamp = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, segsPerRamp, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(0, Math.min(88, alphaDeg));
   const key = `cap:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2) || aClamped < .5) {
     const res = { kind: 'circle', aRad: 0, betaFull: Math.PI, X1: 0, Y1: 0, denom: 1, spanPerR: 1, cubics: [] };
     cacheUnit(key, res); return res;
@@ -215,6 +216,8 @@ export function getUnitCapsuleData(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg
 // 从实际写入路径的三次曲线和圆弧取样，用相同弧长读位置、切线与曲率。
 export function getFittedCornerSamples(lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, samples = 80, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  checkCornerCount(samples, MAX_CORNER_SAMPLES, 'samples');
+  checkedCornerLaw(lawKey, alpha, n, segs, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const key = `fitted:${lawKey}:${alpha}:${samples}:${segs}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
@@ -244,13 +247,13 @@ export function getFittedCornerSamples(lawKey = DEFAULT_CORNER_PROFILE.law, alph
 
 export function getLawKFactor(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, n = 4, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, 1, 'arc', true);
   if (lawKey === 'squircle-4') n = squircleExponent(n);
   if (lawKey === 'micro' || (lawKey === 'squircle-4' && n === 2)) return 1;
   if (lawKey === 'circle') return 1 / getCircleEquivR(alphaDeg);
   const key = `kf:${lawKey}:${alphaDeg}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   let rho;
   if (law.kind === 'squircle') {
     rho = Math.SQRT2 * (1 - Math.pow(0.5, 1 / n));

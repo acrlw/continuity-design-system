@@ -45,7 +45,7 @@ export function createCornerGPU(canvas, degree, pieces=2) {
       gl.vertexAttribDivisor(i,1);
     }
   } catch (error) {
-    dispose();
+    dispose(true);
     throw error;
   }
   let capacity = 0;

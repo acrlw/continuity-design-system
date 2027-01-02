@@ -4,6 +4,34 @@ const {resolve} = require('node:path');
 const {pathToFileURL} = require('node:url');
 const {chromium, webkit} = require('playwright');
 
+// Check painted shapes in the default specimen, including transient layers.
+// A CSS fallback on an enhanced surface is fine. True circles have no corners.
+function unboundCorners() {
+  const missed=new Set();
+  for(const el of document.querySelectorAll('body *')){
+    if(!(el instanceof HTMLElement)||el.closest('[hidden],[inert],[data-smooth-outline]')||
+       !el.offsetWidth||!el.offsetHeight||!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+    for(const pseudo of [null,'::before','::after']){
+      if(!pseudo&&el.classList.contains('sc-active'))continue;
+      const cs=getComputedStyle(el,pseudo);
+      if(pseudo&&['none','normal'].includes(cs.content))continue;
+      if(cs.visibility!=='visible'||cs.opacity==='0')continue;
+      const clear='rgba(0, 0, 0, 0)';
+      if(cs.backgroundColor===clear&&cs.backgroundImage==='none'&&cs.boxShadow==='none'&&
+         (cs.borderTopWidth==='0px'||cs.borderTopColor===clear))continue;
+      const w=pseudo?parseFloat(cs.width):el.offsetWidth, h=pseudo?parseFloat(cs.height):el.offsetHeight;
+      const radii=['TopLeft','TopRight','BottomLeft','BottomRight'].map(corner=>{
+        const value=cs['border'+corner+'Radius'];
+        return value.endsWith('%')?parseFloat(value)*w/100:parseFloat(value);
+      });
+      if(!radii.some(r=>r>0)||(w===h&&radii.every(r=>r>=h/2)))continue;
+      const name=el.id?'#'+el.id:el.localName+'.'+[...el.classList].join('.');
+      missed.add(name+(pseudo||'')+' '+w+'×'+h);
+    }
+  }
+  return [...missed];
+}
+
 async function check(page) {
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
@@ -20,6 +48,9 @@ async function check(page) {
   await page.goto(pathToFileURL(resolve(__dirname,'../specimen.html')).href);
   await page.waitForSelector('html[data-page-ready]');
   await page.evaluate(()=>document.fonts.ready);
+  const verifyCorners=async()=>assert.deepEqual(await page.evaluate(unboundCorners),[]);
+  await settle();
+  await verifyCorners();
 
   // Samples have absolute pixel positions. Re-enter after an offscreen resize and check both ends.
   const inspectSamples=async()=>{
@@ -140,6 +171,7 @@ async function check(page) {
       return small.slice(0,10);
     });
     assert.deepEqual(tooSmall,[],'Small web text at '+width);
+    if(width===320)await verifyCorners();
     await click('#btn-toggle-settings');
     const measure=()=>at('#settings-popover').evaluate(panel=>{
       const center=el=>{const r=el.getBoundingClientRect();return r.left+r.width/2;};
@@ -149,6 +181,7 @@ async function check(page) {
       return [...panel.querySelectorAll('.set-nav-chev')].map(icon=>x-center(icon)-gutter);
     });
     await settle();
+    await verifyCorners();
     const before=await measure();
     assert.ok(before.length&&before.every(offset=>Math.abs(offset)<=.5),width+' · '+before);
     await at('[data-set-goto=type]').hover();
@@ -193,6 +226,8 @@ async function check(page) {
   await page.keyboard.press(forward);
   await page.keyboard.press('Enter');
   await at('#modal-wrap[aria-modal=true]:not([inert])').waitFor();
+  await settle();
+  await verifyCorners();
   await page.keyboard.press('Escape');
   await at('#btn-test-trap:focus').waitFor();
   await click('#a11y-reset');
@@ -206,6 +241,42 @@ async function check(page) {
   await resize(1440);
   assert.ok(await axes());
 
+  const checkLegend=async (width,columns)=>{
+    await resize(width);
+    const counts=await at('#viz-key-legend button').evaluateAll(buttons=>buttons.map(b=>{
+      const bounds=b.getBoundingClientRect();
+      return buttons.filter(e=>Math.abs(e.getBoundingClientRect().top-bounds.top)<1).length;
+    }));
+    assert.deepEqual(counts,Array(6).fill(columns),String(width));
+  };
+  await checkLegend(320,3);
+  await checkLegend(390,3);
+  await checkLegend(1440,6);
+  for(const theme of Object.keys(require('../spec.json').themes)){
+    await page.evaluate(theme=>setTheme(theme),theme);
+    await settle();
+    const audit=await page.evaluate(()=>{
+      const all=sel=>Array.from(document.querySelectorAll(sel));
+      const lum=rgb=>rgb.match(/\d+/g).slice(0,3).map(Number).reduce((sum,n,i)=>{
+        const c=n/255;
+        return sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+      },0);
+      const lines=all('#viz-key > g > path:first-child');
+      const min=Math.min(...lines.concat(all('.rl-trend')).map(el=>{
+        const bg=lum(getComputedStyle(el.closest('.rl-subpanel,.card')).backgroundColor);
+        const fg=lum(getComputedStyle(el).stroke);
+        return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+      }));
+      const strokes=paths=>paths.map(el=>[getComputedStyle(el).stroke,getComputedStyle(el).strokeDasharray]);
+      return {min,lines:strokes(lines),legend:strokes(all('#viz-key-legend line')),
+        count:all('.rl-trend').length,checks:all('#chart-ratios-body tr').length};
+    });
+    assert.ok(audit.min>=3,theme+' ratio '+audit.min);
+    assert.deepEqual(audit.lines,audit.legend,theme);
+    assert.equal(audit.lines.length,6);
+    assert.equal(audit.checks,6);
+    assert.equal(audit.count,5);
+  }
   for(const theme of ['apple-porcelain','studio-dark']){
     await page.evaluate(theme=>setTheme(theme),theme);
     for(const ground of ['same','lines','tint']){

@@ -15,9 +15,9 @@ The [full specimen](https://acrlw.github.io/continuity-design-system/specimen.ht
 | Task | Where to start |
 | --- | --- |
 | [Adjust a corner](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 01 shows a single corner, a 1024 × 1024 px square or a capsule. The default square uses a 373 px setback and a 27° entry angle based on the iOS app icon template. Click a value to enter a decimal. Press Enter or leave the field to apply, or press Escape to cancel. Use 撤销 to undo an edit. 重置 resets the preview only. |
-| [Inspect the outline](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Choose 只看轮廓 below the canvas to hide guides, segments and markers and pause point inspection. Choose it again to restore the previous layers and keep your geometry edits. |
+| [Inspect the outline](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | Section 01 starts with a clean outline and point inspection off. Choose 曲率分析 beside the heading to inspect joins, the inner contour and the curvature comb. Return to 轮廓预览 to hide guides while keeping your geometry and layer settings. |
 | [Switch fits](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) | Choose 高阶拟合 to select a degree and piece count in the error table. Choose SVG to preview the download path and adjust its cubic segments. Enable 内框 to pick a nesting method below the inset control. |
-| [Export icons and outlines](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | Square SVGs default to the project mark on a white background. Choose a grid template or a single solid path in section 02. Section 01 uses the same SVG choice for copy and download. Capsules, CSS, Tailwind and React use the outline alone. React recalculates it on resize. |
+| [Export icons and outlines](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | [Try the guided export](https://acrlw.github.io/continuity-design-system/specimen.html#task-icon). Square SVGs default to the project mark on a white background. Choose a grid template or a single solid path in section 02. Section 01 uses the same SVG choice for copy and download. Capsules, CSS, Tailwind and React use the outline alone. React recalculates it on resize. |
 | [Compare corners on controls](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | Choose a profile under **圆角曲线**. Watch the tabs, focus rings and buttons change together. Rectangles and capsules have independent entry angles. |
 
 The global selector includes 12 built-in curve profiles and two circular references. A circular arc meets a straight edge tangentially, but curvature jumps from zero to `1/R`. The default cubic polynomial raises curvature from zero to the arc curvature with zero slope at both ends. The [bilingual geometry tool](https://acrlw.github.io/continuity-design-system/playground.html) covers nine of the profiles.
@@ -32,7 +32,7 @@ Clone this repository or [download and extract the ZIP](https://github.com/acrlw
 
 Run `node scripts/brief.mjs ui` from the repository root to print a JSON brief with design settings, relevant guidelines, example files and acceptance checks. Replace `ui` with `ux`, `print`, `blog`, `graphic` or `video` for other tasks. The script has no external dependencies. Without Node.js, the agent can read `defaults` and `media` in [spec.json](spec.json) directly.
 
-To review an existing interface, choose UI or UX in section 15, check **走查已有界面** and copy the prompt. The [review guide](rules/interface-review.md) helps you reproduce an issue with the same content and viewport. Both briefs include [toolbar](specimen.html#demo-format) hit areas and tooltip timing you can adjust for the target device and input method.
+To review an existing interface, choose UI or UX in section 15, check **走查已有界面** and copy the prompt. The [review guide](rules/interface-review.md) helps you reproduce an issue with the same content and viewport. Both briefs include [toolbar](https://acrlw.github.io/continuity-design-system/specimen.html#demo-format) hit areas and tooltip timing you can adjust for the target device and input method.
 
 [Section 15](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf) offers sample prompts and global settings snapshots. To reuse the palette from section 03 and your appearance settings, download JSON or DTCG there and attach it to your request. Run `node scripts/brief.mjs ui --settings ./tokens.json` with the path to that file.
 
@@ -56,6 +56,8 @@ Open `public/index.html` to read the result. Replace the samples in `content/` a
 
 ## Use Continuity in a project
 
+For fixed artwork, generate an SVG once with `node examples/static-icon.mjs > icon.svg` using the [build-time example](examples/static-icon.mjs). For responsive shapes using only `poly-g3`, import paths from `continuity-design-system/lite` or use `continuity-design-system/lite/ui` for controls. Choose the full entries for switching curves, using custom fits and analyzing curvature. See [Choosing an entry](docs/api.md#choosing-an-entry).
+
 ### Apply continuous corners to existing controls
 
 Include [the base styles](templates/base.css) and [the browser build](src/continuous-ui.global.js). To try this example, save it as an HTML file at the repository root.
@@ -74,9 +76,11 @@ Include [the base styles](templates/base.css) and [the browser build](src/contin
 
 `data-continuous="16"` sets a 16 px setback. The [UI adapter](docs/api.md#continuous-ui) recognizes controls such as `role="tab"`, `.ds-btn` and `.ds-card`. It updates clipping, strokes and focus rings as elements resize. Your application handles selection and keyboard behavior. Call `ui.destroy()` on unmount.
 
+For an action that follows a rectangular frame, mark the action with [`data-continuous="inset"`](docs/api.md#following-a-container). A layout-only header or action row can sit between them. Equal insets on adjacent sides let the action follow the outer curve as the layout wraps.
+
 ### Screen profiles and shared drawing
 
-[The stroke comparison in section 07](specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
+[The stroke comparison in section 07](https://acrlw.github.io/continuity-design-system/specimen.html#surface-proof) compares target laws, degrees and subpixel motion. `bindContinuousUI(document)` defaults to `poly-g3` at 27° with two seventh-degree Béziers per transition. This leaves a 36° arc in each rectangular corner and 126° in each capsule end. Switch tracks cap the angle at 12°. Short capsules use the largest angle that fits, up to the requested angle. The [80 × 64 px example](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner) uses 14.81792° and retains G³ joins between two degree-seven pieces per transition. For dense decoration, use [`createCornerLayer`](docs/api.md#decorative-batches). See [generation and coverage](docs/rendering.md) for the fitting workflow.
 
 [Compare fits](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) with one to three pieces of degree four through seven per transition. [Inspect the toolbar corner](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection) to measure stroke coverage on the straight, transition and circular portions. The outline check counts controls using the requested profile, reports angle adjustments and identifies exceptions.
 
@@ -91,7 +95,7 @@ const outer = buildSmoothRectPath(316, 198, { d: 54, alpha: 27 })
 const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 ```
 
-The setback `d` measures the distance along the edge from the sharp vertex to the start of the turn. Here the setback is 54 px and the circular arc has a radius of about 36.37 px. Translate the inner path by `(16, 16)` to align both turns at `x = 262` on their top edges. Check [`getSmoothInsetLimit`](docs/api.md#insets) before applying a variable inset.
+The setback `d` measures the distance along the edge from the sharp vertex to the start of the turn. Here the setback is 54 px and the circular arc has a radius of about 36.20 px. Translate the inner path by `(16, 16)` to align both turns at `x = 262` on their top edges. Check [`getSmoothInsetLimit`](docs/api.md#insets) before applying a variable inset.
 
 ## Geometry and fitting
 

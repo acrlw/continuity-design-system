@@ -40,3 +40,13 @@ export function smoothInnerPolygon(points,r) {
     return [x+k*(a+c),y+k*(b+d)];
   });
 }
+
+// 相邻弦的平移交点可能越过彼此，尤其是在接近曲率半径的内缩下。
+export function smoothOffsetReverses(points,inner) {
+  for (let i=0;i<inner.length;i++) {
+    const j=(i+1)%inner.length;
+    if ((points[j][0]-points[i][0])*(inner[j][0]-inner[i][0])+
+        (points[j][1]-points[i][1])*(inner[j][1]-inner[i][1])<0) return true;
+  }
+  return false;
+}

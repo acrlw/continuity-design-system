@@ -71,5 +71,6 @@ export function cacheUnit(key, value) {
     Object.freeze(value.pts);
   }
   Object.freeze(value);
-  units.set(key, value);
+  // Large, one-off measurements must not displace hundreds of ordinary UI samples.
+  if (!value.pts || value.pts.length <= 4097) units.set(key, value);
 }

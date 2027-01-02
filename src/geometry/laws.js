@@ -63,14 +63,17 @@ export function curveKey({ law, params }) {
   return key;
 }
 export function resolveSmoothLaw(key) {
+  if (typeof key !== 'string') return undefined;
   if (Object.hasOwn(SMOOTH_LAWS, key)) return SMOOTH_LAWS[key];
+  if (!key.includes('~')) return undefined;
   const known = curveVariants.get(key);
   if (known) return known;
-  if (typeof key !== 'string' || !key.includes('~')) return undefined;
-  const [id, encoded] = key.split('~'), def = SMOOTH_LAWS[id];
-  if (!def?.custom) return undefined;
-  const values = encoded.split(',').map(Number);
-  const params = curveParams(id, Object.fromEntries(Object.keys(def.parameters).map((k, i) => [k, values[i]])));
+  const parts = key.split('~'), [id, encoded] = parts, def = SMOOTH_LAWS[id];
+  if (parts.length !== 2 || !def?.custom) return undefined;
+  const names = Object.keys(def.parameters), fields = encoded.split(',');
+  if (fields.length !== names.length || fields.some(value => !value.trim())) return undefined;
+  const params = curveParams(id, Object.fromEntries(names.map((k, i) => [k, Number(fields[i])])));
+  if (curveKey({law:id, params}) !== key) return undefined;
   const bound = Object.freeze({ ...def, F: u => def.evaluate(u, params) });
   curveVariants.set(key, bound);
   return bound;

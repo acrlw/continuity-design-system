@@ -1,5 +1,6 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
 import { curveKey, resolveSmoothLaw } from './laws.js';
+import { checkCornerBox } from './inputs.js';
 import { measureRamp } from './integrate.js';
 import { buildSingleCubicG3 } from './single-cubic.js';
 import { createGeometryCache } from './cache.js';
@@ -9,6 +10,7 @@ import { createGeometryCache } from './cache.js';
 const angleLimits = createGeometryCache(128);
 
 export function getCapsuleAngleLimit(w, h, {law = DEFAULT_CORNER_PROFILE.law, params, straight = 0} = {}) {
+  checkCornerBox(w,h);
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H > 0 && Number.isFinite(W) && Number.isFinite(straight) && straight >= 0 && straight <= W-H))
     throw new RangeError('Expected a positive box and a straight length between zero and the side difference');

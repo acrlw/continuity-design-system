@@ -1,4 +1,4 @@
-import { smoothPixelArea, smoothInnerPolygon } from './area.js';
+import { smoothPixelArea, smoothInnerPolygon, smoothOffsetReverses } from './area.js';
 import { resolveSmoothCapsule, buildSmoothCapsulePath, buildSmoothRectPath } from '../geometry/path.js';
 import { buildExactOffsetCapsulePath, buildExactOffsetRectPath } from '../geometry/offset.js';
 import { toolbarPath } from '../geometry/toolbar.js';
@@ -114,11 +114,7 @@ function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine
     let inner=null;
     if(sw){
       const q=smoothInnerPolygon(points,(sw+gap)*ratio);
-      // 检查内缩后是否有边反向，避免描边自交。
-      for(let i=0;i<q.length;i++){
-        const j=(i+1)%q.length;
-        if ((points[j][0]-points[i][0])*(q[j][0]-q[i][0])+(points[j][1]-points[i][1])*(q[j][1]-q[i][1])<0)return null;
-      }
+      if(smoothOffsetReverses(points,q))return null;
       inner=smoothPixelArea(q,iw2,ih2);
     }
     // 焦点与边界之间可以留出空隙。两条内缩线都按同一张外框的覆盖率归一化。

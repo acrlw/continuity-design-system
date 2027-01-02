@@ -182,7 +182,8 @@ function cacheUnit(key, value) {
     Object.freeze(value.pts);
   }
   Object.freeze(value);
-  units.set(key, value);
+  // Large, one-off measurements must not displace hundreds of ordinary UI samples.
+  if (!value.pts || value.pts.length <= 4097) units.set(key, value);
 }
 
 // src/geometry/defaults.js
@@ -263,20 +264,59 @@ function curveKey({ law, params }) {
   return key;
 }
 function resolveSmoothLaw(key) {
+  if (typeof key !== 'string') return undefined;
   if (Object.hasOwn(SMOOTH_LAWS, key)) return SMOOTH_LAWS[key];
+  if (!key.includes('~')) return undefined;
   const known = curveVariants.get(key);
   if (known) return known;
-  if (typeof key !== 'string' || !key.includes('~')) return undefined;
-  const [id, encoded] = key.split('~'), def = SMOOTH_LAWS[id];
-  if (!def?.custom) return undefined;
-  const values = encoded.split(',').map(Number);
-  const params = curveParams(id, Object.fromEntries(Object.keys(def.parameters).map((k, i) => [k, values[i]])));
+  const parts = key.split('~'), [id, encoded] = parts, def = SMOOTH_LAWS[id];
+  if (parts.length !== 2 || !def?.custom) return undefined;
+  const names = Object.keys(def.parameters), fields = encoded.split(',');
+  if (fields.length !== names.length || fields.some(value => !value.trim())) return undefined;
+  const params = curveParams(id, Object.fromEntries(names.map((k, i) => [k, Number(fields[i])])));
+  if (curveKey({law:id, params}) !== key) return undefined;
   const bound = Object.freeze({ ...def, F: u => def.evaluate(u, params) });
   curveVariants.set(key, bound);
   return bound;
 }
 for (const law of Object.values(SMOOTH_LAWS)) Object.freeze(law);
 Object.freeze(SMOOTH_LAWS);
+
+// src/geometry/inputs.js
+// Validate before cache lookup or allocation. Keep the API's finite angle and
+// setback clamping separate from the stricter replay rules for saved designs.
+const MAX_CORNER_SEGS = 1024;
+const MAX_CORNER_SAMPLES = 262144;
+
+function finiteCornerValue(value, field) {
+  if (!Number.isFinite(value)) throw new RangeError(field + ' 必须是有限数。');
+}
+
+function checkCornerCount(value, max, field) {
+  if (!Number.isSafeInteger(value) || value < 1 || value > max)
+    throw new RangeError(field + ' 需要 1 到 ' + max + ' 之间的整数。');
+}
+
+function checkCornerFit(segs, fitMode, prefix = '') {
+  checkCornerCount(segs, MAX_CORNER_SEGS, prefix ? prefix + 'fitSegments' : 'segs');
+  if (fitMode !== 'arc' && fitMode !== 'pure')
+    throw new RangeError(prefix + 'fitMode 只能是 arc 或 pure。');
+}
+
+function checkedCornerLaw(key, alpha, n, segs, fitMode, optimize) {
+  finiteCornerValue(alpha, 'alpha');
+  if (n != null) finiteCornerValue(n, 'n');
+  checkCornerFit(segs, fitMode);
+  if (typeof optimize !== 'boolean') throw new TypeError('optimize 需要布尔值。');
+  const law = typeof key === 'string' && resolveSmoothLaw(key);
+  if (!law) throw new RangeError('Unknown curvature law. 请使用内置曲线或已注册的曲线标识。');
+  return law;
+}
+
+function checkCornerBox(w, h) {
+  finiteCornerValue(w, 'width');
+  finiteCornerValue(h, 'height');
+}
 
 // src/geometry/integrate.js
 function sampleRamp(law, alphaDeg = 27, steps = 256, maxAlpha = 45) {
@@ -550,6 +590,7 @@ function buildSingleCubicG2(alphaRad) {
 
 // 两端都匹配曲率。仅 k = k* 时，圆弧端的 dκ/ds 也为零。
 function solveCriticalG3K(s, fOverR = 1 + s) {
+  if (!Number.isFinite(s) || !Number.isFinite(fOverR)) throw new RangeError('Expected finite cubic parameters');
   const amt = Math.max(0.001, Math.min(1.5, s));
   const phi = (Math.PI * amt) / 4;
   const sin = Math.sin(phi), cos = Math.cos(phi);
@@ -573,6 +614,7 @@ function maxValidShiftK(s, fOverR = 1 + s) {
   return Math.max(0, ((cMax - Math.tan(phi * 0.5)) * sin) / (phi * phi));
 }
 function buildSingleCubicG3(alphaRad, shiftK = null) {
+  if (!Number.isFinite(alphaRad) || (shiftK != null && !Number.isFinite(shiftK))) throw new RangeError('Expected finite angle and shift');
   const aRad = Math.max(.5 * Math.PI / 180, Math.min(60 * Math.PI / 180, alphaRad));
   const s = aRad / (Math.PI / 4);
   const D1 = 1 + s;
@@ -622,6 +664,7 @@ function buildClosedFormOffsetCornerG3(outerD, T, alphaDeg, shiftK = null) {
 const angleLimits = createGeometryCache(128);
 
 function getCapsuleAngleLimit(w, h, {law = DEFAULT_CORNER_PROFILE.law, params, straight = 0} = {}) {
+  checkCornerBox(w,h);
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H > 0 && Number.isFinite(W) && Number.isFinite(straight) && straight >= 0 && straight <= W-H))
     throw new RangeError('Expected a positive box and a straight length between zero and the side difference');
@@ -3319,12 +3362,12 @@ function cacheSmoothCorner(key, res, alpha, monotone = false) {
 
 function getUnit4C1A4C(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, segsPerRamp = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, segsPerRamp, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(4, Math.min(45, alphaDeg));
   const key = `4c:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2)) {
     // 等轴 Lamé 曲线 n=2 的半径就是 d，不能套用与指数缓和等对角的换算半径。
     const Rc = law.kind === 'circle' ? getCircleEquivR(aClamped) : 1;
@@ -3423,12 +3466,12 @@ function getUnit4C1A4C(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_C
 // 胶囊端帽。先构造一个象限，另一个象限轴对称。
 function getUnitCapsuleData(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, segsPerRamp = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, segsPerRamp, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const aClamped = Math.max(0, Math.min(88, alphaDeg));
   const key = `cap:${lawKey}:${aClamped}:${segsPerRamp}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   if (law.kind === 'circle' || law.kind === 'micro' || (law.kind === 'squircle' && n === 2) || aClamped < .5) {
     const res = { kind: 'circle', aRad: 0, betaFull: Math.PI, X1: 0, Y1: 0, denom: 1, spanPerR: 1, cubics: [] };
     cacheUnit(key, res); return res;
@@ -3509,6 +3552,8 @@ function getUnitCapsuleData(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFA
 // 从实际写入路径的三次曲线和圆弧取样，用相同弧长读位置、切线与曲率。
 function getFittedCornerSamples(lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, samples = 80, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  checkCornerCount(samples, MAX_CORNER_SAMPLES, 'samples');
+  checkedCornerLaw(lawKey, alpha, n, segs, fitMode, optimize);
   if (lawKey === 'squircle-4' && n != null) n = squircleExponent(n);
   const key = `fitted:${lawKey}:${alpha}:${samples}:${segs}:${fitMode}:${optimize}:${n}`;
   const cached = readUnit(key);
@@ -3538,13 +3583,13 @@ function getFittedCornerSamples(lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEF
 
 function getLawKFactor(lawKey = DEFAULT_CORNER_PROFILE.law, alphaDeg = DEFAULT_CORNER_PROFILE.alpha, n = 4, params) {
   if (params) lawKey = curveKey({ law: lawKey, params });
+  const law = checkedCornerLaw(lawKey, alphaDeg, n, 1, 'arc', true);
   if (lawKey === 'squircle-4') n = squircleExponent(n);
   if (lawKey === 'micro' || (lawKey === 'squircle-4' && n === 2)) return 1;
   if (lawKey === 'circle') return 1 / getCircleEquivR(alphaDeg);
   const key = `kf:${lawKey}:${alphaDeg}:${n}`;
   const cached = readUnit(key);
   if (cached !== undefined) return cached;
-  const law = resolveSmoothLaw(lawKey) || SMOOTH_LAWS[DEFAULT_CORNER_PROFILE.law];
   let rho;
   if (law.kind === 'squircle') {
     rho = Math.SQRT2 * (1 - Math.pow(0.5, 1 / n));
@@ -3635,6 +3680,7 @@ function emitSmoothRect(w,h,D,r,cs,fullCorner=false,precise=false) {
 
 // d 从矩形的直角顶点量到起弯点。d 取上限时，短边上的直线恰好消失。
 function smoothRectExtent(w,h,d,strict=false) {
+  finiteCornerValue(d, 'd');
   const limit=Math.min(w,h)/2;
   if(strict && (!(limit>0) || !(d>=0&&d<=limit)))throw new RangeError('起弯距离须在 0 到 '+limit+' px 之间。');
   return Math.max(0,Math.min(d,limit));
@@ -3644,6 +3690,8 @@ function smoothRectExtent(w,h,d,strict=false) {
 // minimumLength 始终对应原来请求的角形，Dcap、R、aEff 则对应实际采用的端帽。
 function resolveSmoothCapsule(w, h, { law = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, strict = false } = {}) {
   if (params) law = curveKey({law, params});
+  checkCornerBox(w,h);
+  finiteCornerValue(alpha, 'alpha');
   const W = Math.max(w,h), H = Math.min(w,h);
   if (!(H>0&&Number.isFinite(W)))throw new RangeError('宽和高应为正的有限数。');
   const kind = resolveSmoothLaw(law)?.kind;
@@ -3695,6 +3743,7 @@ function smoothCapCubics({ u, R }) {
 }
 
 function buildSmoothCapsulePath(w, h, opts = {}) {
+  checkCornerBox(w,h);
   if (!(w > 0 && h > 0) && !opts.strict) return '';
   const cap = resolveSmoothCapsule(w,h,opts);
   if (cap.u.kind === 'circle') {
@@ -3707,6 +3756,7 @@ function buildSmoothCapsulePath(w, h, opts = {}) {
 
 function buildSmoothRectPath(w, h, { law = DEFAULT_CORNER_PROFILE.law, d = law === 'micro' ? 5 : 32, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, strict = false } = {}) {
   if (params) law = curveKey({law, params});
+  checkCornerBox(w,h);
   if(strict&&!(w>0&&h>0&&Number.isFinite(w+h)))throw new RangeError('宽和高应为正的有限数。');
   if (!(w > 0 && h > 0)) return '';
   if(strict&& !['whole','squircle','micro'].includes(resolveSmoothLaw(law)?.kind) && !(alpha>=4 && alpha<=45))throw new RangeError('矩形接入角须在 4° 到 45° 之间。');
@@ -3770,7 +3820,168 @@ function eachSmoothPoint(path,tolerance,add) {
   return true;
 }
 
+// src/geometry/offset.js
+// 保留原圆心的单段近似，单独供闭式构造演示使用。
+function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alpha = DEFAULT_CORNER_PROFILE.alpha, fitMode = 'arc' } = {}) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
+  finiteCornerValue(alpha, 'alpha');
+  const model = resolveSmoothLaw(law), wi = w - 2*T, hi = h - 2*T;
+  if (model?.kind !== 'cubic_g3' || fitMode !== 'arc' || !(wi > 0 && hi > 0)) return null;
+  const cf = buildClosedFormOffsetCornerG3(smoothRectExtent(w,h,outerD), T, alpha, model.shiftK);
+  if (!cf.valid || 2*cf.LIn > Math.min(wi,hi)) return null;
+  const pt = p => ({ x: cf.LIn - p.dx, y: p.dy });
+  const cs = [{ p0: pt(cf.p0), p1: pt(cf.p1), p2: pt(cf.p2), p3: pt(cf.p3) }];
+  return emitSmoothRect(wi, hi, cf.LIn, Math.PI/2 - 2*cf.aRad > 1e-10 ? cf.RIn : 0, cs);
+}
+
+const SMOOTH_OFFSET_LIMIT = 1 - 1e-8;
+// 返回外框的最小曲率半径（px），等距内缩必须严格小于该值。
+// 半径取自实际拟合控制点，包括接近圆时自动增加的段。
+function getSmoothInsetLimit(w,h,options={}) {
+  const {law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:32,alpha,n,segs,fitMode,optimize,capsule}=options;
+  checkCornerBox(w,h);
+  if (!(w>0 && h>0)) return 0;
+  if (capsule) {
+    const cap=resolveSmoothCapsule(w,h,options);
+    if (cap.u.kind==='circle') return cap.R;
+    const peak=Math.max(0,...smoothCapCubics(cap).map(smoothPeakK));
+    return Math.min(w/2,h/2,cap.u.betaFull>1e-10?cap.R:Infinity,1/peak);
+  }
+  const extent=smoothRectExtent(w,h,d);
+  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n,options.params);
+  return extent/unit.maxKPerD;
+}
+
+// 从实际输出的三次曲线沿内法向偏移，圆弧仍按原圆心画。
+// 在内框局部坐标下，起点仍为 (0,0)，所以 y 坐标还要减 T。
+function offsetSmoothCubics(cubics, T, tolerance = 0.0015) {
+  if (!T) return cubics;
+  const out = [];
+  for (const cubic of cubics) {
+    if (T > 0 && T*smoothPeakK(cubic) >= SMOOTH_OFFSET_LIMIT) return null;
+    const at = t => {
+      const p = smoothCubicPoint(cubic, t);
+      const scale = 1 - T*p.k;
+      return { x: p.x - T*Math.sin(p.th), y: p.y + T*(Math.cos(p.th)-1),
+        th: p.th, k: p.k / scale, speed: p.speed * scale };
+    };
+    const fit = (lo, hi, A, B, depth) => {
+      const dt = hi - lo;
+      const [a, b] = solveG2HandlesXY(A, B);
+      const c = {
+        p0: A, p1: { x: A.x + a*Math.cos(A.th), y: A.y + a*Math.sin(A.th) },
+        p2: { x: B.x - b*Math.cos(B.th), y: B.y - b*Math.sin(B.th) }, p3: B
+      };
+      // 控制边方程在极短且接近直线的区间会病态。必要时细分，最末级保留端点切向。
+      const matched = a > 0 && b > 0 &&
+        Math.abs(smoothCubicPoint(c,0).k - A.k) <= 1e-6*(1+Math.abs(A.k)) &&
+        Math.abs(smoothCubicPoint(c,1).k - B.k) <= 1e-6*(1+Math.abs(B.k));
+      if (depth === 10) {
+        c.p1 = { x: A.x + dt*A.speed*Math.cos(A.th)/3, y: A.y + dt*A.speed*Math.sin(A.th)/3 };
+        c.p2 = { x: B.x - dt*B.speed*Math.cos(B.th)/3, y: B.y - dt*B.speed*Math.sin(B.th)/3 };
+        out.push(c); return;
+      }
+      // 用切向投影迭代找近点。同一个参数 t 通常不会落在同一条法线上。
+      let accept = matched;
+      for (let i = 1; accept && i < 8; i++) {
+        const target = at(lo + dt*i/8);
+        let t = i/8;
+        for (let j = 0; j < 6; j++) {
+          const v = smoothCubicPoint(c, t);
+          const step = ((target.x-v.x)*Math.cos(v.th) + (target.y-v.y)*Math.sin(v.th)) / v.speed;
+          t = Math.max(0, Math.min(1, t + step));
+          if (Math.abs(step) < 1e-10) break;
+        }
+        const p = smoothCubicPoint(c, t);
+        accept = Math.hypot(target.x-p.x, target.y-p.y) <= tolerance;
+      }
+      if (accept) { out.push(c); return; }
+      const mid = (lo+hi)/2, M = at(mid);
+      fit(lo, mid, A, M, depth+1);
+      fit(mid, hi, M, B, depth+1);
+    };
+    fit(0, 1, at(0), at(1), 0);
+  }
+  return out;
+}
+
+// 内缩曲线只取决于单位轮廓、尺寸和内缩量，不依赖直边长度。
+// 矩形和胶囊各自只保留当前单位轮廓，切换参数时释放旧表。
+function offsetCache(toCubics) {
+  let unit;
+  const entries = createGeometryCache(32);
+  return (shape, size, inset) => {
+    if (shape !== unit) {
+      entries.clear();
+      unit = shape;
+    }
+    const key = size + ':' + inset;
+    const cached = entries.get(key);
+    if (cached !== undefined) return cached;
+    const result = offsetSmoothCubics(toCubics(shape, size), inset);
+    return entries.set(key, result);
+  };
+}
+const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
+const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
+
+// w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
+function buildExactOffsetCapsulePath(w, h, T, outerH, { law = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true } = {}) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
+  if (params) law = curveKey({law, params});
+  if (!(w > 0 && h > 0)) return '';
+  const opts = { law, alpha, segs, fitMode, optimize, n };
+  if (!T || !(w + 2*T > 0 && h + 2*T > 0)) return buildSmoothCapsulePath(w, h, opts);
+  const cap = resolveSmoothCapsule(w + 2*T, h + 2*T, opts);
+  if (cap.u.kind === 'circle') return law==='squircle-4'?smoothCircleCapsule(w,h):smoothRoundRect(w, h, Math.min(w,h)/2);
+  const hasArc = cap.u.betaFull > 1e-10;
+  const cs = hasArc && T >= cap.R ? null : offsetCap(cap.u, cap.R, T);
+  if (!cs) return buildSmoothCapsulePath(w, h, opts);
+  return emitSmoothCapsule(w, h, cap.Dcap - T, hasArc ? cap.R - T : 0, cs);
+}
+
+// w、h 是外框尺寸。结果使用内框坐标，绘制时整体平移 (T,T)。
+function buildExactOffsetRectPath(w, h, T, outerD, lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
+  if (params) lawKey = curveKey({ law: lawKey, params });
+  const wi = w - 2*T, hi = h - 2*T;
+  if (!(wi > 0 && hi > 0)) return '';
+  const opts = { law: lawKey, alpha, segs, fitMode, optimize, n };
+  const D = smoothRectExtent(w,h,outerD);
+  if (!T) return buildSmoothRectPath(w, h, { ...opts, d: D });
+  const u = getUnit4C1A4C(lawKey, alpha, segs, fitMode, optimize, n);
+  if (!u.cubics.length || !D) return smoothRoundRect(wi, hi, D*u.R-T);
+  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : offsetRect(u, D, T);
+  if (!cs) {
+    // 正则偏移已失效。按对角线处的间距重新取同形圆角，最小为直角。
+    return buildSmoothRectPath(wi, hi, { ...opts, d: Math.max(0, D - T*getLawKFactor(lawKey, alpha, n)) });
+  }
+  return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
+}
+
 // src/surfaces/layout.js
+// Unit setback scales linearly. Keep a small margin before a normal offset
+// would form a cusp. Only a frame that owns its size may grow its setback.
+function fitInsetFrame(d, gap, maximum, options) {
+  if (options.law === 'micro' || !(gap>0)) return d;
+  const radius = getSmoothInsetLimit(2,2,{...options,d:1,capsule:false});
+  return Math.min(maximum,Math.max(d,(gap+1)/radius));
+}
+
+// A short edge or a tight corner may not admit a regular parallel curve.
+// In that case the caller retains the control's own profile.
+function concentricRectInset(outerD, inset, shortSide, options) {
+  // Compare in the frame's coordinates. With 15.6 px padding, for
+  // example, subtracting it from 29.6 yields just over 14 in JS.
+  if (!(outerD>inset && inset>0 && outerD<=inset+shortSide/2)) return null;
+  const radius = getSmoothInsetLimit(2,2,{...options,d:1,capsule:false});
+  if (!(inset < radius*outerD*(1-1e-8))) return null;
+  return {d:Math.min(outerD-inset,shortSide/2), inset};
+}
+
 const toolbarExtents = createGeometryCache(32);
 
 // 仅用于旧版对称外框或无法共用端部的布局。以各方向平行切线的
@@ -3925,137 +4136,14 @@ function smoothInnerPolygon(points,r) {
   });
 }
 
-// src/geometry/offset.js
-// 保留原圆心的单段近似，单独供闭式构造演示使用。
-function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alpha = DEFAULT_CORNER_PROFILE.alpha, fitMode = 'arc' } = {}) {
-  const model = resolveSmoothLaw(law), wi = w - 2*T, hi = h - 2*T;
-  if (model?.kind !== 'cubic_g3' || fitMode !== 'arc' || !(wi > 0 && hi > 0)) return null;
-  const cf = buildClosedFormOffsetCornerG3(smoothRectExtent(w,h,outerD), T, alpha, model.shiftK);
-  if (!cf.valid || 2*cf.LIn > Math.min(wi,hi)) return null;
-  const pt = p => ({ x: cf.LIn - p.dx, y: p.dy });
-  const cs = [{ p0: pt(cf.p0), p1: pt(cf.p1), p2: pt(cf.p2), p3: pt(cf.p3) }];
-  return emitSmoothRect(wi, hi, cf.LIn, Math.PI/2 - 2*cf.aRad > 1e-10 ? cf.RIn : 0, cs);
-}
-
-const SMOOTH_OFFSET_LIMIT = 1 - 1e-8;
-// 返回外框的最小曲率半径（px），等距内缩必须严格小于该值。
-// 半径取自实际拟合控制点，包括接近圆时自动增加的段。
-function getSmoothInsetLimit(w,h,options={}) {
-  const {law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:32,alpha,n,segs,fitMode,optimize,capsule}=options;
-  if (!(w>0 && h>0)) return 0;
-  if (capsule) {
-    const cap=resolveSmoothCapsule(w,h,options);
-    if (cap.u.kind==='circle') return cap.R;
-    const peak=Math.max(0,...smoothCapCubics(cap).map(smoothPeakK));
-    return Math.min(w/2,h/2,cap.u.betaFull>1e-10?cap.R:Infinity,1/peak);
+// 相邻弦的平移交点可能越过彼此，尤其是在接近曲率半径的内缩下。
+function smoothOffsetReverses(points,inner) {
+  for (let i=0;i<inner.length;i++) {
+    const j=(i+1)%inner.length;
+    if ((points[j][0]-points[i][0])*(inner[j][0]-inner[i][0])+
+        (points[j][1]-points[i][1])*(inner[j][1]-inner[i][1])<0) return true;
   }
-  const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n,options.params);
-  return smoothRectExtent(w,h,d)/unit.maxKPerD;
-}
-
-// 从实际输出的三次曲线沿内法向偏移，圆弧仍按原圆心画。
-// 在内框局部坐标下，起点仍为 (0,0)，所以 y 坐标还要减 T。
-function offsetSmoothCubics(cubics, T, tolerance = 0.0015) {
-  if (!T) return cubics;
-  const out = [];
-  for (const cubic of cubics) {
-    if (T > 0 && T*smoothPeakK(cubic) >= SMOOTH_OFFSET_LIMIT) return null;
-    const at = t => {
-      const p = smoothCubicPoint(cubic, t);
-      const scale = 1 - T*p.k;
-      return { x: p.x - T*Math.sin(p.th), y: p.y + T*(Math.cos(p.th)-1),
-        th: p.th, k: p.k / scale, speed: p.speed * scale };
-    };
-    const fit = (lo, hi, A, B, depth) => {
-      const dt = hi - lo;
-      const [a, b] = solveG2HandlesXY(A, B);
-      const c = {
-        p0: A, p1: { x: A.x + a*Math.cos(A.th), y: A.y + a*Math.sin(A.th) },
-        p2: { x: B.x - b*Math.cos(B.th), y: B.y - b*Math.sin(B.th) }, p3: B
-      };
-      // 控制边方程在极短且接近直线的区间会病态。必要时细分，最末级保留端点切向。
-      const matched = a > 0 && b > 0 &&
-        Math.abs(smoothCubicPoint(c,0).k - A.k) <= 1e-6*(1+Math.abs(A.k)) &&
-        Math.abs(smoothCubicPoint(c,1).k - B.k) <= 1e-6*(1+Math.abs(B.k));
-      if (depth === 10) {
-        c.p1 = { x: A.x + dt*A.speed*Math.cos(A.th)/3, y: A.y + dt*A.speed*Math.sin(A.th)/3 };
-        c.p2 = { x: B.x - dt*B.speed*Math.cos(B.th)/3, y: B.y - dt*B.speed*Math.sin(B.th)/3 };
-        out.push(c); return;
-      }
-      // 用切向投影迭代找近点。同一个参数 t 通常不会落在同一条法线上。
-      let accept = matched;
-      for (let i = 1; accept && i < 8; i++) {
-        const target = at(lo + dt*i/8);
-        let t = i/8;
-        for (let j = 0; j < 6; j++) {
-          const v = smoothCubicPoint(c, t);
-          const step = ((target.x-v.x)*Math.cos(v.th) + (target.y-v.y)*Math.sin(v.th)) / v.speed;
-          t = Math.max(0, Math.min(1, t + step));
-          if (Math.abs(step) < 1e-10) break;
-        }
-        const p = smoothCubicPoint(c, t);
-        accept = Math.hypot(target.x-p.x, target.y-p.y) <= tolerance;
-      }
-      if (accept) { out.push(c); return; }
-      const mid = (lo+hi)/2, M = at(mid);
-      fit(lo, mid, A, M, depth+1);
-      fit(mid, hi, M, B, depth+1);
-    };
-    fit(0, 1, at(0), at(1), 0);
-  }
-  return out;
-}
-
-// 内缩曲线只取决于单位轮廓、尺寸和内缩量，不依赖直边长度。
-// 矩形和胶囊各自只保留当前单位轮廓，切换参数时释放旧表。
-function offsetCache(toCubics) {
-  let unit;
-  const entries = createGeometryCache(32);
-  return (shape, size, inset) => {
-    if (shape !== unit) {
-      entries.clear();
-      unit = shape;
-    }
-    const key = size + ':' + inset;
-    const cached = entries.get(key);
-    if (cached !== undefined) return cached;
-    const result = offsetSmoothCubics(toCubics(shape, size), inset);
-    return entries.set(key, result);
-  };
-}
-const offsetCap = offsetCache((u, R) => smoothCapCubics({u, R}));
-const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
-
-// w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
-function buildExactOffsetCapsulePath(w, h, T, outerH, { law = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true } = {}) {
-  if (params) law = curveKey({law, params});
-  if (!(w > 0 && h > 0)) return '';
-  const opts = { law, alpha, segs, fitMode, optimize, n };
-  if (!T || !(w + 2*T > 0 && h + 2*T > 0)) return buildSmoothCapsulePath(w, h, opts);
-  const cap = resolveSmoothCapsule(w + 2*T, h + 2*T, opts);
-  if (cap.u.kind === 'circle') return law==='squircle-4'?smoothCircleCapsule(w,h):smoothRoundRect(w, h, Math.min(w,h)/2);
-  const hasArc = cap.u.betaFull > 1e-10;
-  const cs = hasArc && T >= cap.R ? null : offsetCap(cap.u, cap.R, T);
-  if (!cs) return buildSmoothCapsulePath(w, h, opts);
-  return emitSmoothCapsule(w, h, cap.Dcap - T, hasArc ? cap.R - T : 0, cs);
-}
-
-// w、h 是外框尺寸。结果使用内框坐标，绘制时整体平移 (T,T)。
-function buildExactOffsetRectPath(w, h, T, outerD, lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
-  if (params) lawKey = curveKey({ law: lawKey, params });
-  const wi = w - 2*T, hi = h - 2*T;
-  if (!(wi > 0 && hi > 0)) return '';
-  const opts = { law: lawKey, alpha, segs, fitMode, optimize, n };
-  const D = smoothRectExtent(w,h,outerD);
-  if (!T) return buildSmoothRectPath(w, h, { ...opts, d: D });
-  const u = getUnit4C1A4C(lawKey, alpha, segs, fitMode, optimize, n);
-  if (!u.cubics.length || !D) return smoothRoundRect(wi, hi, D*u.R-T);
-  const cs = T*u.maxKPerD >= D*SMOOTH_OFFSET_LIMIT ? null : offsetRect(u, D, T);
-  if (!cs) {
-    // 正则偏移已失效。按对角线处的间距重新取同形圆角，最小为直角。
-    return buildSmoothRectPath(wi, hi, { ...opts, d: Math.max(0, D - T*getLawKFactor(lawKey, alpha, n)) });
-  }
-  return emitSmoothRect(wi, hi, D-T, u.betaRad > 1e-10 ? u.R*D - T : 0, cs);
+  return false;
 }
 
 // src/geometry/g3-low-degree.js
@@ -4254,7 +4342,7 @@ const highOrderRamps = createGeometryCache(64);
 // Size and colour never change a unit profile. Both law and angle do.
 const highOrderIndex = new Map(highOrderData.profiles.map(p=>[p.law+'@'+p.alpha,p]));
 function findHighOrderFit(law=DEFAULT_CORNER_PROFILE.law, alpha=DEFAULT_CORNER_PROFILE.alpha) {
-  if (!Number.isFinite(alpha)) return null;
+  if (typeof law !== 'string' || !Number.isFinite(alpha)) return null;
   return highOrderIndex.get(law+'@'+alpha) ?? (law==='poly-g3' ? constructG3Ramp(alpha) : null);
 }
 function highOrderControls(fit,degree,pieces=2) {
@@ -4842,11 +4930,7 @@ function smoothCoverageImage(path,grid,strokeWidth,bold,flat,gap,trimLeft,refine
     let inner=null;
     if(sw){
       const q=smoothInnerPolygon(points,(sw+gap)*ratio);
-      // 检查内缩后是否有边反向，避免描边自交。
-      for(let i=0;i<q.length;i++){
-        const j=(i+1)%q.length;
-        if ((points[j][0]-points[i][0])*(q[j][0]-q[i][0])+(points[j][1]-points[i][1])*(q[j][1]-q[i][1])<0)return null;
-      }
+      if(smoothOffsetReverses(points,q))return null;
       inner=smoothPixelArea(q,iw2,ih2);
     }
     // 焦点与边界之间可以留出空隙。两条内缩线都按同一张外框的覆盖率归一化。
@@ -4981,13 +5065,14 @@ function applySmoothVector(el,path,ring,className){
 // END shared geometry
 
 // src/surfaces/mask.js
-function smoothBoxSize(el,cs,grouped=false) {
+function smoothBoxSize(el,cs,grouped=false,snapToPixels=true) {
   const n=name=>parseFloat(cs[name])||0;
   const extra=cs.boxSizing==='border-box'?0:1;
   const w=n('width')+extra*(n('paddingLeft')+n('paddingRight')+n('borderLeftWidth')+n('borderRightWidth'));
   const h=n('height')+extra*(n('paddingTop')+n('paddingBottom')+n('borderTopWidth')+n('borderBottomWidth'));
   // 在显示端将总宽高对齐到最近的设备像素，避免分数倍率把右边或下边裁掉一部分。
   // 这一步不改布局尺寸、起弯距离或导出路径。
+  if(!snapToPixels)return {w,h};
   const dpr=window.devicePixelRatio||1;
   if(grouped&&(!Number.isInteger(dpr)||el.matches('.ds-toolbar,.ds-toolbar > *')))return {w,h};
   const snap=v=>Math.round(v*dpr)/dpr;
@@ -5060,10 +5145,12 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   }
   let {
     law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
-    strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
+    strokeWidth=0,strokeGap=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
   }=options;
+  if(!Number.isFinite(strokeWidth))throw new RangeError('strokeWidth must be finite.');
+  strokeGap=strokeGap>0 && strokeGap+strokeWidth<Math.min(w,h)/2 ? strokeGap : 0;
   if(params)law=curveKey({law,params});
-  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
+  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,strokeGap,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
   const prev=el._scMaskSig;
   if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
@@ -5086,7 +5173,7 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   }
   strokeWidth=Math.max(0,+strokeWidth||0);
   if(strokeWidth && position==='static') el.style.position='relative';
-  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);
+  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth,false,0,strokeGap);
   let layer;
   if(tile)layer=applySmoothCoverage(el,tile,'sc-outline');
   else {
@@ -5101,10 +5188,18 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
       layer.style.webkitMaskBoxImage='var(--sc-mask-regular)';
     }else{
       const line=layer.firstElementChild;
-      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
+      // A light focus line on a solid button needs a strip of the button
+      // colour on both sides. Use its normal offset, never a scaled copy.
+      const mid=strokeGap+strokeWidth/2;
+      const center=strokeGap&&controlSurfacePath(w-2*mid,h-2*mid,Math.max(0,d-mid),opts,capsule,inset+mid);
+      if(center){
+        line.setAttribute('d',center);
+        line.setAttribute('transform','translate('+mid+' '+mid+')');
+      }else line.removeAttribute('transform');
+      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(center?strokeWidth:2*strokeWidth);
     }
   }
-  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};
+  el._scMaskSig={key,w,h,stretch:strokeGap?null:tile?.stretch,sized};
 }
 
 // src/surfaces/group.js
@@ -5301,10 +5396,10 @@ const uiRoots = new WeakMap();
 const uiGroups = '.ds-toolbar,.ds-option-list';
 const uiTargets = uiGroups + ',.ds-check,.ds-range,.ds-switch,.ds-badge,.ds-tab,.ds-btn,.ds-card,[role="tablist"],[role="tab"],[data-continuous]';
 
-function edgeMask(width, height, options, thickness, inset) {
+function edgeMask(width, height, options, thickness, inset, color = 'white') {
   const d = controlSurfacePath(width - 2 * inset, height - 2 * inset, options.d, { ...options, law: curveKey(options) }, false, 0);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height +
-    '"><path transform="translate(' + inset + ' ' + inset + ')" fill="none" stroke="white" stroke-width="' +
+    '"><path transform="translate(' + inset + ' ' + inset + ')" fill="none" stroke="' + color + '" stroke-width="' +
     thickness + '" d="' + d + '"/></svg>';
   return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
 }
@@ -5332,45 +5427,114 @@ function saveSurface(el) {
   };
 }
 
-// The browser owns the thumb and the larger hit area. Clip only the painted rail.
+// A framework must always be able to remove the input from its original parent.
+// A declared rail clips a CSS gradient. A bare input paints the same path as a
+// background so a clip never cuts its native thumb or its enlarged hit area.
+function railHost(input) {
+  return input.parentElement?.matches('.ct-rail') ? input.parentElement : null;
+}
+
 function mountRail(input, win) {
-  const rail = input.ownerDocument.createElement('span');
-  rail.className = 'ct-rail';
-  input.before(rail);
-  rail.append(input);
+  const rail = railHost(input);
+  const host = rail || input;
+  const marked = host.hasAttribute('data-ct-bound');
+  host.setAttribute('data-ct-bound','');
+  const props = rail ? ['--ct-value','--ct-rail','--ct-focus-ring'] : ['--ct-range-image','--ct-focus-ring'];
+  const saved = props.map(k => [k,host.style.getPropertyValue(k),host.style.getPropertyPriority(k)]);
+  let path, width, signature;
+  const color = (css,key) => css.getPropertyValue(key).trim().replace(/[<>&"]/g,'');
   const sync = () => {
     const min = input.min === '' ? 0 : Number(input.min);
     const max = input.max === '' ? 100 : Number(input.max);
     const fraction = max > min ? (input.valueAsNumber - min) / (max - min) : 0;
-    rail.style.setProperty('--ct-value', 100 * Math.max(0, Math.min(1, fraction)) + '%');
+    const value = 100 * Math.max(0, Math.min(1, fraction || 0)) + '%';
+    if (rail) rail.style.setProperty('--ct-value',value);
+    else if (path) {
+      const css = win.getComputedStyle(input);
+      const ink = color(css,'--range-ink') || color(css,'--accent');
+      const rest = color(css,'--surface-soft');
+      const next = [path,width,value,ink,rest].join('|');
+      if (signature === next) return;
+      signature = next;
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' 4" preserveAspectRatio="none">'+
+        '<linearGradient id="track"><stop offset="'+value+'" stop-color="'+ink+'"/>'+
+        '<stop offset="'+value+'" stop-color="'+rest+'"/></linearGradient>'+
+        '<path fill="url(#track)" d="'+path+'"/></svg>';
+      input.style.setProperty('--ct-range-image','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
+    }
   };
   const observer = new win.MutationObserver(sync);
-  observer.observe(input, { attributes: true, attributeFilter: ['min', 'max', 'value', 'step', 'style'] });
+  observer.observe(input, { attributes: true, attributeFilter: ['min','max','value','step','disabled'] });
   input.addEventListener('input', sync);
   input.addEventListener('change', sync);
   return {
+    rail,
     paint(options) {
+      const css = win.getComputedStyle(input);
+      width = parseFloat(css.width);
+      if (!(width > 0)) return;
+      const caps = { ...options, law: options.smoothCapsule === false ? 'circle' : curveKey(options), alpha: options.capsuleAlpha };
+      path = controlSurfacePath(width, 4, 2, caps, true, 0);
+      if (rail) rail.style.setProperty('--ct-rail', 'path("' + path + '")');
+      // The focus modality can change without a second focusin.
+      const ink = rail ? 'white' : color(css,'--accent-fg') || color(css,'--accent');
+      host.style.setProperty('--ct-focus-ring', edgeMask(width, 26, { ...options, d: 8 }, 2, 1, ink));
       sync();
-      const width = parseFloat(win.getComputedStyle(input).width);
-      if (width > 0) {
-        const path = controlSurfacePath(width, 4, 2, { ...options, law: curveKey(options), alpha: options.capsuleAlpha }, true, 0);
-        rail.style.setProperty('--ct-rail', 'path("' + path + '")');
-        if (input.matches(':focus-visible')) {
-          rail.style.setProperty('--ct-focus-ring', edgeMask(width, 26, { ...options, d: 8 }, 2, 1));
-        }
-      }
     },
     destroy() {
       observer.disconnect();
       input.removeEventListener('input', sync);
       input.removeEventListener('change', sync);
-      if (input.parentNode === rail) rail.replaceWith(input);
-      else rail.remove();
+      if (!marked) host.removeAttribute('data-ct-bound');
+      for (const [key,value,priority] of saved) {
+        if (value) host.style.setProperty(key,value,priority);
+        else host.style.removeProperty(key);
+      }
     }
   };
 }
 
-function mountSurface(el, win) {
+function controlSetback(el, options) {
+  const value=el.dataset.continuous;
+  return value?.trim() && Number.isFinite(+value) ? +value : el.matches('.ds-check') ? 4.5 : options.d ?? 12;
+}
+
+// Skip layout-only rows (for example a dialog's header and actions). A
+// separately painted control is a boundary, even inside another card.
+const insetParent=el=>el.parentElement?.closest(uiTargets);
+
+// Only marked controls follow a frame. A row may touch its top and right
+// edges, or move to the bottom and span the whole frame after text wraps.
+function inheritedInset(el, options, win, managed) {
+  // Line height can be fractional. Snapping it before inferring CSS scale
+  // would change even a whole-pixel inset when the message wraps.
+  const size=node=>smoothBoxSize(node,win.getComputedStyle(node),false,false);
+  let node=el, inset=0, room=Infinity;
+  while (node.dataset.continuous==='inset') {
+    const parent=insetParent(node);
+    if (!managed.has(parent) || !parent.matches('.ds-card,[data-continuous]') ||
+        parent.matches('[data-continuous="capsule"],.ds-toolbar,.ds-option-list')) return;
+    const outer=parent.getBoundingClientRect(), inner=node.getBoundingClientRect();
+    const box=size(parent);
+    if (!(outer.width>0 && outer.height>0 && inner.width>0 && inner.height>0)) return;
+    const x=Math.min(inner.left-outer.left,outer.right-inner.right)*box.w/outer.width;
+    const y=Math.min(inner.top-outer.top,outer.bottom-inner.bottom)*box.h/outer.height;
+    if (x<=0 || y<=0 || Math.abs(x-y)>.1) return;
+    const gap=Math.round((x+y)*512)/1024;
+    inset+=gap;
+    const {w,h}=size(node);
+    // A descendant may fit even when a short intermediate layer cannot.
+    // Check the entire chain before deriving any contour from its root.
+    room=Math.min(room,w/2,h/2)+gap;
+    node=parent;
+    if (node.dataset.continuous!=='inset') {
+      const d=Math.min(controlSetback(node,options),box.w/2,box.h/2);
+      return concentricRectInset(d,inset,2*(room-inset),options);
+    }
+  }
+}
+
+function mountSurface(el, win, managed) {
   if (el.matches('input.ds-range')) return mountRail(el, win);
   const restore = saveSurface(el);
   return {
@@ -5378,21 +5542,25 @@ function mountSurface(el, win) {
       const mode = el.dataset.continuous;
       const check = el.matches('.ds-check'), toggle = el.matches('.ds-switch');
       const capsule = mode === 'capsule' || (mode == null && el.matches('.ds-switch,.ds-badge'));
-      const d = mode?.trim() && Number.isFinite(+mode) ? +mode : check ? 4.5 : options.d ?? 12;
+      const d = controlSetback(el, options);
       const alpha = toggle ? Math.min(12, options.capsuleAlpha) :
         capsule ? options.capsuleAlpha : options.alpha;
       const focus = el.matches(':focus-visible') ||
         (el.hasAttribute('data-continuous-stroke') && !!el.querySelector(':scope > :focus-visible'));
-      const strokeWidth = focus ? 2 : Number(el.dataset.continuousStroke) || 0;
+      const panel = el.matches('.ds-card,.ds-btn:not(.ds-btn-primary,.ds-btn-danger,.ds-btn-ghost,[aria-pressed=true])');
+      const width = Number(el.dataset.continuousStroke ?? (panel ? 1 : 0));
+      const strokeWidth = focus ? 2 : Number.isFinite(width) ? Math.max(0,width) : 0;
+      const strokeGap = focus && el.matches('.ds-btn-primary,.ds-btn-danger,[role=tab][aria-selected=true],.ds-tab[aria-selected=true]') ? 2 : 0;
       const stroke = focus ? 'var(--ct-focus,var(--accent-fg,Highlight))' : 'var(--ct-stroke,var(--border-strong))';
       const profile = { ...options, alpha, d, capsule };
+      if (mode==='inset') Object.assign(profile,inheritedInset(el,options,win,managed));
       if (capsule && options.smoothCapsule === false) profile.law = 'circle';
       // A checkbox cannot host the SVG stroke layer. Its pseudo-element paints
       // the same inside edge, leaving the browser's input and check mark intact.
       if (check) {
         el.style.setProperty('--ct-check-edge', edgeMask(16, 16, profile, focus ? 4.4 : 2.8, 0));
       }
-      masks.push({ el, options: { ...profile, strokeWidth: check ? 0 : strokeWidth, stroke } });
+      masks.push({ el, options: { ...profile, strokeWidth: check ? 0 : strokeWidth, stroke, strokeGap } });
     },
     destroy: restore
   };
@@ -5400,15 +5568,25 @@ function mountSurface(el, win) {
 
 /**
  * Bind a Document or a mounted subtree. Use data-continuous="16" for an extent
- * in CSS pixels, "capsule" for caps, or "off" to exclude an entire subtree.
+ * in CSS pixels, "inset" to follow an adjacent frame, "capsule" for caps,
+ * or "off" to exclude an entire subtree.
  * The host application owns selection, ARIA state and keyboard behavior.
  */
 function bindContinuousUI(root = document, init = {}) {
-  uiRoots.get(root)?.destroy();
+  function validate({law,alpha,n,segs,fitMode='arc',optimize=true,params,capsuleAlpha,d,degree,pieces}) {
+    checkedCornerLaw(curveKey({law,params}),alpha,n,segs,fitMode,optimize);
+    finiteCornerValue(capsuleAlpha,'capsuleAlpha');
+    if (d!==undefined) finiteCornerValue(d,'d');
+    if (![3,4,5,6,7].includes(degree) || ![1,2,3].includes(pieces))
+      throw new RangeError('Expected degree 3–7 and pieces 1–3.');
+  }
   const doc = root.ownerDocument || root;
   const win = doc.defaultView;
   const options = { ...DEFAULT_CORNER_PROFILE, capsuleAlpha: DEFAULT_CORNER_PROFILE.alpha, ...init };
+  validate(options);
+  uiRoots.get(root)?.destroy();
   const managed = new Map();
+  const insets = new Set();
   const preview = createResizePreview(root);
   const forced = win.matchMedia('(forced-colors: active)');
   const supported = win.CSS?.supports('clip-path', 'path("M0 0L1 0L0 1Z")');
@@ -5422,20 +5600,29 @@ function bindContinuousUI(root = document, init = {}) {
     applySmoothMasks(masks);
   };
   const resize = win.ResizeObserver && new win.ResizeObserver(entries => {
-    const changed = [], ratio = win.devicePixelRatio;
+    const changed = new Set(), ratio = win.devicePixelRatio;
     for (const entry of entries) {
       // When a breakpoint switches to intrinsic sizing, release containment
       // outside this observer delivery so text can reflow without a loop.
       const paint = entry.target._scMaskSig, box = entry.borderBoxSize?.[0];
       if (paint?.sized && box && Math.round(box.blockSize * ratio) !== Math.round(paint.h * ratio)
-          && entry.target.computedStyleMap().get('height')?.unit !== 'px') {
+          && entry.target.computedStyleMap?.().get('height')?.unit !== 'px') {
         schedule();
         continue;
       }
-      if (!resizeSmoothMask(entry, ratio, preview)) changed.push(entry.target);
+      if (!resizeSmoothMask(entry, ratio, preview)) changed.add(entry.target);
     }
     preview.settle();
-    if (changed.length) paint(changed);
+    if (insets.size) {
+      const resized=new Set(entries.map(entry=>entry.target));
+      for (const el of insets) {
+        for (let node=el; insets.has(node);) {
+          node=insetParent(node);
+          if (resized.has(node)) { changed.add(el); break; }
+        }
+      }
+    }
+    if (changed.size) paint(changed);
   });
   const release = el => {
     preview.clear(el);
@@ -5445,7 +5632,11 @@ function bindContinuousUI(root = document, init = {}) {
   };
   const refresh = changes => {
     if (disposed) return;
-    Object.assign(options, changes);
+    if (changes) {
+      validate({...options,...changes});
+      Object.assign(options, changes);
+    }
+    insets.clear();
     const nodes = new Set();
     if (supported && !forced.matches) {
       if (root.matches?.(uiTargets)) nodes.add(root);
@@ -5459,7 +5650,8 @@ function bindContinuousUI(root = document, init = {}) {
       }
     }
     for (const [el, binding] of managed) {
-      if (!nodes.has(el) || !!binding.refresh !== el.matches(uiGroups)) release(el);
+      const changedRail = el.matches('input.ds-range') ? binding.rail !== railHost(el) : 'rail' in binding;
+      if (!nodes.has(el) || !!binding.refresh !== el.matches(uiGroups) || changedRail) release(el);
     }
     // Finish each group of independent controls before measuring a nested toolbar or list.
     const surfaces = [];
@@ -5471,8 +5663,9 @@ function bindContinuousUI(root = document, init = {}) {
         if (managed.has(el)) managed.get(el).refresh(options);
         else managed.set(el, bindSmoothGroup(el, options));
       } else {
+        if (el.dataset.continuous==='inset') insets.add(el);
         if (!managed.has(el)) {
-          managed.set(el, mountSurface(el, win));
+          managed.set(el, mountSurface(el, win, managed));
           resize?.observe(el, { box: 'border-box' });
         }
         surfaces.push(el);
@@ -5503,6 +5696,10 @@ function bindContinuousUI(root = document, init = {}) {
   const observer = new win.MutationObserver(records => {
     if (records.some(record => {
       if (record.type === 'attributes') {
+        if (record.attributeName === 'aria-selected' || record.attributeName === 'aria-pressed') {
+          if (managed.has(record.target) && !record.target.matches(uiGroups)) paint([record.target]);
+          return false;
+        }
         if (record.attributeName === 'class') {
           const button = resize && record.target.matches('button,[role="tab"]');
           if (bindingClasses(record.oldValue, button) === bindingClasses(record.target.getAttribute('class'), button)) return false;
@@ -5515,7 +5712,7 @@ function bindContinuousUI(root = document, init = {}) {
   });
   observer.observe(root, {
     subtree: true, childList: true, attributes: true, attributeOldValue: true,
-    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'data-selection-motion', 'role', 'hidden', 'open', 'class']
+    attributeFilter: ['data-continuous', 'data-continuous-stroke', 'data-selection-motion', 'data-theme', 'aria-pressed', 'aria-selected', 'role', 'hidden', 'open', 'class']
   });
   root.addEventListener('focusin', focus);
   root.addEventListener('focusout', focus);
@@ -5541,6 +5738,7 @@ function bindContinuousUI(root = document, init = {}) {
       win.removeEventListener('resize', viewport);
       doc.fonts?.removeEventListener?.('loadingdone', schedule);
       for (const el of managed.keys()) release(el);
+      insets.clear();
       uiRoots.delete(root);
     }
   };

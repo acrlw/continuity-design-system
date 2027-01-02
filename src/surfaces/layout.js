@@ -1,6 +1,26 @@
 import { createGeometryCache } from '../geometry/cache.js';
 import { resolveSmoothCapsule, buildSmoothCapsulePath, buildSmoothRectPath } from '../geometry/path.js';
 import { eachSmoothPoint } from './flatten.js';
+import { getSmoothInsetLimit } from '../geometry/offset.js';
+
+// Unit setback scales linearly. Keep a small margin before a normal offset
+// would form a cusp. Only a frame that owns its size may grow its setback.
+export function fitInsetFrame(d, gap, maximum, options) {
+  if (options.law === 'micro' || !(gap>0)) return d;
+  const radius = getSmoothInsetLimit(2,2,{...options,d:1,capsule:false});
+  return Math.min(maximum,Math.max(d,(gap+1)/radius));
+}
+
+// A short edge or a tight corner may not admit a regular parallel curve.
+// In that case the caller retains the control's own profile.
+export function concentricRectInset(outerD, inset, shortSide, options) {
+  // Compare in the frame's coordinates. With 15.6 px padding, for
+  // example, subtracting it from 29.6 yields just over 14 in JS.
+  if (!(outerD>inset && inset>0 && outerD<=inset+shortSide/2)) return null;
+  const radius = getSmoothInsetLimit(2,2,{...options,d:1,capsule:false});
+  if (!(inset < radius*outerD*(1-1e-8))) return null;
+  return {d:Math.min(outerD-inset,shortSide/2), inset};
+}
 
 const toolbarExtents = createGeometryCache(32);
 

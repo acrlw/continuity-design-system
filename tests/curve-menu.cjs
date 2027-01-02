@@ -67,6 +67,8 @@ async function check(page) {
   assert.deepEqual([icon.w,icon.h,icon.alpha],[1024,1024,27]);
   assert.deepEqual(icon.controls,Array(4).fill([8,8,0,8,8]).flat());
   assert.ok(icon.svg.includes('d="'+buildSmoothRectPath(1024,1024,{d:373,alpha:27})+'"'));
+  // The clean initial view deliberately suppresses control nets.
+  await click('#sc-mode [data-mode="analysis"]');
   await click('[data-sview="corner"]');
   assert.deepEqual((await model()).controls,[8,8,0,8,8]);
   await click('[data-sview="capsule"]');

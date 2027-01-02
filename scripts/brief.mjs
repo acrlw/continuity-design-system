@@ -1,25 +1,35 @@
 // Local, read-only. No network, dependencies or project modifications.
 import {readFileSync} from 'node:fs';
-const spec=JSON.parse(readFileSync(new URL('../spec.json',import.meta.url),'utf8'));
+import {SMOOTH_LAWS} from '../src/geometry/laws.js';
+import {checkCornerFit} from '../src/geometry/inputs.js';
+const resource=name=>JSON.parse(readFileSync(new URL('../'+name,import.meta.url),'utf8'));
+const spec=resource('spec.json');
 const usage='node scripts/brief.mjs <'+Object.keys(spec.media).join('|')+'> [--theme id | --settings file.json]';
 const own=(o,k)=>o!=null&&Object.hasOwn(o,k);
-function decode(obj){
+function decode(obj,path=''){
   if(!obj||typeof obj!=='object'||Array.isArray(obj))return obj;
   if(own(obj,'$value')){
     const v=obj.$value;
     if(obj.$type==='color'&&v?.colorSpace==='srgb'){
+      if (!Array.isArray(v.components) || v.components.length!==3 ||
+          [...v.components, v.alpha===undefined ? 1 : v.alpha].some(x=>!Number.isFinite(x)||x<0||x>1))
+        throw Error(path+' 的 sRGB 分量和透明度需要 0 到 1 之间的数值。');
       const [r,g,b]=v.components.map(x=>Math.round(x*255));
       if(v.alpha<1)return 'rgba('+[r,g,b,v.alpha].join(', ')+')';
       return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
     }
-    if(['duration','dimension'].includes(obj.$type)&&v?.unit)return v.value+v.unit;
+    if(['duration','dimension'].includes(obj.$type)&&v?.unit){
+      const units=obj.$type==='duration'?['ms','s']:['px','rem'];
+      if(!Number.isFinite(v.value)||!units.includes(v.unit))throw Error(path+' 需要有效的数值和单位 '+units.join(' 或 ')+'。');
+      return v.value+v.unit;
+    }
     return v;
   }
   // Older snapshots used a different extension namespace.
   const extensions=obj.$extensions??{};
   const custom=extensions['design.continuity']??Object.values(extensions).find(e=>
     e?.meta?.theme || ['pixelCoverage','optimize','smoothCapsule'].some(key=>own(e,key)))??{};
-  return {...custom,...Object.fromEntries(Object.entries(obj).filter(([k])=>!k.startsWith('$')).map(([k,v])=>[k,decode(v)]))};
+  return {...custom,...Object.fromEntries(Object.entries(obj).filter(([k])=>!k.startsWith('$')).map(([k,v])=>[k,decode(v,path?path+'.'+k:k)]))};
 }
 // Both exports use the same groups after decoding. Compare against the captured
 // defaults to catch truncated snapshots while allowing extra settings.
@@ -32,7 +42,20 @@ function validate(value,model=spec.defaults,path=''){
     for(const [key,child] of Object.entries(model))validate(value[key],child,path?path+'.'+key:key);
   }else if(typeof value!==typeof model||typeof value==='string'&&!value.trim()||typeof value==='number'&&!Number.isFinite(value))fail();
 }
-function validateCurve({cornerLaw:law,params}){
+function validateCurve({cornerLaw:law,params,fitSegments,fitMode,entryAngleDeg,capsuleAngleDeg,displayDegree,displayPiecesPerRamp}){
+  if (!own(SMOOTH_LAWS,law))
+    throw Error('shape.cornerLaw 找不到曲线 '+law+'，请检查名称或使用包含该自定义曲线的版本。');
+  checkCornerFit(fitSegments,fitMode,'shape.');
+  const kind=SMOOTH_LAWS[law].kind;
+  if (!['whole','squircle','micro'].includes(kind) && !(entryAngleDeg>=4 && entryAngleDeg<=45))
+    throw Error('shape.entryAngleDeg 需要 4° 到 45° 之间的矩形接入角。');
+  if (['ramp','cubic_g2','cubic_g3'].includes(kind)){
+    const max=kind==='cubic_g3'?60:88;
+    if (!(capsuleAngleDeg>=.5 && capsuleAngleDeg<=max))
+      throw Error('shape.capsuleAngleDeg 需要 0.5° 到 '+max+'° 之间的端帽接入角。');
+  }
+  if (displayDegree===3 && displayPiecesPerRamp!==fitSegments)
+    throw Error('三次方案的 shape.displayPiecesPerRamp 需要与 shape.fitSegments 一致。');
   if(!own(spec.customCurves,law)){
     if(params!==undefined)throw Error('当前规范没有与快照匹配的自定义曲线，请使用同一版本的设计系统。');
     return;
@@ -54,6 +77,17 @@ function run([key,flag,file,...rest]){
   if(!own(spec.media,key)||rest.length||flag&&(!file||!['--theme','--settings'].includes(flag)))throw Error(usage);
   const current=flag==='--settings'?decode(JSON.parse(readFileSync(file,'utf8'))):null;
   if(flag==='--settings'){
+    if (own(current,'smoothCorner') && !own(current,'shape'))
+      throw Error('这是基础令牌库。--settings 读取样本第 15 节导出的当前设置 JSON 或 DTCG。');
+    if(current?.meta && typeof current.meta==='object'){
+      const {meta}=current;
+      if (!own(meta,'kind') && !own(meta,'snapshotVersion')){
+        meta.kind='continuity-settings';
+        meta.snapshotVersion=1;
+      }
+      if (meta.kind!=='continuity-settings'||meta.snapshotVersion!==1)
+        throw Error('不支持的 meta.kind 或 meta.snapshotVersion。请使用匹配的 Continuity 版本导出设置。');
+    }
     // Snapshots exported before high-order rendering described cubic SVG only.
     // Preserve their original display when replaying them with the new defaults.
     if(current?.shape && typeof current.shape==='object' &&
@@ -82,7 +116,7 @@ function run([key,flag,file,...rest]){
   const capsule=chosen.shape.smoothCapsule?{...rect,alpha:capsuleAngleDeg}:{law:'circle'};
   console.log(JSON.stringify({id:spec.id,version:spec.version,medium:key,...route,
     rules:route.rules.map(r=>'rules/'+r+'.md'),settings:chosen,scale,spacing,accessibility,
-    ...(key==='ui'||key==='ux'?{toolbar:spec.toolbar}:{}),
+    ...(key==='ui'||key==='ux'?{toolbar:spec.toolbar,review:resource('rules/interface-checks.json')}:{}),
     ...(key==='print'?{print:spec.print}:{}),geometry:{rect,capsule,note:'d 需根据实际尺寸确定。cardExtent、controlExtent 分别对应 240 × 140、78 × 32 px 的参考组件。'}
   },null,2));
 }

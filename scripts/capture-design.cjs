@@ -33,7 +33,7 @@ const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
     const {typography,print,spacing}=json('tokens/primitives.json');
     const {accessibility:a,toolbar}=json('tokens/motion-and-layers.json');
     const spec={
-      id:'continuity-design-system',version:'1.0.0',language:'zh-CN',
+      id:'continuity-design-system',version:json('package.json').version,language:'zh-CN',
       source:'specimen.html#sec-pdf',
       precedence:['用户明确要求','本次第 15 节导出设置','所选主题与本规范默认值','媒介示例建议'],
       ...data,scale:typography.scale,spacing,print:{pageSize:print.pageSize,pageMarginsMm:print.pageMarginsMm,
@@ -44,7 +44,10 @@ const json=file=>JSON.parse(fs.readFileSync(file,'utf8'));
       layout:{craft:'纯平明度',editorial:'瑞士图纸',hairline:'经典描边'},
       media:json('rules/media.json')
     };
-    fs.writeFileSync('spec.json',JSON.stringify(spec,null,2)+'\n');
+    const text=JSON.stringify(spec,null,2)+'\n';
+    if(process.argv.includes('--check')){
+      if(text!==fs.readFileSync('spec.json','utf8'))throw Error('spec.json is stale. Run npm run capture.');
+    }else fs.writeFileSync('spec.json',text);
     console.log(data.defaults.meta, data.defaults.shape, Object.keys(data.themes));
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

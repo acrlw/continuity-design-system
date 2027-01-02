@@ -25,6 +25,7 @@ export function buildSingleCubicG2(alphaRad) {
 
 // 两端都匹配曲率。仅 k = k* 时，圆弧端的 dκ/ds 也为零。
 export function solveCriticalG3K(s, fOverR = 1 + s) {
+  if (!Number.isFinite(s) || !Number.isFinite(fOverR)) throw new RangeError('Expected finite cubic parameters');
   const amt = Math.max(0.001, Math.min(1.5, s));
   const phi = (Math.PI * amt) / 4;
   const sin = Math.sin(phi), cos = Math.cos(phi);
@@ -48,6 +49,7 @@ function maxValidShiftK(s, fOverR = 1 + s) {
   return Math.max(0, ((cMax - Math.tan(phi * 0.5)) * sin) / (phi * phi));
 }
 export function buildSingleCubicG3(alphaRad, shiftK = null) {
+  if (!Number.isFinite(alphaRad) || (shiftK != null && !Number.isFinite(shiftK))) throw new RangeError('Expected finite angle and shift');
   const aRad = Math.max(.5 * Math.PI / 180, Math.min(60 * Math.PI / 180, alphaRad));
   const s = aRad / (Math.PI / 4);
   const D1 = 1 + s;

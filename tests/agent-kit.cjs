@@ -100,6 +100,7 @@ async function check(dir) {
     assert.equal(out.medium, key);
     const interactive = key === 'ui' || key === 'ux';
     assert.deepEqual(out.toolbar, interactive ? spec.toolbar : undefined);
+    assert.deepEqual(out.review, interactive ? require('../rules/interface-checks.json') : undefined);
     assert.equal(out.rules.includes('rules/interface-review.md'), interactive);
     assert.deepEqual(out.settings, spec.defaults);
     for(const target of [out.geometry.rect,out.geometry.capsule]){
@@ -122,6 +123,8 @@ async function check(dir) {
 
   fs.writeFileSync(path.join(dir, 'broken.json'), '{');
   const legacy=structuredClone(spec.defaults);
+  delete legacy.meta.kind;
+  delete legacy.meta.snapshotVersion;
   delete legacy.shape.displayTopology;
   delete legacy.shape.displayDegree;
   delete legacy.shape.displayPiecesPerRamp;
@@ -168,6 +171,40 @@ async function check(dir) {
   }
   // 先从页面的普通设置独立取值，再检查两种输入。不能只比较脚本两次输出是否一致。
   const dtcg = JSON.parse(snapshots.dtcg2025);
+  assert.equal(dtcg.$extensions['design.continuity'].meta.snapshotVersion, 1);
+  for (const [kind, code] of Object.entries(snapshots)) {
+    const file='replay-'+kind+'.json';
+    const save=s=>fs.writeFileSync(path.join(dir,file),JSON.stringify(s));
+    const put=(s,k,v)=>{
+      if(s.shape[k])s.shape[k].$value=v;
+      else s.shape.$extensions['design.continuity'][k]=v;
+    };
+    const valid=JSON.parse(code);
+    put(valid,'cornerLaw','poly-g3');
+    delete valid.shape.exponent;
+    save(valid);
+    assert.equal(brief('ui','--settings',file).geometry.rect.law,'poly-g3');
+    for (const [key, value] of [['cornerLaw','not-a-real-law'],['cornerLaw','constructor'],
+      ['entryAngleDeg',999],['capsuleAngleDeg',92],['fitMode','flat'],['fitSegments',-5],
+      ['fitSegments',2.5],['fitSegments',1025],['snapshotVersion',2]]) {
+      const input=structuredClone(valid);
+      if(key==='snapshotVersion')(input.meta??input.$extensions['design.continuity'].meta)[key]=value;
+      else put(input,key,value);
+      save(input);
+      const result=run('ui','--settings',file);
+      assert.equal(result.status,1,key);
+      assert.equal(result.stdout,'');
+      assert.ok(result.stderr.includes(key),result.stderr);
+    }
+    for(const law of ['micro','bump','squircle-4']){
+      const inactive=JSON.parse(code);
+      put(inactive,'cornerLaw',law);
+      put(inactive,'entryAngleDeg',0);
+      put(inactive,'capsuleAngleDeg',0);
+      save(inactive);
+      assert.equal(brief('ui','--settings',file).geometry.rect.law,law);
+    }
+  }
   assert.equal(dtcg.$extensions['design.continuity'].meta.theme, 'studio-dark');
   assert.equal(dtcg.shape.$extensions['design.continuity'].pixelCoverage, false);
   assert.equal(dtcg.color.border.strong.$value.alpha, 0.2);

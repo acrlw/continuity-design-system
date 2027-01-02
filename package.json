@@ -15,6 +15,14 @@
       "types": "./src/continuous-ui.d.ts",
       "import": "./src/continuous-ui.js"
     },
+    "./lite": {
+      "types": "./src/lite.d.ts",
+      "import": "./standalone/lite.js"
+    },
+    "./lite/ui": {
+      "types": "./src/lite-ui.d.ts",
+      "import": "./src/lite-ui.js"
+    },
     "./ui/global": "./src/continuous-ui.global.js",
     "./batch": {
       "types": "./src/batch.d.ts",
@@ -32,26 +40,41 @@
     "./spec.json": "./spec.json"
   },
   "files": [
-    "src", "standalone", "templates/base.css", "templates/motion.js", "templates/motion.d.ts",
-    "spec.json", "docs/api.md", "docs/fitting.md", "docs/rendering.md", "examples/blend.mjs", "examples/cache.mjs"
+    "src",
+    "standalone",
+    "templates/base.css",
+    "templates/motion.js",
+    "templates/motion.d.ts",
+    "spec.json",
+    "docs/api.md",
+    "docs/fitting.md",
+    "docs/rendering.md",
+    "examples/blend.mjs",
+    "examples/static-icon.mjs",
+    "examples/cache.mjs"
   ],
   "scripts": {
-    "test": "node tests/curve-definitions.mjs && node tests/geometry-modules.mjs && node tests/high-order.mjs && node tests/fit-generator.mjs && node tests/corner-fit.mjs && node tests/svg-target.mjs && node tests/toolbar-geometry.mjs && node tests/project.mjs && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
+    "test": "node tests/curve-definitions.mjs && node tests/geometry-modules.mjs && node tests/high-order.mjs && node tests/fit-generator.mjs && node tests/corner-fit.mjs && node tests/svg-target.mjs && node tests/toolbar-geometry.mjs && node tests/inputs.mjs && node tests/lite.mjs && node tests/chart-contrast.mjs && node tests/project.mjs && node scripts/example-values.mjs --check && node scripts/build-ui.mjs --check && node scripts/art.mjs --check",
     "test:fit": "node tests/fit-roundtrip.mjs",
     "test:fit:high": "node tests/fit-roundtrip.mjs --high",
     "test:dense": "node tests/corner-fit.mjs --dense",
     "test:types": "tsc --noEmit --strict --target es2022 --module nodenext tests/types.ts src/continuous-ui.d.ts",
+    "test:bundles": "node tests/bundles.mjs",
+    "test:adapter": "node tests/adapter-boundaries.cjs",
+    "test:drag": "node tests/angle-drag.cjs",
     "test:surfaces": "node tests/surface-layer.mjs",
-    "test:ui": "node tests/curve-menu.cjs && node tests/corner-export.cjs && node tests/specimen-ui.cjs && node tests/toolbar.cjs && node tests/mobile-canvas.cjs && node tests/interface-review.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
+    "test:ui": "node tests/curve-menu.cjs && node tests/corner-export.cjs && node tests/tasks.cjs && node tests/toast.cjs && node tests/concentric.cjs && node tests/capsule-spacing.cjs && node tests/specimen-ui.cjs && node tests/toolbar.cjs && node tests/mobile-canvas.cjs && node tests/interface-review.cjs && node tests/agent-kit.cjs && node tests/continuous-ui.cjs && node tests/outline-width.cjs",
     "fit": "node scripts/fit/cli.mjs",
     "fit:high": "node scripts/fit/high-order.mjs",
     "fit:archive": "node scripts/fit/archive.mjs",
     "build:ui": "node scripts/build-ui.mjs",
+    "examples:sync": "node scripts/example-values.mjs",
     "capture": "node scripts/capture-design.cjs",
     "handbook": "node scripts/build-handbook.mjs",
     "art": "node scripts/art.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "playwright": "1.62.1",
     "typescript": "5.9.3"
   }

@@ -78,7 +78,7 @@ export function createCornerLayer(host, {
   if (!fit || (degree!==3 && !highOrderControls(fit,degree,pieces))) throw new RangeError('No installed corner profile for '+law+' at '+alpha+'°');
   const doc=host.ownerDocument;
   let mounted=null, gpuCanvas=null, areaCanvas=null, gpu=null, area=null;
-  let backendName=null, reason=null, disposed=false, lost=false;
+  let backendName=null, reason=null, disposed=false, lost=false, failedFrame=null;
   let current=new Float32Array(0), next=new Float32Array(0), count=0, W=0, H=0, runs=[];
   const wantsGPU=degree!==3 && backend!=='area';
   function canvas() {
@@ -87,6 +87,10 @@ export function createCornerLayer(host, {
     el.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     return el;
   }
+  function size(el) {
+    if (el.width!==W) el.width=W;
+    if (el.height!==H) el.height=H;
+  }
   function place(el,name) {
     if (mounted!==el) {
       if (mounted?.parentNode===host) mounted.replaceWith(el); else host.prepend(el);
@@ -94,13 +98,11 @@ export function createCornerLayer(host, {
       el.dataset.cornerBackend=name;
       backendName=name;
     }
-    if (el.width!==W) el.width=W;
-    if (el.height!==H) el.height=H;
   }
   function onLost(event) {
     event.preventDefault();
     if (disposed) return;
-    gpu=null;lost=true;reason='WebGL context lost';
+    gpu=null;failedFrame=null;lost=true;reason='WebGL context lost';
     if (W && H) paint();
   }
   function onRestored() {
@@ -109,16 +111,21 @@ export function createCornerLayer(host, {
     if (W && H) paint();
   }
   function paint() {
-    if (wantsGPU && !lost && !reason) {
-      if (!gpuCanvas) {
-        gpuCanvas=canvas();
-        gpuCanvas.addEventListener('webglcontextlost',onLost);
-        gpuCanvas.addEventListener('webglcontextrestored',onRestored);
-      }
+    // An unavailable backend stays off. A failed frame gets one retry on
+    // the next draw at this size. Resizing starts a fresh budget.
+    const sameSize=failedFrame?.width===W && failedFrame.height===H;
+    if (wantsGPU && !lost && (!reason || gpu) && !(sameSize && failedFrame.retried)) {
       try {
-        gpu??=createCornerGPU(gpuCanvas,degree,pieces);
-        place(gpuCanvas,'webgl2');
+        if (!gpu) {
+          gpuCanvas??=canvas();
+          gpu=createCornerGPU(gpuCanvas,degree,pieces);
+          gpuCanvas.addEventListener('webglcontextlost',onLost);
+          gpuCanvas.addEventListener('webglcontextrestored',onRestored);
+        }
+        size(gpuCanvas);
         gpu.draw(current,count,runs);
+        place(gpuCanvas,'webgl2');
+        reason=failedFrame=null;
         if (area) {
           area.dispose();area=null;
           areaCanvas.width=areaCanvas.height=0;
@@ -126,12 +133,14 @@ export function createCornerLayer(host, {
         }
         return;
       } catch (error) {
-        reason=error.message;
-        gpu?.dispose();gpu=null;
+        reason=error?.message || String(error) || 'WebGL draw failed';
+        if (gpu) failedFrame={width:W,height:H,retried:sameSize};
+        if (gpuCanvas) gpuCanvas.width=gpuCanvas.height=0;
       }
     }
     areaCanvas??=canvas();
     area??=createCornerArea(areaCanvas,degree,segs,cacheBytes,pieces);
+    size(areaCanvas);
     place(areaCanvas,'area');
     area.draw(current,count,runs);
   }

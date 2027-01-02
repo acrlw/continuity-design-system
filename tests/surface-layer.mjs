@@ -165,7 +165,7 @@ async function check(dpr) {
       // Use the same stroke and nested gap for the one-, two- and
       // three-piece shader programs. Compare premultiplied coverage
       // with the independently rasterized area tile, in drawing order.
-      function coverage(profile,backend) {
+      function coverage(profile,backend,thick=false) {
         const candidate=createCornerLayer(host,{...profile,backend});
         try {
           candidate.draw(mixed);
@@ -175,7 +175,8 @@ async function check(dpr) {
               info.angles.join()!==angles.join())throw Error('Wrong polynomial profile');
           const el=host.querySelector('canvas'),w=el.width,h=el.height;
           const dpr=h/128;
-          const frame=[{...item,x:2+.5/dpr,y:3+.5/dpr},
+          const frame=thick?[{w:100,h:100,d:20,x:5,y:8,strokeWidth:.9*resolveHighOrderCorner(100,100,{...profile,d:20}).R}]
+            :[{...item,x:2+.5/dpr,y:3+.5/dpr},
             {x:5,y:55,w:80,h:64,capsule:true,strokeWidth:1,gap:4,fill:[0,0,1]}];
           candidate.draw(frame);
           if(backend==='area')return el.getContext('2d').getImageData(0,0,w,h).data;
@@ -187,11 +188,13 @@ async function check(dpr) {
       }
       if(devicePixelRatio===1){
         const gpu=!!document.createElement('canvas').getContext('webgl2');
-        for(const [pieces,degree] of [[1,4],[3,4],[2,5],[3,5],[3,6],[3,7]]) {
+        for(const [pieces,degree,thick] of [[1,4],[3,4],[2,5],[3,5],[3,6],[3,7],[2,7,true]]) {
           const profile={pieces,degree};
-          const reference=coverage(profile,'area');
+          const reference=coverage(profile,'area',thick);
+          if(thick && (reference[4*(8*170+55)+3]!==255||reference[4*(58*170+55)+3]!==0))
+            throw Error('Incorrect thick stroke in area fallback');
           if(!gpu)continue;
-          const actual=coverage(profile,'webgl2');
+          const actual=coverage(profile,'webgl2',thick);
           let sum=0,error=0,mass=0;
           for(let i=3;i<actual.length;i+=4) {
             const row=i/(4*170);
@@ -199,7 +202,7 @@ async function check(dpr) {
             error+=Math.abs(actual[i]-reference[i]);
             mass+=reference[i];
           }
-          if(!sum||error/mass>.035)throw Error('Coverage mismatch '+pieces+'×'+degree+': '+error/mass);
+          if(!sum||error/mass>(thick ? .003 : .035))throw Error('Coverage mismatch '+pieces+'×'+degree+': '+error/mass);
         }
       }
       for(const profile of [{strict:true},{alpha:53}]){
@@ -223,6 +226,35 @@ async function check(dpr) {
       layer.draw([item,{...item,w:36,h:116,x:130,capsule:true}]);
       if(layer.info().angles.join()!=='27')throw Error('Profile was not restored');
       if(backend==='area'&&!layer.info().reason.includes('unavailable'))throw Error(layer.info().reason);
+      if(backend==='webgl2') {
+        const gl=canvas.getContext('webgl2'), draw=gl.drawArraysInstanced;
+        let attempts=0;
+        const fail=()=>{attempts++; throw new RangeError('Drawing buffer too small');};
+        function fallback() {
+          layer.draw(mixed);
+          const state=layer.info();
+          if(state.backend!=='area'||!state.tiles||state.reason!=='Drawing buffer too small'||
+             host.childElementCount!==1||canvas.width||canvas.height)throw Error('Invalid failed frame fallback');
+          checkPixels(layer);
+        }
+        function recovered() {
+          const state=layer.info();
+          if(state.backend!=='webgl2'||state.reason!==null||state.bytes||state.tiles||
+             host.firstElementChild!==canvas||host.childElementCount!==1)throw Error('Failed frame not recovered');
+        }
+        gl.drawArraysInstanced=fail;
+        try {fallback();} finally {gl.drawArraysInstanced=draw;}
+        layer.draw(mixed);
+        recovered();
+        checkPixels(layer);
+        gl.drawArraysInstanced=fail;
+        try {fallback();fallback();fallback();} finally {gl.drawArraysInstanced=draw;}
+        if(attempts!==3)throw Error('Unbounded WebGL draw retries');
+        layer.draw([item],{width:140,height:96});
+        recovered();
+        layer.draw(mixed);
+        checkPixels(layer);
+      }
       const ext=backend==='webgl2'&&canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
       if(ext){
         const wait=(event,action)=>new Promise((ok,fail)=>{

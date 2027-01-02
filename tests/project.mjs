@@ -17,6 +17,9 @@ if (input !== undefined) {
 }
 const pkg = JSON.parse(read('package.json'));
 const spec = JSON.parse(read('spec.json'));
+const lock = JSON.parse(read('package-lock.json'));
+for (const version of [lock.version, lock.packages[''].version, spec.version, JSON.parse(read('tokens/smooth-corners.json')).meta.version])
+  assert.equal(version, pkg.version, 'synchronize the package, lock file, specification and geometry tokens');
 assert.deepEqual(spec.media, JSON.parse(read('rules/media.json')));
 assert.deepEqual(spec.toolbar, JSON.parse(read('tokens/motion-and-layers.json')).toolbar);
 assert.deepEqual(spec.scale, JSON.parse(read('tokens/primitives.json')).typography.scale);
@@ -44,7 +47,7 @@ for (let i = 0; i < vizSeries.length; i++) {
 const lineOnly = renderLegendSwatchSvg({ color: '#111111', dash: [6, 3], marker: 'none' });
 assert.ok(lineOnly.includes('stroke-dasharray="6 3"') && !/<(circle|rect|path)\b/.test(lineOnly), 'Line-only swatch should omit marker');
 assert.equal(read('templates/reader/LICENSE'), read('LICENSE'), 'Reader license differs from the project license');
-assert.equal(pkg.license, JSON.parse(read('package-lock.json')).packages[''].license);
+assert.equal(pkg.license, lock.packages[''].license);
 assert.equal(pkg.main, pkg.exports['.'].import);
 assert.equal(pkg.types, pkg.exports['.'].types);
 const declared = [...read(pkg.types).matchAll(/^export (?:function|const) (\w+)/gm)].map(m => m[1]);
@@ -164,6 +167,18 @@ for (const file of files) {
   if (/\.(md|html)$/i.test(file)) docs.set(file, parseDocument(file));
 }
 const specimen = docs.get('specimen.html');
+const review = JSON.parse(read('rules/interface-checks.json'));
+const ids = new Set();
+for (const check of review.checks) {
+  assert.ok(!ids.has(check.id) && /^[a-z]+[.][a-z]+$/.test(check.id), check.id);
+  ids.add(check.id);
+  assert.ok(Object.hasOwn(review.levels, check.level), check.id);
+  for (const key of ['scope','bad','good','exception','verify'])
+    assert.ok(check[key]?.trim(), check.id+' '+key);
+  assert.notEqual(check.bad, check.good);
+  assert.ok(specimen.anchors.has(check.example), check.example);
+}
+assert.ok(ids.has('curve.handoff') && ids.has('theme.scope') && ids.has('toolbar.hit'));
 const sections = [...specimen.text.matchAll(/<section\b[^>]*\bid="(sec-[^"]+)"/g)].map(m => m[1]);
 const toc = [...specimen.text.matchAll(/<a class="toc-link\b[^"]*" href="#(sec-[^"]+)"/g)].map(m => m[1]);
 assert.equal(sections.length, 19);

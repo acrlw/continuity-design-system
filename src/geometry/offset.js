@@ -1,4 +1,5 @@
 import { DEFAULT_CORNER_PROFILE } from './defaults.js';
+import { checkCornerBox, finiteCornerValue } from './inputs.js';
 import { createGeometryCache } from './cache.js';
 import { curveKey, resolveSmoothLaw } from './laws.js';
 import { smoothCubicPoint, smoothPeakK, smoothCornerCubics, solveG2HandlesXY } from './bezier.js';
@@ -8,6 +9,9 @@ import { smoothRoundRect, emitSmoothRect, smoothRectExtent, resolveSmoothCapsule
 
 // 保留原圆心的单段近似，单独供闭式构造演示使用。
 export function buildClosedFormOffsetRectPath(w, h, T, outerD, { law = 'cubic-g3', alpha = DEFAULT_CORNER_PROFILE.alpha, fitMode = 'arc' } = {}) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
+  finiteCornerValue(alpha, 'alpha');
   const model = resolveSmoothLaw(law), wi = w - 2*T, hi = h - 2*T;
   if (model?.kind !== 'cubic_g3' || fitMode !== 'arc' || !(wi > 0 && hi > 0)) return null;
   const cf = buildClosedFormOffsetCornerG3(smoothRectExtent(w,h,outerD), T, alpha, model.shiftK);
@@ -22,6 +26,7 @@ const SMOOTH_OFFSET_LIMIT = 1 - 1e-8;
 // 半径取自实际拟合控制点，包括接近圆时自动增加的段。
 export function getSmoothInsetLimit(w,h,options={}) {
   const {law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:32,alpha,n,segs,fitMode,optimize,capsule}=options;
+  checkCornerBox(w,h);
   if (!(w>0 && h>0)) return 0;
   if (capsule) {
     const cap=resolveSmoothCapsule(w,h,options);
@@ -29,8 +34,9 @@ export function getSmoothInsetLimit(w,h,options={}) {
     const peak=Math.max(0,...smoothCapCubics(cap).map(smoothPeakK));
     return Math.min(w/2,h/2,cap.u.betaFull>1e-10?cap.R:Infinity,1/peak);
   }
+  const extent=smoothRectExtent(w,h,d);
   const unit=getUnit4C1A4C(law,alpha,segs,fitMode,optimize,n,options.params);
-  return smoothRectExtent(w,h,d)/unit.maxKPerD;
+  return extent/unit.maxKPerD;
 }
 
 // 从实际输出的三次曲线沿内法向偏移，圆弧仍按原圆心画。
@@ -108,6 +114,8 @@ const offsetRect = offsetCache((u, D) => smoothCornerCubics(u.cubics, D));
 
 // w、h 是内胶囊尺寸，外胶囊的长短边各多 2T。旧接口的 outerH 保留。
 export function buildExactOffsetCapsulePath(w, h, T, outerH, { law = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, n, params, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true } = {}) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
   if (params) law = curveKey({law, params});
   if (!(w > 0 && h > 0)) return '';
   const opts = { law, alpha, segs, fitMode, optimize, n };
@@ -122,6 +130,8 @@ export function buildExactOffsetCapsulePath(w, h, T, outerH, { law = DEFAULT_COR
 
 // w、h 是外框尺寸。结果使用内框坐标，绘制时整体平移 (T,T)。
 export function buildExactOffsetRectPath(w, h, T, outerD, lawKey = DEFAULT_CORNER_PROFILE.law, alpha = DEFAULT_CORNER_PROFILE.alpha, segs = DEFAULT_CORNER_PROFILE.segs, fitMode = 'arc', optimize = true, n, params) {
+  checkCornerBox(w,h);
+  finiteCornerValue(T, 'inset');
   if (params) lawKey = curveKey({ law: lawKey, params });
   const wi = w - 2*T, hi = h - 2*T;
   if (!(wi > 0 && hi > 0)) return '';

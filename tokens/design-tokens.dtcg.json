@@ -1,5 +1,5 @@
 {
-  "$description": "Continuity 设计系统默认值 · DTCG 2025.10。额外设置见组内 $extensions，兼容格式见 design-settings.json。",
+  "$description": "Continuity 基础令牌库 v1 · DTCG 2025.10。额外设置见组内 $extensions，兼容格式见 design-settings.json。使用 brief --settings 时请从样本第 15 节导出当前设置。",
   "color": {
     "light": {
       "bgPage": {

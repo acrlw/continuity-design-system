@@ -30,6 +30,8 @@ export interface ContinuousUIBinding {
  * Pair with templates/base.css. Handles .ds-toolbar, .ds-option-list, .ds-badge,
  * .ds-check, .ds-range, .ds-switch, .ds-btn, .ds-card, .ds-tab, [role=tablist] and [role=tab].
  * Use data-continuous="12" for other borderless containers or "capsule" for caps.
+ * Use data-continuous="inset" on a direct child of a marked rectangle to
+ * follow its two adjacent edges when their measured insets agree.
  * data-continuous="off" excludes a subtree. Put text inputs inside a marked
  * wrapper with data-continuous-stroke="1" to draw an inside border.
  * The application owns interaction, value updates and ARIA state.

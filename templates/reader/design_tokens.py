@@ -48,8 +48,10 @@ def scroll_colors(ds):
     scroll = re.findall(r"--scroll-thumb(-hover)?:\s*(rgba\([^)]+\))", base)
     result = {}
     for scheme in SCHEMES:
-        start = f'[data-theme="{scheme}"]'
-        section = base.split(start, 1)[1].split("}", 1)[0] if start in base else ""
+        # Match the theme's own block, skipping the shared palette selector.
+        start = re.escape(f'[data-theme="{scheme}"]')
+        block = re.search(start + r"\s*\{([^}]*)}", base)
+        section = block[1] if block else ""
         override = re.findall(r"--scroll-thumb(-hover)?:\s*(rgba\([^)]+\))", section)
         result[scheme] = override if len(override) == 2 else scroll[:2]
     return result

@@ -15,9 +15,9 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 | 用途 | 操作 |
 | --- | --- |
 | [调整圆角](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 第 01 节可查看单角、1024 × 1024 px 方形和胶囊。默认方形参照 iOS 图标模板，起弯距离 373 px，接入角 27°。点击滑杆右侧数值输入小数，回车或移开焦点确认，Esc 取消。确认后仍可撤销。「重置」只恢复本节预览。 |
-| [只看轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 在画布下方点「只看轮廓」，隐藏曲率梳、内框、分段和标记，同时暂停取点。再点一次恢复原图层，保留刚调好的参数。 |
+| [只看轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-corner) | 首次打开时显示完整轮廓，指针经过时不取点。用第 01 节标题旁的「曲率分析」查看接点、内框与曲率梳。切回「轮廓预览」可隐藏辅助图层，保留几何参数和分析设置。 |
 | [切换拟合方式](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner) | 选「高阶拟合」可在误差表里切换段数与次数。选「SVG」可直接预览下载路径并调整贝塞尔段数。打开「内框」后，在「内缩」下方选择内框画法。 |
-| [导出图标与轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | 第 02 节的方形 SVG 默认使用白底与项目标志。可切换到网格模板或单路径纯色轮廓。第 01 节的复制和下载也沿用所选 SVG 样式。胶囊、CSS、Tailwind 和 React 只输出轮廓，React 会随宽高重算。 |
+| [导出图标与轮廓](https://acrlw.github.io/continuity-design-system/specimen.html#sec-export) | [跟随指引导出图标](https://acrlw.github.io/continuity-design-system/specimen.html#task-icon)。第 02 节的方形 SVG 默认使用白底与项目标志。可切换到网格模板或单路径纯色轮廓。第 01 节的复制和下载也沿用所选 SVG 样式。胶囊、CSS、Tailwind 和 React 只输出轮廓，React 会随宽高重算。 |
 | [比较控件上的圆角](https://acrlw.github.io/continuity-design-system/specimen.html?settings=corners#sec-ui) | 在「圆角曲线」中切换指数缓和、超椭圆和传统圆弧，观察标签、焦点环和按钮的变化。矩形与胶囊可分别调整接入角。 |
 
 全局菜单内置 12 种曲线方案和两种圆弧对照。普通圆弧与直边相切，接点处曲率会从零跳到 `1/R`。默认采用 G³ 三次多项式。曲率从零增至圆弧曲率，在两端对弧长的导数均为零。[双语几何演示](https://acrlw.github.io/continuity-design-system/playground.html)单独提供其中 9 项。
@@ -32,7 +32,7 @@ Continuity 是一套以**曲率连续圆角**为基础的设计系统。设计�
 
 在仓库根目录运行 `node scripts/brief.mjs ui` 可生成一份 JSON，列出设计参数、相关规范、示例文件和验收项。其他用途可将 `ui` 换成 `ux`、`print`、`blog`、`graphic` 或 `video`。脚本无需安装依赖。没有 Node.js 时，Agent 可直接读取 [spec.json](spec.json) 的 `defaults` 和 `media`。
 
-评审现有项目时，在第 15 节选择 UI 或 UX 交互，勾选「走查已有界面」并复制指令。也可以直接从[界面走查](rules/interface-review.md)中选一个任务，在相同内容和宽度下复现问题。两份简报都列出[工具栏](specimen.html#demo-format)的命中范围与提示时序，项目可按设备和输入方式调整。
+评审现有项目时，在第 15 节选择 UI 或 UX 交互，勾选「走查已有界面」并复制指令。也可以直接从[界面走查](rules/interface-review.md)中选一个任务，在相同内容和宽度下复现问题。两份简报都列出[工具栏](https://acrlw.github.io/continuity-design-system/specimen.html#demo-format)的命中范围与提示时序，项目可按设备和输入方式调整。
 
 [第 15 节](https://acrlw.github.io/continuity-design-system/specimen.html#sec-pdf)提供各媒介的任务示例和全局设置快照。要复用第 03 节的配色和「外观设置」中的参数，下载 JSON 或 DTCG，随任务附上文件。用 `node scripts/brief.mjs ui --settings ./tokens.json` 读取快照，将路径替换为实际文件路径。
 
@@ -56,6 +56,8 @@ python3 -B "$READER/site.py" build content public
 
 ## 在项目中使用
 
+按图形会不会随内容变化来选入口。固定图标可参考[构建时示例](examples/static-icon.mjs)，执行 `node examples/static-icon.mjs > icon.svg`，网页直接引用生成的 SVG。只用默认 `poly-g3` 的项目可从 `continuity-design-system/lite` 导入路径函数，或从 `continuity-design-system/lite/ui` 导入控件适配器。要让用户切换曲线、加载自定义拟合或检查曲率，沿用完整入口。详见[入口选择](docs/api.md#choosing-an-entry)。
+
 ### 为现有控件应用连续圆角
 
 将 [基础样式](templates/base.css)和[浏览器脚本](src/continuous-ui.global.js)放入项目。下面的示例沿用仓库目录，保存在根目录的 HTML 文件里即可运行。
@@ -74,9 +76,11 @@ python3 -B "$READER/site.py" build content public
 
 `data-continuous="16"` 指定 16 px 的起弯距离。[界面适配器](docs/api.md#continuous-ui)会识别 `role="tab"`、`.ds-btn`、`.ds-card` 等控件，随尺寸变化更新裁切、描边和焦点环。应用负责选中状态和键盘操作。卸载时调用 `ui.destroy()`。
 
+如果按钮需要贴合外层矩形，可在它上面写 [`data-continuous="inset"`](docs/api.md#following-a-container)。页眉或操作行可以只负责排版。相邻两边到最近受管外框的留白相等时，按钮随容器尺寸和换行位置重新计算等距曲线。
+
 ### 高阶圆角与批量绘制
 
-在[第 07 节的描边对比](specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
+在[第 07 节的描边对比](https://acrlw.github.io/continuity-design-system/specimen.html#surface-proof)切换曲率函数、拟合次数和像素偏移。`bindContinuousUI(document)` 默认使用 `poly-g3`、27°，每侧两段七次 Bézier。矩形单角保留 36° 圆弧，胶囊端部保留 126°。开关上限为 12°。短胶囊按尺寸反求角度，[80 × 64 px 的实例](https://acrlw.github.io/continuity-design-system/specimen.html?capsule=80x64#sec-corner)采用 14.81792°，保留两段七次和 G³ 接点。密集图形可用 [`createCornerLayer`](docs/api.md#decorative-batches) 共享画布。参见[重新拟合与描边检查](docs/rendering.md)。
 
 在[拟合对比](https://acrlw.github.io/continuity-design-system/specimen.html?compare=fits#sec-corner)选择每侧一至三段、每段四至七次。放大[多行工具栏的左下角](https://acrlw.github.io/continuity-design-system/specimen.html?profile=poly-g3@27&pieces=3&degree=4#proof-inspection)，核对直边、缓和段与圆弧的描边覆盖面积。打开“核对全站轮廓”，可以查看因尺寸调整接入角的控件数量，以及使用其他轮廓的控件示例。
 
@@ -91,7 +95,7 @@ const outer = buildSmoothRectPath(316, 198, { d: 54, alpha: 27 })
 const inner = buildExactOffsetRectPath(316, 198, 16, 54)
 ```
 
-`d` 从矩形顶点沿边量到起弯点。本例的起弯距离为 54 px，圆弧半径约为 36.37 px。内框使用局部坐标，平移 `(16, 16)` 后，两条上边都在 `x = 262` 处起弯。动态内缩前请用 [`getSmoothInsetLimit`](docs/api.md#insets) 检查可用范围。
+`d` 从矩形顶点沿边量到起弯点。本例的起弯距离为 54 px，圆弧半径约为 36.20 px。内框使用局部坐标，平移 `(16, 16)` 后，两条上边都在 `x = 262` 处起弯。动态内缩前请用 [`getSmoothInsetLimit`](docs/api.md#insets) 检查可用范围。
 
 ## 曲线与拟合
 

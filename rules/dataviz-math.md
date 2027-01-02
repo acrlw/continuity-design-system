@@ -14,6 +14,10 @@
 
 分类配色按蓝、朱红、蓝绿、紫红、琥珀和天蓝排列。浅色和深色的值分别见 [dataviz.json](../tokens/dataviz.json) 中的 `hex` 和 `dark`。样本页和样式表使用 `--viz-1` 至 `--viz-6`。兼容旧图表时，显式设置的 `--series-N` 优先。
 
+读图所需的线条、标记与相邻底色至少达到 3∶1。检查实际叠色，按未取整的比值判断。原始色板仍可用于面积填充。图例和线条用同一线色，同时提供线型、点形或直接标注。参见 [WCAG 非文本对比度](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) 和 [颜色的使用](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)。
+
+`readChartTheme(root, surfaceColor)` 返回每组的原色 `color` 和线色 `stroke`。默认底色为 `--surface`。小图若用浅灰底，传入该色，图例也要传同一个主题。单独调用 `chartStrokeColor(color, surface)` 时传入不透明的三位或六位十六进制颜色，或整数通道的 `rgb()`。其他 CSS 值原样返回。遇到透明叠层、渐变、图像或自定义色彩空间，先合成并取样实际像素，再复核最低对比度。第 16 节可展开查看卡片底色上的检查结果。
+
 六组序列的线型依次为实线、`6 3`、`2 2`、`4 2`、`8 3 2 3`、`10 3`，配合圆点、方块、菱形、三角、叉号与空心圆，保证黑白打印或色觉受限时互不重复。交互图例应直接绘制与曲线一致的线型和标记，可用 [chart-theme.js](../templates/chart-theme.js) 中的 `renderLegendSwatchSvg()` 生成内联 SVG 图例图标，并配合 [base.css](../templates/base.css) 中的 `.ds-legend` 切换显隐。
 
 ## 2. 坐标和标注

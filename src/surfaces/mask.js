@@ -5,13 +5,14 @@ import { smoothDisplayPath } from './flatten.js';
 import { controlSurfacePath, smoothCoverageTile, applySmoothCoverage, applySmoothVector, highOrderSurface } from './coverage.js';
 import { canStretchCoverage, coverageWithinLimit, hasSizedButtonBox } from './stretch.js';
 
-export function smoothBoxSize(el,cs,grouped=false) {
+export function smoothBoxSize(el,cs,grouped=false,snapToPixels=true) {
   const n=name=>parseFloat(cs[name])||0;
   const extra=cs.boxSizing==='border-box'?0:1;
   const w=n('width')+extra*(n('paddingLeft')+n('paddingRight')+n('borderLeftWidth')+n('borderRightWidth'));
   const h=n('height')+extra*(n('paddingTop')+n('paddingBottom')+n('borderTopWidth')+n('borderBottomWidth'));
   // 在显示端将总宽高对齐到最近的设备像素，避免分数倍率把右边或下边裁掉一部分。
   // 这一步不改布局尺寸、起弯距离或导出路径。
+  if(!snapToPixels)return {w,h};
   const dpr=window.devicePixelRatio||1;
   if(grouped&&(!Number.isInteger(dpr)||el.matches('.ds-toolbar,.ds-toolbar > *')))return {w,h};
   const snap=v=>Math.round(v*dpr)/dpr;
@@ -84,10 +85,12 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   }
   let {
     law=DEFAULT_CORNER_PROFILE.law,d=law==='micro'?5:12,alpha=DEFAULT_CORNER_PROFILE.alpha,n,params,segs=DEFAULT_CORNER_PROFILE.segs,fitMode='arc',optimize=true,capsule=false,
-    strokeWidth=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
+    strokeWidth=0,strokeGap=0,stroke='currentColor',grouped=false,inset=0,pixelCoverage=true,quarter,degree=DEFAULT_CORNER_PROFILE.degree,pieces=DEFAULT_CORNER_PROFILE.pieces
   }=options;
+  if(!Number.isFinite(strokeWidth))throw new RangeError('strokeWidth must be finite.');
+  strokeGap=strokeGap>0 && strokeGap+strokeWidth<Math.min(w,h)/2 ? strokeGap : 0;
   if(params)law=curveKey({law,params});
-  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
+  const key=[d,law,alpha,n,segs,fitMode,capsule,strokeWidth,strokeGap,stroke,window.devicePixelRatio||1,inset,grouped,optimize,pixelCoverage,quarter?.key,degree,pieces,stretch].join(':');
   const prev=el._scMaskSig;
   if(prev?.key===key && prev.w===w && prev.h===h && el.style.clipPath && (el.style.clipPath!=='none'||
     (el.style.webkitMaskBoxImageSource||el.style.webkitMaskBoxImage||'').includes('url(')) &&
@@ -110,7 +113,7 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
   }
   strokeWidth=Math.max(0,+strokeWidth||0);
   if(strokeWidth && position==='static') el.style.position='relative';
-  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth);
+  const tile=pixelCoverage&&smoothCoverageTile(w,h,d,opts,capsule,inset,strokeWidth,false,0,strokeGap);
   let layer;
   if(tile)layer=applySmoothCoverage(el,tile,'sc-outline');
   else {
@@ -125,8 +128,16 @@ function paintSmoothMask({el,options,w,h,position,stretch,sized}) {
       layer.style.webkitMaskBoxImage='var(--sc-mask-regular)';
     }else{
       const line=layer.firstElementChild;
-      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(2*strokeWidth);
+      // A light focus line on a solid button needs a strip of the button
+      // colour on both sides. Use its normal offset, never a scaled copy.
+      const mid=strokeGap+strokeWidth/2;
+      const center=strokeGap&&controlSurfacePath(w-2*mid,h-2*mid,Math.max(0,d-mid),opts,capsule,inset+mid);
+      if(center){
+        line.setAttribute('d',center);
+        line.setAttribute('transform','translate('+mid+' '+mid+')');
+      }else line.removeAttribute('transform');
+      line.style.fill='none';line.style.stroke=stroke;line.style.strokeWidth=String(center?strokeWidth:2*strokeWidth);
     }
   }
-  el._scMaskSig={key,w,h,stretch:tile?.stretch,sized};
+  el._scMaskSig={key,w,h,stretch:strokeGap?null:tile?.stretch,sized};
 }

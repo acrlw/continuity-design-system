@@ -97,12 +97,12 @@ async function check(page){
     });
     assert.deepEqual(problems,[],width+'px obscured buttons');
     const compact=await at('#sc-canvas-shell').evaluate(shell=>shell.clientWidth<480);
-    const iconsOnly=await at('#sc-view-seg button,#sc-tb-outline').evaluateAll(nodes=>nodes.map(b=>{
+    const iconsOnly=await at('#sc-view-seg button').evaluateAll(nodes=>nodes.map(b=>{
       const svg=b.querySelector('svg');
       return !!b.getAttribute('aria-label')&&svg?.getBoundingClientRect().width>=18&&
         !b.querySelector('.ds-tool-face > span')?.offsetWidth;
     }));
-    assert.deepEqual(iconsOnly,Array(8).fill(compact),width+'px canvas icon labels');
+    assert.deepEqual(iconsOnly,Array(7).fill(compact),width+'px canvas icon labels');
     if(compact) {
       const aligned=await at('.sc-float-bar').evaluate(bar=>{
         const frame=bar.getBoundingClientRect(), outer=bar._scGeometry;
@@ -132,6 +132,15 @@ async function check(page){
     assert.equal(await at('#toolbar-hint').count(),0,'Touch focus must not open a tooltip');
     const big=await box(page,'#corner-svg .sc-edge');
     assert.ok(big.width>size.width,width+'px expansion should enlarge the outline');
+    const viewToggle=at('#sc-tb-outline');
+    assert.ok(await viewToggle.isVisible());
+    if(width===390){
+      assert.equal(await viewToggle.getAttribute('aria-pressed'),'true');
+      await tap('#sc-tb-outline');
+      assert.equal(await viewToggle.getAttribute('aria-pressed'),'false');
+      await tap('#sc-tb-outline');
+      assert.equal(await viewToggle.getAttribute('aria-pressed'),'true');
+    }
     if(width===430){
       await at('[data-sview=rect]').focus();
       await page.keyboard.press('ArrowRight');

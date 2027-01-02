@@ -325,7 +325,7 @@ async function checkAdapter(page) {
   await page.setContent(`<style>#added.active {width:208px}</style><main data-continuous="20">
     <button role="tab" aria-selected="true">Selected</button>
     <button class="ds-switch" role="switch" aria-checked="true"></button>
-    <input class="ds-range" type="range">
+    <span class="ct-rail"><input class="ds-range" type="range"></span>
     <section class="ds-card">
       <div role="tablist"><button role="tab">Settings</button></div>
       <button class="ds-btn">Save</button>
@@ -382,7 +382,7 @@ async function checkAdapter(page) {
   await page.evaluate(() => binding.refresh({alpha:20}));
   assert.notEqual(await clip(), wide);
   await page.evaluate(() => binding.destroy());
-  assert.equal(await page.locator('.ct-rail, .sc-active, [data-smooth-outline]').count(), 0);
+  assert.equal(await page.locator('.ct-rail[style*="--ct-"], .sc-active, [data-smooth-outline]').count(), 0);
   assert.equal(await clip(), '');
 }
 

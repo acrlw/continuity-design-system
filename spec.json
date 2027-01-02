@@ -11,6 +11,8 @@
   ],
   "defaults": {
     "meta": {
+      "kind": "continuity-settings",
+      "snapshotVersion": 1,
       "theme": "apple-porcelain",
       "themeName": "瓷白清透",
       "architecture": "craft",

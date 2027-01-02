@@ -1,8 +1,43 @@
+// Essential marks use a separate ink. Preserve the palette for fills, and
+// preserve caller-defined CSS expressions when their actual backdrop is unknown.
+export function chartStrokeColor(color, surface) {
+  const rgb = value => {
+    const text = String(value).trim();
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(text)?.[1];
+    if (hex) return (hex.length===3 ? hex.replace(/./g,'$&$&') : hex)
+      .match(/../g).map(x=>parseInt(x,16));
+    const css = /^rgb\(\s*(\d{1,3})[,\s]+(\d{1,3})[,\s]+(\d{1,3})\s*\)$/i.exec(text);
+    if (css && css.slice(1).every(v=>+v<=255)) return css.slice(1).map(Number);
+  };
+  const fg = rgb(color), bg = rgb(surface);
+  if (!fg || !bg) return color;
+  const luminance = channels => {
+    const [r,g,b] = channels.map(c=>c/255).map(c=>c<=.04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+    return .2126*r + .7152*g + .0722*b;
+  };
+  const base = luminance(bg);
+  const ratio = value => {
+    const ink = luminance(value);
+    return (Math.max(ink,base)+.05)/(Math.min(ink,base)+.05);
+  };
+  if (ratio(fg)>=3) return color;
+  const end = ratio([0,0,0]) >= ratio([255,255,255]) ? 0 : 255;
+  const mix = t => fg.map(c=>Math.round(c+(end-c)*t/255));
+  let lo=0, hi=255;
+  while (hi-lo>1) {
+    const mid=(lo+hi)>>1;
+    if (ratio(mix(mid))>=3) hi=mid;
+    else lo=mid;
+  }
+  return '#' + mix(hi).map(c=>c.toString(16).padStart(2,'0')).join('');
+}
+// END shared chart ink
+
 /**
  * Read the active theme again after changing data-theme or data-font.
  * An explicit --series-N or --font-sans override from older charts still wins.
  */
-export function readChartTheme(rootEl = document.documentElement) {
+export function readChartTheme(rootEl = document.documentElement, surfaceColor) {
   const cs = getComputedStyle(rootEl);
   const isDark = (rootEl.closest?.('[data-theme]') ?? rootEl).dataset.theme === 'studio-dark';
   const v = (name, light, dark = light) =>
@@ -15,9 +50,10 @@ export function readChartTheme(rootEl = document.documentElement) {
     label
   });
 
+  const bg = surfaceColor || v('--surface', '#ffffff', '#1e232e');
   return {
     isDark,
-    bg:        v('--surface', '#ffffff', '#1e232e'),
+    bg,
     bgSubtle:  v('--surface-subtle', '#f3f5f8', '#252b38'),
     ink:       v('--ink-primary', '#1d1d1f', '#eff1f5'),
     ink2:      v('--ink-secondary', '#5a5d66', '#a8b0bf'),
@@ -40,7 +76,7 @@ export function readChartTheme(rootEl = document.documentElement) {
       { color: seriesColor('--series-4', '#CC79A7', '#E39CC2'), dash: [4, 2],       marker: 'triangle' },
       { color: seriesColor('--series-5', '#E69F00', '#FBBF24'), dash: [8, 3, 2, 3], marker: 'cross'    },
       { color: seriesColor('--series-6', '#56B4E9', '#7DD3FC'), dash: [10, 3],      marker: 'ring'     }
-    ],
+    ].map(item=>({ ...item, stroke:chartStrokeColor(item.color,bg) })),
 
     profiling: {
       physics: phase('physics', 'Physics / Sim',   '#0F766E', '#CCFBF1', '#2DD4BF', '#153E3B'),
@@ -67,7 +103,7 @@ export function readChartTheme(rootEl = document.documentElement) {
 
 export function createEChartsBaseTheme(theme = readChartTheme()) {
   return {
-    color: theme.series.map(s => s.color),
+    color: theme.series.map(s => s.stroke || chartStrokeColor(s.color,theme.bg)),
     backgroundColor: 'transparent',
     textStyle: { fontFamily: theme.fontSans, color: theme.ink2, fontSize: 12 },
     grid: { top: 28, right: 20, bottom: 32, left: 46, containLabel: true },
@@ -141,22 +177,30 @@ export function renderLegendSwatchSvg(seriesOrIndex = 0, options = {}) {
     surfaceColor,
     ariaHidden = true
   } = options;
-  let item;
+  for (const [key, value] of Object.entries({width, height, strokeWidth, markerSize})) {
+    if (!Number.isFinite(value) || value < 0 || (value === 0 && (key === 'width' || key === 'height')))
+      throw new RangeError('Invalid legend ' + key);
+  }
+  let item, resolvedTheme = theme;
   if (typeof seriesOrIndex === 'number') {
-    const resolvedTheme = theme ?? (typeof document !== 'undefined' ? readChartTheme() : null);
+    if (!Number.isSafeInteger(seriesOrIndex)) throw new RangeError('Expected an integer series index');
+    resolvedTheme ??= typeof document !== 'undefined' ? readChartTheme() : null;
     const list = resolvedTheme?.series ?? DEFAULT_SERIES;
     const idx = ((seriesOrIndex % list.length) + list.length) % list.length;
     item = list[idx];
   } else {
     item = seriesOrIndex || DEFAULT_SERIES[0];
   }
-  const color = escapeAttr(item.color || 'currentColor');
-  const bg = escapeAttr(surfaceColor || theme?.bg || 'var(--surface, #ffffff)');
+  const surface = surfaceColor || resolvedTheme?.bg;
+  const color = escapeAttr((surfaceColor ? chartStrokeColor(item.color,surface) :
+    item.stroke || chartStrokeColor(item.color,surface)) || 'currentColor');
+  const bg = escapeAttr(surface || 'var(--surface, #ffffff)');
   const dashArr = Array.isArray(item.dash)
     ? item.dash
     : typeof item.dash === 'string' && item.dash !== 'none' && item.dash.trim()
       ? item.dash.trim().split(/\s+/).map(Number)
       : [];
+  if (dashArr.some(value => !Number.isFinite(value) || value < 0)) throw new RangeError('Invalid legend dash');
   const dashAttr = dashArr.length ? ` stroke-dasharray="${escapeAttr(dashArr.join(' '))}"` : '';
   const cy = +(height / 2).toFixed(2);
   const cx = +(width / 2).toFixed(2);

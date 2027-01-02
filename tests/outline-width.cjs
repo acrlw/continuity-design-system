@@ -92,6 +92,9 @@ async function checkFractionalEdges(page, dpr) {
     '.glass-tile.is-thin', '.glass-tile.is-control', '.export-preview', '.export-code-shell']) {
     const item = page.locator(selector).first();
     await item.evaluate(el => el.scrollIntoView({ block:'center', behavior:'instant' }));
+    // The layout box moves synchronously. Wait for the compositor to paint
+    // the new viewport as well, so we don't measure a preceding scroll tile.
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
     const edges = await measure(page, item, dpr);
     const detail = [selector, dpr+'×', ...edges.map(v => v.toFixed(3))].join(' ');
     assert.ok(edges.every(value => Math.abs(value-dpr) < 0.2), detail);
@@ -283,7 +286,8 @@ async function checkWrappedToolbar(page,dpr) {
 // The studio puts the rail and native input on separate layers. Disabled
 // opacity on the input used to reveal a line through the left half of the knob.
 async function checkDisabledThumb(page,dpr) {
-  await page.locator('#sc-tb-comb').click();
+  const comb=page.locator('#sc-tb-comb');
+  assert.equal(await comb.getAttribute('aria-pressed'),'false');
   await page.locator('#sc-tb-settings').click();
   const input=page.locator('#sc-comb-gain');
   assert.ok(await input.isDisabled());
@@ -304,7 +308,10 @@ async function checkDisabledThumb(page,dpr) {
   assert.ok(result.center.every(v=>v>=252)&&result.rail<225,
     'disabled thumb must fully cover the tinted rail at '+dpr+'× '+JSON.stringify(result));
   await page.locator('#sc-fp-close').click();
-  await page.locator('#sc-tb-comb').click();
+  await comb.click();
+  assert.ok(await input.isEnabled());
+  await comb.click();
+  assert.ok(await input.isDisabled());
 }
 
 async function check(browser, dpr) {

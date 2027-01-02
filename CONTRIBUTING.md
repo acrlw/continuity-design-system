@@ -13,6 +13,7 @@
 | 曲线构造、内缩、路径输出 | 在 `src/geometry/` 修改算法，运行 `npm run build:ui`、`npm run art`、`npm test` 和 `npm run test:dense` |
 | 公共 API | 同步 [类型声明](src/smooth-corner.d.ts)、[界面类型](src/continuous-ui.d.ts)和 [API 参考](docs/api.md)，运行 `npm run test:types` 与 `npm test` |
 | 组件、裁切、描边或交互 | 改动适配器源码后运行 `npm run build:ui`，再执行浏览器测试 |
+| 阅读与公式模板 | 运行 `python3 -B tests/reader.py` 检查文章构建。`npm run test:adapter` 会在浏览器中核对 MathML 与原始 TeX |
 | 主题、默认参数、媒介规范 | 重新采集 [spec.json](spec.json)，检查第 15 节导出的设置，按需重新生成图版与手册 |
 
 [示例数据](examples/specimen-data/defaults.json)按用途分文件存放。只把静态值写进 JSON，交互状态从默认值复制。主题、示例图标、表格数据与预设供样本页使用，几何模块不会加载它们。
@@ -51,7 +52,10 @@ npx playwright install webkit
 WEBKIT=1 npm run test:ui
 ```
 
+Firefox 可单独检查控件挂载、嵌套和短提示。安装 `npx playwright install firefox` 后运行 `FIREFOX=1 npm run test:adapter` 和 `FIREFOX=1 node tests/toast.cjs`。
+
 - [圆角导出测试](tests/corner-export.cjs)核对 1024 px 图标、精确输入、短胶囊、预览、复制和下载内容。
+- [任务测试](tests/tasks.cjs)用键盘完成图标导出和表单纠错。[短提示测试](tests/toast.cjs)检查各曲线的法向内缩、同尺寸消息替换、放大文字、横屏滚动和撤销后的焦点。
 - [移动端测试](tests/mobile-canvas.cjs)检查触屏高亮、图标工具栏、画布边界、横竖屏切换和退出时的焦点。Chrome 还会模拟双指缩放与单指平移。
 - [样本测试](tests/specimen-ui.cjs)覆盖全局设置、局部预览和浮层交互。[组件测试](tests/continuous-ui.cjs)覆盖标签切换、焦点线、减弱动效、动态插入和卸载。
 - [工具栏测试](tests/toolbar.cjs)沿按钮公共边检查热区、切换时序与键盘操作。[界面走查测试](tests/interface-review.cjs)核对列对齐、字号、控件尺寸、浮层和焦点返回，也检查离屏内容在窗口收窄后是否撑开页面。验证方法见[界面走查](rules/interface-review.md)。
@@ -60,8 +64,8 @@ WEBKIT=1 npm run test:ui
 ### 拖动性能
 
 ```sh
-WEBKIT=1 FULL_RECT=1 ONLY_16C=1 node tests/angle-drag.cjs
-WEBKIT=1 FULL_RECT=1 ONLY_16C=1 SQUIRCLE=1 node tests/angle-drag.cjs
+WEBKIT=1 FULL_RECT=1 ONLY_16C=1 npm run test:drag
+WEBKIT=1 FULL_RECT=1 ONLY_16C=1 SQUIRCLE=1 npm run test:drag
 ```
 
 [拖动测试](tests/angle-drag.cjs)使用 1512 × 982 的视口和 2× 像素倍率。第一条命令依次拖动矩形和胶囊的接入角滑杆，第二条拖动超椭圆指数滑杆。两者均核对拖动中的 SVG 控制点，并对比松手后的重绘结果。
@@ -96,4 +100,13 @@ GitHub Pages 从 `main` 分支根目录发布静态文件。保留 `.nojekyll`�
 
 仓库采用 [MIT + NO CLAUDE 许可（MITNC-1.0）](LICENSE)。提交前请确认有权按此许可提供所贡献的内容。第三方代码和素材保留原有署名与许可。
 
-[GitHub Actions 配置示例](docs/ci.yml)可放入 `.github/workflows/` 启用。
+[GitHub Actions 配置](docs/ci.yml)包含常规回归、密集采样、高阶拟合和浏览器检查。仓库启用时将配置移到 `.github/workflows/ci.yml`，随后每次推送与合并请求都会触发检查。高阶环境使用 Python 3.11 和 [固定版本的数值依赖](scripts/high-order/requirements.txt)。
+
+运行 `npm run examples:sync` 通过公开采样接口更新中英文 README 和 API 的示例数值。`npm test` 会检查数值是否仍然一致。`npm run capture -- --check` 在浏览器中核对样本与 `spec.json`，`python3 -B templates/reader/design_tokens.py --check` 核对 Reader 的内嵌资源。
+
+## 版本与交付
+
+1. 变更先写入[更新记录](CHANGELOG.md)的「待发布」。标明新入口、用户可见改动、兼容边界和迁移办法。快照的 `snapshotVersion` 只在文件结构变化时调整。
+2. 计划发布时以 `package.json` 为版本来源。用 `npm version <版本号> --no-git-tag-version` 同步锁文件，更新 `tokens/smooth-corners.json` 的 `meta.version`，再运行 `npm run build:ui` 和 `npm run capture`。将更新记录归到对应版本。
+3. 在干净副本中执行上面的检查和 `npm run test:bundles`。后者用同样的导出、目标浏览器和压缩参数比较完整与轻量入口。用 `npm pack --dry-run` 检查文件范围，再从实际 tarball 导入各入口，运行静态 SVG 示例。对比网页在键盘、窄屏和高倍率下的效果。
+4. 版本、标签和分发渠道由维护者确认。工作流只做检查，不发布包。

@@ -27,13 +27,6 @@
   --font-math: "Fira Math", "STIX Two Math", "Cambria Math", math;
   --font-mono: "IBM Plex Mono", "Source Code Pro", ui-monospace, monospace;
 
-  /* 1. 瓷白清透（默认） */
-  --bg-page: #f6f7f9; --surface: #ffffff; --surface-subtle: #f3f5f8; --surface-soft: #eaedf2; --surface-hover: #e1e5ed;
-  --ink-primary: #1d1d1f; --ink-secondary: #5a5d66; --ink-tertiary: #8a8e98;
-  --border-hairline: rgba(29, 29, 31, 0.085); --border-strong: rgba(29, 29, 31, 0.20);
-  --accent: #0066cc; --accent-hover: #0055ad; --accent-soft: #edf4fd; --accent-ink: #ffffff;
-  --success: #15803d; --warning: #b45309; --danger: #c81e1e;
-
   /* CSS 圆弧回退。连续圆角的内框按法线偏移。 */
   --r-inner: 7px;
   --p-seg: 3px;
@@ -46,6 +39,25 @@
   --control-h: 32px;
   --tool-height: var(--control-h);
   --control-h-lg: 40px;
+}
+
+/* 主题边界重置整套颜色。字体、控件尺寸、圆角和动效仍从父级继承。 */
+:root, :where(
+  [data-theme="apple-porcelain"], [data-theme="swiss-editorial"],
+  [data-theme="muted-stone"], [data-theme="botanical-moss"],
+  [data-theme="humanist-ink"], [data-theme="tech-humanist"],
+  [data-theme="studio-dark"], [data-theme="vivid-bauhaus"]
+) {
+  color-scheme:light;
+  /* 1. 瓷白清透（默认） */
+  --bg-page: #f6f7f9; --surface: #ffffff; --surface-subtle: #f3f5f8; --surface-soft: #eaedf2; --surface-hover: #e1e5ed;
+  --ink-primary: #1d1d1f; --ink-secondary: #5a5d66; --ink-tertiary: #8a8e98;
+  --border-hairline: rgba(29, 29, 31, 0.085); --border-strong: rgba(29, 29, 31, 0.20);
+  --accent: #0066cc; --accent-hover: #0055ad; --accent-soft: #edf4fd; --accent-ink: #ffffff;
+  --success: #15803d; --warning: #b45309; --danger: #c81e1e;
+  --ink-note: #676a71; --accent-fg: #0163c5; --accent-press: #004b98;
+  --success-fg: #176d37; --warning-fg: #96480d; --danger-fg: #b31e1e;
+  --danger-ink: #ffffff; --danger-hover: #b01a1a; --danger-press: #9a1717;
 
   --scroll-thumb: rgba(100, 108, 122, 0.28);
   --scroll-thumb-hover: rgba(100, 108, 122, 0.48);
@@ -91,6 +103,7 @@
   --success: #0f766e; --warning: #c26a11; --danger: #c42733;
 }
 [data-theme="studio-dark"] {
+  color-scheme:dark;
   --bg-page: #161a22; --surface: #1e232e; --surface-subtle: #252b38; --surface-soft: #2d3444; --surface-hover: #363e50;
   --ink-primary: #eff1f5; --ink-secondary: #a8b0bf; --ink-tertiary: #798295;
   --border-hairline: rgba(255, 255, 255, 0.09); --border-strong: rgba(255, 255, 255, 0.20);
@@ -109,11 +122,6 @@
   --success: #059669; --warning: #ca8a04; --danger: #e11d48;
 }
 /* Supporting text on solid, muted and tinted surfaces. */
-:root {
-  --ink-note: #676a71; --accent-fg: #0163c5; --accent-press: #004b98;
-  --success-fg: #176d37; --warning-fg: #96480d; --danger-fg: #b31e1e;
-  --danger-ink: #ffffff; --danger-hover: #b01a1a; --danger-press: #9a1717;
-}
 [data-theme="botanical-moss"] {
   --ink-note: #5e695f; --accent-fg: #2d5f47; --accent-press: #1f4432;
   --success-fg: #2a6644; --warning-fg: #7a5428; --danger-fg: #9d3630;
@@ -235,9 +243,12 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 /* 统一自绘跨平台滑块（带实时填充进度轨道） */
 .ds-range {
   appearance: none; -webkit-appearance: none;
-  width: 100%; height: 4px; border-radius: 999px; outline: none; cursor: pointer;
-  background: linear-gradient(to right, var(--range-ink,var(--accent)) var(--pct,50%), var(--surface-soft) var(--pct,50%));
+  width: 100%; min-inline-size:0; margin:0; height: 28px; padding-block:12px; border-radius: 2px / 50%; outline: none; cursor: pointer;
+  background: var(--ct-range-image,linear-gradient(to right, var(--range-ink,var(--accent)) var(--pct,50%), var(--surface-soft) var(--pct,50%))) center / 100% 4px no-repeat content-box;
 }
+/* The 4 px image already has end caps. Clipping it again with the 28 px
+   target's radius would flatten them into long ellipses. */
+.ds-range[data-ct-bound] {border-radius:0;}
 .ds-range::-webkit-slider-thumb {
   appearance: none; -webkit-appearance: none;
   box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%;
@@ -255,7 +266,12 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .ds-check:focus-visible, .ds-radio:focus-visible, .ds-range:focus-visible {
   outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px; box-shadow:none;
 }
-.ds-range:focus-visible {outline-offset:5px;}
+.ds-range:focus-visible {outline-offset:1px;}
+.ds-range[data-ct-bound]:focus-visible {
+  border-radius:0; outline:none;
+  background:var(--ct-focus-ring) center / 100% 26px no-repeat border-box,
+    var(--ct-range-image) center / 100% 4px no-repeat content-box;
+}
 :is(.ds-check,.ds-radio):disabled {cursor:default;opacity:.56;}
 /* 轨道和滑块分层绘制。只调淡进度与边框，滑块中心始终遮住轨道。 */
 .ds-range:disabled {cursor:default;opacity:1;}
@@ -270,7 +286,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 @media (forced-colors:active) {
   input:is(.ds-check,.ds-radio,.ds-range) {appearance:auto;background:revert;border:revert;box-shadow:none;}
   input:is(.ds-check,.ds-radio)::before {content:none!important;}
-  input.ds-range {height:auto;}
+  input.ds-range {height:auto;padding:0;}
   input.ds-range::-webkit-slider-thumb {all:revert;}
   input:is(.ds-check,.ds-radio,.ds-range):focus-visible {outline:2px solid Highlight;outline-offset:2px;}
 }
@@ -346,7 +362,7 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 .ds-label-row > * {min-inline-size:0; overflow-wrap:anywhere;}
 .ds-badge {
   display:inline-block; flex:0 0 auto; box-sizing:border-box; max-inline-size:100%;
-  padding:3px 9px; border-radius:999px; background:var(--surface-soft); color:var(--ink-secondary);
+  padding:3px max(8px,.75em); border-radius:999px; background:var(--surface-soft); color:var(--ink-secondary);
   font:500 var(--type-caption)/1.4 var(--font-ui); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; vertical-align:middle;
 }
 .ds-badge[data-tone="accent"] {background:var(--accent-soft); color:var(--accent-fg);}
@@ -527,8 +543,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 :where(.ds-btn) {
   appearance:none; box-sizing:border-box; position:relative;
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  min-block-size:var(--btn-height,var(--control-h)); max-inline-size:100%; padding:4px 14px;
-  border-radius:var(--r-inner); border:1px solid var(--border-hairline);
+  min-block-size:var(--btn-height,var(--control-h)); max-inline-size:100%; padding:5px 15px;
+  border-radius:var(--r-inner); border:0; --ct-stroke:var(--border-hairline);
   background:var(--surface); color:var(--ink-primary);
   font:500 var(--type-sm)/1.2 var(--font-ui); text-decoration:none;
   cursor:pointer; white-space:normal; text-wrap:balance; overflow-wrap:anywhere; vertical-align:middle;
@@ -541,7 +557,11 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
 :where(.ds-btn:not(:disabled,[aria-disabled=true]):active) {background:var(--surface-soft);}
 :where(.ds-btn[aria-pressed=true]) {background:var(--accent-soft); color:var(--accent-fg); border-color:transparent;}
 :where(.ds-btn:focus-visible) {outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px;}
-:where(.ds-btn.sc-active:focus-visible) {outline:none;}
+/* Suppress a second browser outline only after the replacement is present. */
+@media (forced-colors:none) {
+  .sc-active:focus-visible:has(> [data-smooth-outline]),
+  .ds-check.sc-active:focus-visible {outline:none;}
+}
 :where(.ds-btn:is(:disabled,[aria-disabled=true])) {opacity:.45; cursor:default; pointer-events:none;}
 :where(.ds-btn-primary) {background:var(--accent); color:var(--accent-ink); border-color:transparent; --ct-focus:var(--accent-ink);}
 @media (hover:hover) {
@@ -558,16 +578,21 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   :where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):hover) {background:var(--danger-hover);}
 }
 :where(.ds-btn-danger:not(:disabled,[aria-disabled=true]):active) {background:var(--danger-press);}
-:where(.ds-btn-sm) {--btn-height:var(--control-h-sm); padding:0 11px; font-size:var(--type-note);}
-:where(.ds-btn-lg) {--btn-height:var(--control-h-lg); padding:0 16px; font-size:var(--type-body);}
-:where(.ds-btn-toolbar) {--btn-height:calc(var(--tool-height,32px) + 2 * var(--tool-inset,4px)); padding:0 14px;}
+:where(.ds-btn-sm) {--btn-height:var(--control-h-sm); padding:1px 12px; font-size:var(--type-note);}
+:where(.ds-btn-lg) {--btn-height:var(--control-h-lg); padding:1px 17px; font-size:var(--type-body);}
+:where(.ds-btn-toolbar) {--btn-height:calc(var(--tool-height,32px) + 2 * var(--tool-inset,4px)); padding:1px 15px;}
 
 :where(.ds-card) {
   box-sizing:border-box; min-inline-size:0;
   background:var(--surface); color:var(--ink-primary);
-  border:1px solid var(--border-hairline); border-radius:var(--r-card);
-  padding:var(--card-pad,20px);
+  border:0; border-radius:var(--r-card);
+  padding:calc(var(--card-pad,20px) + 1px);
   --ct-stroke:var(--border-hairline);
+}
+
+/* 回退线与连续描边均画在盒内，挂载和销毁时不占用额外空间。 */
+:where(.ds-card,.ds-btn:not(.ds-btn-primary,.ds-btn-danger,.ds-btn-ghost,[aria-pressed=true])):where(:not(.sc-active)) {
+  box-shadow:inset 0 0 0 1px var(--ct-stroke);
 }
 
 /* 数据表、折叠详情、交互图例与边注布局。 */
@@ -615,7 +640,8 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   transition:background-color var(--dur-fast,160ms) var(--ease,ease), opacity var(--dur-fast,160ms) var(--ease,ease);
 }
 @media (hover:hover) { :where(.ds-legend-item:hover) {background:var(--surface-subtle);} }
-:where(.ds-legend-item[aria-pressed=false]) {opacity:.48; background:var(--surface-subtle); color:var(--ink-secondary); text-decoration:line-through;}
+:where(.ds-legend-item[aria-pressed=false] > svg) {opacity:.48;}
+:where(.ds-legend-item[aria-pressed=false]) { background:var(--surface-subtle); color:var(--ink-secondary); text-decoration:line-through;}
 :where(.ds-legend-item > svg) {flex:none; overflow:visible;}
 :where(.ds-legend-item:focus-visible) {outline:2px solid var(--accent-fg,var(--accent)); outline-offset:2px;}
 
@@ -637,7 +663,9 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   :where(.ds-btn, details.ds-fold > summary::after, .ds-legend-item) {transition:none;}
 }
 @media (forced-colors:active) {
-  :where(.ds-btn, .ds-card, details.ds-fold, .ds-legend-item) {border-color:ButtonText;}
+  :where(.ds-btn,.ds-card) {outline:1px solid ButtonText;outline-offset:-1px;}
+  :where(.ds-btn:focus-visible) {outline:2px solid Highlight;outline-offset:2px;}
+  :where(details.ds-fold, .ds-legend-item) {border-color:ButtonText;}
   :where(.ds-btn-primary) {background:Highlight; color:HighlightText; border-color:Highlight;}
 }
 /* bindContinuousUI replaces the CSS fallback at the measured size. The input
@@ -646,17 +674,17 @@ math[display="inline"] { font-size: 1.04em; math-style: compact; }
   position:relative; display:inline-grid; grid-template-columns:minmax(0,1fr);
   width:100%; min-inline-size:0; vertical-align:middle;
 }
-.ct-rail::before {
+.ct-rail[data-ct-bound]:has(> .ds-range)::before {
   content:""; position:absolute; pointer-events:none; inset-inline:0;
-  top:calc(50% - 2px); height:4px; clip-path:var(--ct-rail);
-  background:linear-gradient(to right, var(--range-ink,var(--accent)) var(--ct-value), var(--surface-soft) var(--ct-value));
+  top:calc(50% - 2px); height:4px; clip-path:var(--ct-rail,inset(0 round 2px));
+  background:linear-gradient(to right, var(--range-ink,var(--accent)) var(--ct-value,var(--pct,50%)), var(--surface-soft) var(--ct-value,var(--pct,50%)));
 }
-.ct-rail > .ds-range {
+.ct-rail[data-ct-bound] > .ds-range {
   position:relative; min-inline-size:0; margin:0; border-radius:0; background:transparent;
 }
 @supports selector(:has(*)) {
-  .ct-rail > .ds-range:focus-visible {outline:none;}
-  .ct-rail:has(> :focus-visible)::after {
+  .ct-rail[data-ct-bound] > .ds-range:focus-visible {outline:none;}
+  .ct-rail[data-ct-bound]:has(> .ds-range:focus-visible)::after {
     content:""; position:absolute; pointer-events:none; inset-inline:0;
     top:calc(50% - 13px); height:26px; background:var(--accent-fg,var(--accent));
     -webkit-mask:var(--ct-focus-ring) center / 100% 100% no-repeat;

@@ -1,6 +1,7 @@
-import { smoothPixelArea, smoothInnerPolygon } from '../surfaces/area.js';
+import { smoothPixelArea, smoothInnerPolygon, smoothOffsetReverses } from '../surfaces/area.js';
 import { eachSmoothPoint } from '../surfaces/flatten.js';
 import { buildSmoothCapsulePath, buildSmoothRectPath } from '../geometry/path.js';
+import { buildExactOffsetCapsulePath, buildExactOffsetRectPath } from '../geometry/offset.js';
 import { eachHighOrderPoint } from '../geometry/high-order.js';
 
 // Bake the *result* of the outer, stroke and inset masks in one pass. A
@@ -29,7 +30,25 @@ function bakeCornerTile(doc, fit, degree, segs, data, i, pieces) {
   const ctx=canvas.getContext('2d');
   const image=ctx.createImageData(W,H);
   const outer=smoothPixelArea(points,W,H);
-  const offset=t=>smoothPixelArea(smoothInnerPolygon(points,t),W,H);
+  function offset(t) {
+    const inner=smoothInnerPolygon(points,t);
+    if (!smoothOffsetReverses(points,inner)) return smoothPixelArea(inner,W,H);
+    // A short flattened chord folded back. Sample the actual parallel
+    // curve and move its inset coordinate system back into this same tile.
+    const wi=w-2*t, hi=h-2*t;
+    const outline=[];
+    const point=(x,y)=>outline.push([x+1+t,y+1+t]);
+    if (degree===3) {
+      const path=capsule
+        ?buildExactOffsetCapsulePath(wi,hi,t,h,{law:fit.law,alpha:fit.alpha,segs})
+        :buildExactOffsetRectPath(w,h,t,span,fit.law,fit.alpha,segs);
+      if (!eachSmoothPoint(path,.00125,point)) throw new Error('Unexpected inset path');
+    } else {
+      eachHighOrderPoint({w:wi,h:hi,law:fit.law,alpha:fit.alpha,capsule,vertical,degree,pieces,
+        span:span-t,R,radius:R-t,inset:t},.00125,point);
+    }
+    return smoothPixelArea(outline,W,H);
+  }
   const inside=line?offset(line):outer;
   const center=gap?offset(line+gap):inside;
   const pixels=image.data;

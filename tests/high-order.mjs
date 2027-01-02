@@ -5,12 +5,17 @@ import { measureCornerFit } from 'continuity-design-system/batch';
 import { findHighOrderFit, highOrderControls, eachHighOrderPoint, fitHighOrderCap, highOrderQuarter } from '../src/geometry/high-order.js';
 import { toolbarPair, toolbarPath } from '../src/geometry/toolbar.js';
 import { highOrderSurface, smoothCoverageGrid } from '../src/surfaces/coverage.js';
+import { smoothInnerPolygon, smoothOffsetReverses } from '../src/surfaces/area.js';
 import { resolveSmoothLaw } from '../src/geometry/laws.js';
 import { sampleRamp } from '../src/geometry/integrate.js';
 import { readHighOrderTarget, validateHighOrderFits } from '../scripts/lib/high-order.mjs';
 
 const table=JSON.parse(readFileSync(new URL('../src/geometry/data/high-order.json',import.meta.url)));
 validateHighOrderFits(table);
+for (const [profile,kind] of [[DEFAULT_CORNER_PROFILE,'default'],[{law:'exp-default',alpha:27},'reference']]) {
+  const profiles=table.profiles.filter(f=>f.law!==profile.law || f.alpha!==profile.alpha);
+  assert.throws(()=>validateHighOrderFits({profiles}),new RegExp('Missing '+kind+' high-order profile '+profile.law+'@'+profile.alpha));
+}
 assert.equal(table.profiles.length,HIGH_ORDER_FITS.length);
 assert.ok(Object.isFrozen(HIGH_ORDER_FITS));
 const broken=structuredClone(table);
@@ -29,6 +34,12 @@ assert.deepEqual([baseline.law,baseline.alpha,baseline.degree],['poly-g3',27,7])
 assert.deepEqual(measureCornerFit(),measureCornerFit(DEFAULT_CORNER_PROFILE));
 assert.equal(measureCornerFit().segments,2);
 assert.equal(findHighOrderFit().controls[7].length,2);
+// Chord intersections can reverse even when the exact offset is regular.
+const square=resolveHighOrderCorner(100,100,{d:20});
+const chords=[];
+eachHighOrderPoint(square,.00125,(x,y)=>chords.push([x,y]));
+assert.equal(smoothOffsetReverses(chords,smoothInnerPolygon(chords,1)),false);
+assert.equal(smoothOffsetReverses(chords,smoothInnerPolygon(chords,.9*square.R)),true);
 assert.equal(resolveHighOrderCorner(80,64,{capsule:true}),null);
 const compact=resolveHighOrderCapsule(80,64);
 assert.ok(Math.abs(compact.alpha-14.8179195388)<1e-8);

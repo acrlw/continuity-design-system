@@ -1,12 +1,25 @@
 # Continuous Corners API
 
-[Rectangles](#rectangles) · [Capsules](#capsules) · [Laws and fitting](#laws-and-fitting) · [Custom profiles](#custom-profiles) · [Insets](#insets) · [Curvature sampling](#curvature-sampling) · [Unit geometry](#unit-geometry-and-single-cubics) · [Continuous UI](#continuous-ui) · [DOM adapters](#dom-adapters)
+[Choose an entry](#choosing-an-entry) · [Rectangles](#rectangles) · [Capsules](#capsules) · [Laws and fitting](#laws-and-fitting) · [Custom profiles](#custom-profiles) · [Insets](#insets) · [Curvature sampling](#curvature-sampling) · [Unit geometry](#unit-geometry-and-single-cubics) · [Continuous UI](#continuous-ui) · [Nested controls](#following-a-container) · [High-order profiles](#high-order-screen-profiles) · [Batch rendering](#decorative-batches) · [DOM adapters](#dom-adapters)
 
 The [geometry module](../src/smooth-corner.js) constructs a corner in normalized coordinates and scales it to the requested box. The path builders return closed SVG path data. Use the same string for the `d` attribute of an SVG `<path>` or the argument to `new Path2D(path)`. The modules target Node.js 22.12+ and browsers with JSON import attributes. To copy a single file or avoid JSON imports, use the generated [standalone module](../standalone/smooth-corner.js). It has the same public exports.
 
 Examples resolve imports from the `docs/` directory. The [type declarations](../src/smooth-corner.d.ts) specify the options, control points and return types. Coordinates start at the top left, with x increasing to the right and y increasing downward. All distances in a call use the same units. Public angle options use degrees. Fields ending in `Rad` and sample angles `th` use radians.
 
 `DEFAULT_CORNER_PROFILE` is the frozen default shared by the geometry module, UI bindings, canvas layer and specimen. The target is `poly-g3` with `alpha: 27`. Screen controls use `degree: 7, pieces: 2`, two seventh-degree curves per transition with G³ joins. SVG export fits the same target independently with `segs: 4`, `8` or `16` cubic curves per transition (default 4). Both retain the middle arc. Changing `segs` leaves the seventh-degree fit unchanged.
+
+## Choosing an entry
+
+| Task | Import | What reaches the page |
+| --- | --- | --- |
+| Fixed artwork | Run [the icon example](../examples/static-icon.mjs) at build time | SVG with editable settings and no client JavaScript |
+| Default rectangles and capsules | `continuity-design-system/lite` | `buildSmoothRectPath`, `buildSmoothCapsulePath`, both exact offset builders, `getSmoothInsetLimit`, `alignCornerOrigin` and `DEFAULT_CORNER_PROFILE` |
+| Responsive controls using the default curve | `continuity-design-system/lite/ui` | `bindContinuousUI`, with the same high-order choices, coverage masks, strokes, keyboard focus and group layout as the full UI entry |
+| Additional curves, custom fits, sampling or experiments | `continuity-design-system` and `continuity-design-system/ui` | All installed profiles and the full public APIs |
+
+Both lite imports refer to [one generated module](../standalone/lite.js). It also exports `bindContinuousUI` for direct offline imports. Use a bundler to remove unused functions. For a single fixed icon, run `node examples/static-icon.mjs > icon.svg` from the checkout. Uniform scaling preserves its proportions. Rebuild the path if the aspect ratio changes.
+
+The lite entry accepts only the default law (`poly-g3`). It rejects a different law, `n` or `params`, including on `refresh()`. Use the full entry when users can switch curves. The lite adapter retains the internal circle used for degenerate caps and the explicit `smoothCapsule: false` setting. See the [lite declarations](../src/lite.d.ts) for the exact signatures. Run `npm run test:bundles` to compare two minified ESM imports at a time.
 
 ## Rectangles
 
@@ -28,12 +41,12 @@ The top edge starts turning 54 units before the top-right vertex, at `(262, 0)`.
 | `law` | `'poly-g3'` | Curvature profile or geometric construction. |
 | `alpha` | `27` | Turn of one shoulder, from 4° to 45°. For a ramp or single-cubic construction, the central arc spans `90° − 2α`. |
 | `fitMode` | `'arc'` | Preserve the central arc where applicable. `'pure'` approximates the full turn with cubics. Circular profiles retain arcs. |
-| `segs` | `4` | Positive integer. The [counting convention](#segment-counts) depends on shape, law and representation. |
+| `segs` | `4` | Integer from 1 to 1,024. The [counting convention](#segment-counts) depends on shape, law and representation. |
 | `optimize` | `true` | Use calibrated fits where available. |
 | `n` | omitted | Lamé exponent for `'squircle-4'`. Specify `n: 4` for the current exponent-four fit. |
 | `strict` | `false` | Throw `RangeError` for an invalid box, setback or applicable angle. |
 
-Use finite, positive dimensions. In default mode, nonpositive dimensions produce `''` and the builder clamps the setback and angle. Strict mode checks `alpha` for the ramp, single-cubic and `circle` laws. It skips that check for `micro`, `bump` and `squircle-4`. Validate law names, fit modes, counts and exponents separately when accepting external input.
+Use finite, positive dimensions. In default mode, nonpositive dimensions produce `''` and the builder clamps the setback and angle. Strict mode checks `alpha` for the ramp, single-cubic and `circle` laws. It skips that check for `micro`, `bump` and `squircle-4`. Both modes reject unknown laws, invalid fit modes, nonfinite geometric inputs and invalid segment counts with `RangeError`. Finite exponents are normalized as described below. Check application-specific limits when accepting input. In contrast, the optional high-order queries return `null` for unsupported fits.
 
 ## Capsules
 
@@ -192,7 +205,7 @@ The top-right corner of `inner` begins at `(246, 0)` in its local box. After tra
 
 `getFittedCornerSamples(lawKey?, alpha?, samples?, segs?, fitMode?, optimize?, n?, params?) → FittedCornerSamples`
 
-The function samples one fitted 90° rectangle corner at equal intervals of arc length, including both endpoints. The default `samples = 80` yields 81 points. Use a positive integer. Increasing `samples` changes the plot density and leaves the control points unchanged.
+The function samples one fitted 90° rectangle corner at equal intervals of arc length, including both endpoints. Use 1 to 262,144 integer intervals. Results above 4,096 intervals bypass the unit cache to bound retained memory. The default `samples = 80` yields 81 points. Use a positive integer. Increasing `samples` changes the plot density and leaves the control points unchanged.
 
 ```js
 import { getFittedCornerSamples } from '../src/smooth-corner.js';
@@ -211,7 +224,7 @@ Here `D` is the effective positive setback after clamping. For the top-right cor
 | Quantity | Drawing units | Example above |
 | --- | --- | --- |
 | Corner arc length | `D × fit.length` | 91.41366 |
-| Model radius, or reciprocal peak curvature when absent | `D × fit.RPerD` | 36.20093 |
+| Model radius, or reciprocal peak curvature when absent | `D × fit.RPerD` | 36.37246 |
 | Estimated peak curvature | `fit.maxKPerD / D` | 0.02749 per unit |
 
 The sampler interpolates a numerical arc-length table for cubic segments and evaluates circular intervals analytically. A sparse comb can miss a short reversal. The [geometry tests](../tests/corner-fit.mjs) evaluate joins from Bézier derivatives. The [monotonicity check](../scripts/lib/curvature.mjs) uses the Bernstein coefficients of the curvature derivative’s numerator, subdividing a segment when the signs are mixed.
@@ -255,6 +268,17 @@ const motion = bindSelectionMotion(bar, { outline: ui.outline });
 // When unmounting, call motion.destroy() and ui.destroy().
 ```
 
+[`bindSelectionMotion(host, options)`](../templates/motion.d.ts) observes selection on the host's direct children. Its options are all optional.
+
+| Option | Behavior |
+| --- | --- |
+| `item` | Selector for candidate children. Defaults to `button,[role="tab"]`. |
+| `selected` | Selector for the current item. Defaults to `.active,[aria-checked="true"],[aria-selected="true"],[aria-pressed="true"]`. A move requires a single eligible selection. |
+| `fill(item, style)` | Returns the CSS fill color. The default reads the selected item's computed background. |
+| `outline(item, width, height)` | Returns a path string in local CSS pixels. Pass the binding's `outline` to follow fitted capsules as their width changes. |
+
+Call `motion.finish()` to remove a transition while keeping the selection. Call `motion.destroy()` to release its observers. Binding a second time on the same host disposes the previous motion binding. The host owns keyboard input, focus and selection.
+
 | Selector | Geometry |
 | --- | --- |
 | `.ds-card`, `.ds-btn`, `[role="tablist"]`, `[role="tab"]`, `.ds-tab` | Rectangles, default setback 12 CSS px. |
@@ -262,12 +286,66 @@ const motion = bindSelectionMotion(bar, { outline: ui.outline });
 | `.ds-toolbar`, `.ds-option-list` | [Groups](#groups) manage the frame and direct `<button>` or `[role="tab"]` children. |
 | `.ds-check`, `input.ds-range` | Checkbox with a 4.5 px setback, or a separate 4 px track under the native range input. |
 | `data-continuous="16"`, `data-continuous="capsule"` | Standalone surface with a 16 px setback or capsule ends. `data-continuous="off"` excludes a subtree from automatic binding. |
+| `data-continuous="inset"` | Follow a rectangular parent at the [measured inset](#following-a-container) when the layout permits. |
 
 The [binding options](../src/continuous-ui.d.ts) extend the curve options with `degree`, `pieces`, `d`, `capsuleAlpha`, `smoothCapsule`, `toolbarCorners` and `pixelCoverage`. The cap angle defaults to 27° independently of `alpha`. Switch tracks cap this at 12°. Short `poly-g3` capsules solve for the largest angle that fits, up to the requested angle, and keep the selected degree and number of pieces. Other high-order targets use a smaller installed fit when available. DOM controls fall back to the SVG geometry when no high-order fit is available. Setting `smoothCapsule: false` selects semicircular ends for badges, switches, capsule surfaces and toolbars. The range track uses its own path.
 
 For a text input, put `data-continuous="12" data-continuous-stroke="1"` on a wrapper. The adapter replaces the ordinary border with an inside stroke. Customize its colors through `--ct-stroke` and `--ct-focus`. Place outer shadows and popovers outside the clip.
 
 The binding watches size changes, inserted or removed controls, `<details>` `open` toggles, class-driven visibility changes (ignoring its own `sc-active` class) and font loading via `document.fonts`. Direct `<button>` and `[role="tab"]` children inside `.ds-toolbar` or `.ds-option-list` are delegated to the group binding rather than mounted twice. `refresh(changes?)` merges changes and rescans the root. Call it after setting a range value programmatically or changing CSS geometry variables. `destroy()` disconnects observers and restores managed styles. Rebinding the same root destroys the previous binding. Forced colors and missing CSS path support leave the base styles in effect.
+
+### Following a container
+
+Apply `data-continuous="inset"` to a control that follows the nearest managed rectangular frame. A plain header, footer or grid row may sit between them. Measure the combined spacing to the frame, including the padding of those wrappers. The following layout fits on one line when possible. When space runs out, the action occupies its own row. The same markup handles both arrangements.
+
+```html
+<div class="notice" data-continuous="22">
+  <span>Experiment archived. You can restore it from the workspace.</span>
+  <button type="button" class="ds-btn" data-continuous="inset">Undo</button>
+</div>
+```
+
+```css
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface-subtle);
+}
+.notice > * { flex: 1 1 max-content; min-width: 0; overflow-wrap: anywhere; }
+.notice > button { align-self: stretch; min-height: 44px; white-space: normal; }
+```
+
+With 8 px padding, the button follows the outer curve at a normal offset of 8 px. Its local setback is 14 px. A further marked child adds its inset to that distance. The adapter measures the nearest horizontal and vertical edges. They must agree within 0.1 CSS px. Use axis-aligned frames and let the parent establish the setback. Unmarked controls keep their own profiles.
+
+The adapter stops at the nearest managed surface. Unequal edge spacing, a capsule or group boundary, reaching the [curvature limit](#insets), or insufficient space on any intermediate short side restores the control’s independent profile. Resize and font changes are observed. Call `ui.refresh()` after moving a child without resizing its box or its parent. Keep unrelated buttons independent.
+
+### Mounting and updating controls
+
+Mount the binding once per root after the host creates the DOM. In React, call it in a layout effect and return the cleanup function. In Vue, use the mounted and before-unmount hooks. The adapter leaves each range input in its original parent. A bare input paints a continuous 4 px track as a background. For frequent updates, declare an optional `.ct-rail` in the host template so that only a CSS percentage changes during a drag.
+
+```html
+<label>Zoom <span class="ct-rail"><input type="range" class="ds-range" min="10" max="200" value="80"></span></label>
+```
+
+```js
+function mountPanel(panel) {
+  const ui = bindContinuousUI(panel);
+  return {
+    setZoom(value) {
+      panel.querySelector('.ds-range').value = String(value);
+      ui.refresh();  // Direct assignment does not dispatch an input event.
+    },
+    unmount() { ui.destroy(); }
+  };
+}
+```
+
+The base styles for `.ds-btn` and `.ds-card` reserve the same space with and without enhancement. If you customize a border, include its width in the fallback layout. On a solid primary action, destructive action or selected tab, the 2 px focus line is inset by 2 px along the same contour. Keep a visible fallback for forced colors.
+
+An explicit built-in `data-theme` resets the full palette, including scrollbars, chart colors and the button foreground. An unmarked child inherits the current palette. Font and size overrides stay independent. When binding only a subtree, call `refresh()` after changing a theme on an ancestor outside the observed root.
 
 ### Positioning a stationary frame
 
@@ -335,6 +413,7 @@ const { peak, rms, at } = measureCornerFit(profile);
 The host must be a sized, positioned HTML element. One decoration layer shares one stacking and clipping context. Keep text, keyboard focus and pointer input on real controls above it. The canvas is hidden from accessibility APIs and ignores pointer events. A layer has no idle animation loop.
 
 - `degree` defaults to 7 and `pieces` to 2. Degrees 4–7 select instanced WebGL 2 with automatic same-degree area rendering if the context is unavailable or lost. Explicit `degree: 3` selects cached area tiles with `segs` 4, 8 or 16 for comparisons. `backend: 'area'` forces CPU tiles. `'webgl2'` requests a GPU for a high-order layer and retains the recovery path. Inspect the actual `backend` and `reason` using `info()`.
+- A drawing failure falls back to area tiles for that frame. The next `draw()` retries WebGL once at the same pixel size. After two consecutive failures at that size, a new pixel size or a restored context enables another attempt. No retry runs while idle. A successful draw clears the failure reason and releases the area cache.
 - `draw(items, {width, height, dpr, pixelAlign}?)` replaces the frame in array order and returns the count intersecting the layer. Dimensions default to host client dimensions in CSS pixels and the window device pixel ratio. `x` and `y` default to 0. `w` and `h` must be positive. A rectangle uses `d`, a capsule uses `capsule: true`. The inward stroke plus gap must stay below the arc radius. Colors are normalized sRGB arrays with an optional fourth opacity component. The default is black fill, or black stroke with a transparent fill when `strokeWidth` is positive.
 - `pixelAlign` defaults to `false` for continuous motion. Use `layer.draw(items, {pixelAlign: true})` for independent stationary items. Both renderers align each item's origin to the canvas grid and share it across the stroke and inset fill. If several items form one nested control, [align the group origin](#positioning-a-stationary-frame) once and draw their relative offsets with `pixelAlign: false`.
 - One layer uses one law, degree, piece count and requested angle. Short capsules adapt as above. Consecutive items with the same effective angle share one draw, in their original paint order. `info().angles` reports the sequence of these angles. Use `strict: true` to reject angle adjustment. Unsupported profiles and capsules with no usable high-order fit throw a `RangeError`. A control is limited to 4 Mi device pixels including area padding, and a layer to 8192 pixels per side and 16 Mi device pixels overall. Submit only visible controls. `cacheBytes` bounds retained RGBA tile payloads (default 16 MiB, up to 256 entries). Moving an item reuses the tile. Shape, size, stroke, gap and colors affect the key.

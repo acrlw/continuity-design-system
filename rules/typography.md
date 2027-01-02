@@ -39,6 +39,8 @@
 </script>
 ```
 
+渲染后可从 `math > semantics > annotation[encoding="application/x-tex"]` 读取原式。检查 `\text{for all } x` 的空格、`\sqrt[3]{x}` 的根指数和 `\notin` 两侧的间距。超出模板支持范围时保留原式，换用适合该文档的排版工具。
+
 独立公式居中、编号靠右。窄栏里先在等号、逗号或因子之间分行。可在[第 11 节](../specimen.html#sec-quote)点击公式或聚焦编号后按回车复制源码。
 
 ## 3. 数字与代码

@@ -124,11 +124,24 @@ async function check(browser,width) {
     assert.equal(await value('d'),373);
     assert.ok(await get('undo').isDisabled(),'abandoned edits must not create undo entries');
     await edit('d',443.12345);
-    assert.ok(await get('d-val').evaluate(out=>out.parentElement.scrollWidth<=out.parentElement.clientWidth));
+    assert.ok(await get('d-val').evaluate(out=>[out.parentElement,out.closest('.slider-row')]
+      .every(el=>el.scrollWidth<=el.clientWidth)),'the focused readout and its row must fit the grid');
     await get('d-val').locator('..').press('Control+z');
     await frame();
     assert.equal(await value('d'),373);
     assert.ok(await get('undo').isDisabled());
+    // A clean preview must not create hover targets or change exported geometry.
+    const modes=at('#sc-mode button');
+    const setMode=name=>click('#sc-mode [data-mode="'+name+'"]');
+    assert.equal(await modes.first().getAttribute('aria-pressed'),'true');
+    assert.equal(await at('#corner-svg .sc-edge').count(),1);
+    assert.equal(await at('#corner-svg :is(.comb-teeth,[data-sc-inset],[data-sc-pick])').count(),0);
+    assert.ok(await get('t-row').isHidden());
+    await modes.first().press('ArrowRight');
+    await frame();
+    assert.equal(await modes.last().getAttribute('aria-pressed'),'true');
+    assert.ok(await get('t-row').isVisible());
+    assert.equal(await code(),original);
     await edit('d','３７６．１２５ px');
     await edit('a','24,5°','blur');
     await edit('t',12.75,'Tab');
@@ -162,12 +175,13 @@ async function check(browser,width) {
     assert.equal((await download('#btn-download-sc-svg')).data,original);
     assert.equal(await get('models-toggle').getAttribute('aria-pressed'),'true');
     assert.ok(await get('fit-grid').isHidden() && await get('fit-panel').isHidden());
-    assert.ok(await get('nest-row').isVisible() && await get('t-row').isVisible());
+    assert.ok(await get('nest-row').isHidden() && await get('t-row').isHidden());
     assert.equal(await page.evaluate(()=>JSON.stringify(pageCornerCfg)),local);
     await click('#sc-undo');
     assert.equal(await code(),svg8);
     assert.ok(await get('nest-row').isHidden());
     await click('#sc-reset');
+    await setMode('analysis');
     await edit('d',376.125);
     await edit('a',24.5);
     await edit('t',12.75);
@@ -310,12 +324,13 @@ async function check(browser,width) {
     }
     // Inspection is opt-in. Hidden layers must not leave a live pick target or a default dot.
     await click('#sc-reset');
+    await setMode('analysis');
     const markers='#sc-station-layer > *,#sc-chart-station > *,#sc-hover-layer > *';
     assert.equal(await at(markers).count(),0);
     await get('kappa-svg').press('ArrowRight');
     await get('kappa-svg').press('Enter');
     assert.ok(await at(markers).count()>0);
-    await click('#sc-tb-outline');
+    await setMode('outline');
     assert.equal(await get('tb-outline').getAttribute('aria-pressed'),'true');
     assert.equal(await code(),original);
     for(const view of ['rect','corner','capsule','ramp']){
@@ -343,7 +358,7 @@ async function check(browser,width) {
     }
     await click('[data-sview="rect"]');
     await edit('d',382.5);
-    await click('#sc-tb-outline');
+    await setMode('analysis');
     assert.equal(await value('d'),382.5,'restoring layers must keep the new geometry');
     assert.ok(await at('#corner-svg [data-sc-pick]').count()>0);
     await get('kappa-svg').press('Home');
@@ -359,8 +374,8 @@ async function check(browser,width) {
     await click('#sc-undo');
     assert.equal(await get('tb-outline').getAttribute('aria-pressed'),'false');
     const settings=await page.evaluate(()=>scLayerValues(scState));
-    await click('#sc-tb-outline');
-    await click('#sc-tb-outline');
+    await setMode('outline');
+    await setMode('analysis');
     assert.deepEqual(await page.evaluate(()=>scLayerValues(scState)),settings);
     assert.equal(await page.evaluate(()=>pageCornerCfg.alpha),27,'local edits must not affect global controls');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

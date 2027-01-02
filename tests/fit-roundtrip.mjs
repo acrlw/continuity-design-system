@@ -36,6 +36,7 @@ try {
   for (const name of [
     'package.json',
     'LICENSE',
+    'assets/mark.svg',
     'spec.json',
     'specimen.html',
     'scripts',
@@ -47,6 +48,7 @@ try {
     'examples/specimen-inspection.js',
     'examples/specimen-surface.js',
     'templates/base.css',
+    'templates/chart-theme.js',
     'templates/motion.js',
     'templates/reader/design_tokens.py',
     'templates/reader/src',

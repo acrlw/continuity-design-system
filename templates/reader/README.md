@@ -37,6 +37,8 @@ python3 -B "$READER/site.py" build content public
 
 将 `aside` 放在它解释的内容之后，读者会看到同号上标。要把上标放在句中，可在原句中放入 `<span data-note-ref="scale-unit"></span>`，并在同一小节写 `<aside id="scale-unit" data-title="换算单位">…</aside>`。序号按照注释在每篇文章内出现的顺序生成。标题也可以写在注释的首个 `h3` 里。
 
+同一篇文章里的 `h2` 和 `aside` 锚点共用一个命名空间，可用文字、数字、连字符和下划线。`h2` 的 `id` 用于章节定位，`lang` 等属性保留在标题上。相邻段落和列表项可以省略 `</p>`、`</li>`。其他成对标签请写全。注释里可以直接放表格或 `details`。
+
 ## 站点外观
 
 | 配置 | 作用 |

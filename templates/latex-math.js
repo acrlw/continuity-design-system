@@ -3,7 +3,7 @@
  * 用法：
  *   <span class="tex-inline" data-tex="r_{\mathrm{in}} = \max(0, r_{\mathrm{out}} - t)"></span>
  *   <div class="tex-display" data-tex="\kappa_{\mathrm{in}} = \frac{\kappa_{\mathrm{out}}}{1 - t\,\kappa_{\mathrm{out}}}" data-eq="(2)"></div>
- * 调用 renderAllLatex(document) 即可原地渲染真实 LaTeX 公式。
+ * 仅处理常用公式子集。原始表达式保存在 MathML 的 TeX 注释里。
  */
 const MATH_NS = 'http://www.w3.org/1998/Math/MathML';
 
@@ -24,9 +24,11 @@ const GREEK_AND_SYM = {
   '{': '{', '}': '}'
 };
 
-const OPERATORS = new Set(['=', '+', '−', '-', '<', '>', ',', ';', ':', '(', ')', '[', ']', '|', '/', '·', '×', '±', '≤', '≥', '≠', '≈', '≡', '→', '←', '↦', '⇒', '∈', '∑', '∏', '∫']);
+const OPERATORS = new Set('=+−-<>,;:()[]|/{}·×÷±∓≤≥≠≈≡→←↦⇒∈∉⊂∪∩∑∏∫…⋯');
 const NAMED_OPS = new Set(['max', 'min', 'sin', 'cos', 'tan', 'exp', 'log', 'ln', 'lim', 'sup', 'inf', 'arg', 'det', 'KL']);
 
+// Unicode mathematical bold Greek, including the variant forms after ∂.
+const BOLD_GREEK = 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ';
 function toMathBold(str) {
   let out = '';
   for (const ch of str) {
@@ -34,7 +36,10 @@ function toMathBold(str) {
     if (code >= 65 && code <= 90) out += String.fromCodePoint(0x1D400 + (code - 65));      // Bold A-Z
     else if (code >= 97 && code <= 122) out += String.fromCodePoint(0x1D41A + (code - 97)); // Bold a-z
     else if (code >= 48 && code <= 57) out += String.fromCodePoint(0x1D7CE + (code - 48));  // Bold 0-9
-    else out += ch;
+    else {
+      const i = BOLD_GREEK.indexOf(ch);
+      out += i < 0 ? ch : String.fromCodePoint(0x1D6A8 + i);
+    }
   }
   return out;
 }
@@ -49,9 +54,10 @@ function el(tag, text = null, attrs = {}) {
 function tokenize(src) {
   const tokens = [];
   let i = 0;
+  let space = '';
   while (i < src.length) {
     const c = src[i];
-    if (/\s/.test(c)) { i++; continue; }
+    if (/\s/.test(c)) { space += c; i++; continue; }
     if (c === '\\') {
       let j = i + 1;
       if (j < src.length && !/[a-zA-Z]/.test(src[j])) {
@@ -65,14 +71,24 @@ function tokenize(src) {
     } else if (c === '{' || c === '}' || c === '^' || c === '_') {
       tokens.push({ type: c, val: c });
       i++;
-    } else if (/[0-9]/.test(c)) {
+    } else if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i+1]))) {
       let j = i;
-      while (j < src.length && /[0-9.]/.test(src[j])) j++;
+      while (j < src.length && /[0-9]/.test(src[j])) j++;
+      if (src[j] === '.' && /[0-9]/.test(src[j+1])) {
+        j++;
+        while (j < src.length && /[0-9]/.test(src[j])) j++;
+      }
       tokens.push({ type: 'num', val: src.slice(i, j) });
       i = j;
     } else {
       tokens.push({ type: 'char', val: c });
       i++;
+    }
+    // Ordinary math ignores whitespace, including between an atom and a script.
+    // Keep it on the following token so \text can also recover trailing spaces.
+    if (space) {
+      tokens[tokens.length - 1].space = space;
+      space = '';
     }
   }
   return tokens;
@@ -83,6 +99,7 @@ function parseGroup(tokens, pos, stopOn = null) {
   while (pos.i < tokens.length) {
     const tk = tokens[pos.i];
     if (stopOn === '}' && tk.type === '}') { pos.i++; break; }
+    if (stopOn === ']' && tk.type === 'char' && tk.val === ']') { pos.i++; break; }
     if (stopOn === 'right' && tk.type === 'cmd' && tk.val === 'right') break;
     nodes.push(parseAtomWithScripts(tokens, pos));
   }
@@ -102,15 +119,18 @@ function parseSingleArg(tokens, pos) {
   return parseBaseAtom(tokens, pos);
 }
 
-function readRawBraceText(tokens, pos) {
+function readRawBraceText(tokens, pos, keepSpace = false) {
   if (pos.i < tokens.length && tokens[pos.i].type === '{') {
     pos.i++;
     let s = '';
-    while (pos.i < tokens.length && tokens[pos.i].type !== '}') {
+    let depth = 1;
+    while (depth && pos.i < tokens.length) {
       const tk = tokens[pos.i++];
+      if (keepSpace) s += tk.space || '';
+      if (tk.type === '{') { depth++; continue; }
+      if (tk.type === '}') { depth--; continue; }
       s += tk.type === 'cmd' ? (GREEK_AND_SYM[tk.val] || tk.val) : tk.val;
     }
-    if (pos.i < tokens.length && tokens[pos.i].type === '}') pos.i++;
     return s;
   }
   if (pos.i < tokens.length) return tokens[pos.i++].val;
@@ -167,9 +187,14 @@ function parseBaseAtom(tokens, pos) {
       return mf;
     }
     if (cmd === 'sqrt') {
-      const inner = parseSingleArg(tokens, pos);
-      const ms = el('msqrt');
-      ms.appendChild(inner);
+      let index;
+      if (tokens[pos.i]?.val === '[' && tokens[pos.i].type === 'char') {
+        pos.i++;
+        index = parseGroup(tokens, pos, ']');
+      }
+      const ms = el(index ? 'mroot' : 'msqrt');
+      ms.appendChild(parseSingleArg(tokens, pos));
+      if (index) ms.appendChild(index);
       return ms;
     }
     if (cmd === 'mathbf' || cmd === 'boldsymbol') {
@@ -181,8 +206,7 @@ function parseBaseAtom(tokens, pos) {
       return el('mi', raw, { mathvariant: 'normal' });
     }
     if (cmd === 'text') {
-      const raw = readRawBraceText(tokens, pos);
-      return el('mtext', raw);
+      return el('mtext', readRawBraceText(tokens, pos, true), { style: 'white-space: pre-wrap' });
     }
     if (NAMED_OPS.has(cmd)) {
       return el('mi', cmd, { mathvariant: 'normal' });
@@ -247,7 +271,10 @@ function parseAtomWithScripts(tokens, pos) {
 export function renderLatexToMathML(tex, display = false) {
   const math = el('math', null, { display: display ? 'block' : 'inline' });
   const tokens = tokenize(tex);
-  math.appendChild(parseGroup(tokens, { i: 0 }, false));
+  const semantics = el('semantics');
+  semantics.appendChild(parseGroup(tokens, { i: 0 }));
+  semantics.appendChild(el('annotation', tex, { encoding: 'application/x-tex' }));
+  math.appendChild(semantics);
   return math;
 }
 
