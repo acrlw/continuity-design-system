@@ -8,6 +8,7 @@ const { pathToFileURL } = require('node:url');
 const { chromium, webkit } = require('playwright');
 const root = path.resolve(__dirname, '..');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'spec.json'), 'utf8'));
+const reviewRules = require('../rules/interface-checks.json');
 
 async function capture() {
   const browser = await (process.env.WEBKIT ? webkit.launch() : chromium.launch({ channel: process.env.CHANNEL || 'chrome' }));
@@ -17,6 +18,12 @@ async function capture() {
     await page.goto(pathToFileURL(path.join(root, 'specimen.html')).href+'#sec-pdf');
     await page.waitForSelector('html[data-page-ready]');
     await page.evaluate(() => document.fonts.ready);
+    // Follow the example from the agent's checklist, even if the section moves.
+    const optics = reviewRules.checks.find(item => item.id === 'toolbar.optics');
+    const row = page.locator('#' + optics.example);
+    assert.equal(await row.getAttribute('role'), 'toolbar');
+    for (const tool of ['bold', 'italic', 'underline', 'left', 'center', 'right'])
+      assert.equal(await row.locator('[data-format="' + tool + '"] svg:not([data-smooth-outline])').count(), 1, tool);
     const prompts=new Set();
     for (const [key,route] of Object.entries(spec.media)) {
       await page.locator('#pdf-agent-seg button[data-medium="'+key+'"]').click();
@@ -100,8 +107,10 @@ async function check(dir) {
     assert.equal(out.medium, key);
     const interactive = key === 'ui' || key === 'ux';
     assert.deepEqual(out.toolbar, interactive ? spec.toolbar : undefined);
-    assert.deepEqual(out.review, interactive ? require('../rules/interface-checks.json') : undefined);
+    assert.deepEqual(out.review, interactive ? reviewRules : undefined);
     assert.equal(out.rules.includes('rules/interface-review.md'), interactive);
+    assert.deepEqual(out.checks, spec.media[key].checks);
+    assert.deepEqual(out.rules, spec.media[key].rules.map(id => 'rules/' + id + '.md'));
     assert.deepEqual(out.settings, spec.defaults);
     for(const target of [out.geometry.rect,out.geometry.capsule]){
       assert.equal(target.law,'poly-g3');
@@ -219,10 +228,14 @@ async function check(dir) {
   for (const [format, code] of Object.entries(snapshots)) {
     const file = format + '.json';
     fs.writeFileSync(path.join(dir, file), code);
-    const out = brief('ui', '--settings', file);
-    assert.deepEqual(normalize(out.settings), normalize(expected));
-    assert.deepEqual(out.geometry.rect, rect);
-    assert.deepEqual(out.geometry.capsule, { ...rect, alpha: 32 });
+    for (const key of ['ui', 'ux']) {
+      const out = brief(key, '--settings', file);
+      assert.deepEqual(normalize(out.settings), normalize(expected));
+      assert.deepEqual(out.geometry.rect, rect);
+      assert.deepEqual(out.geometry.capsule, { ...rect, alpha: 32 });
+      assert.deepEqual(out.review, reviewRules);
+      assert.ok(out.rules.includes('rules/iconography.md'));
+    }
   }
   console.log('通过：6 种用途、' + invalid.length + ' 组无效输入、第 15 节普通设置与 DTCG 2025 快照。');
 }

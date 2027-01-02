@@ -178,7 +178,14 @@ for (const check of review.checks) {
   assert.notEqual(check.bad, check.good);
   assert.ok(specimen.anchors.has(check.example), check.example);
 }
-assert.ok(ids.has('curve.handoff') && ids.has('theme.scope') && ids.has('toolbar.hit'));
+// These are separate decisions. A centred hit box cannot establish optical alignment.
+for (const id of ['curve.handoff', 'curve.inset', 'theme.scope', 'type.alignment', 'type.capsule',
+  'toolbar.label', 'toolbar.hit', 'toolbar.optics', 'control.feedback', 'focus.recovery', 'layout.density'])
+  assert.ok(ids.has(id), 'Missing interface review check: ' + id);
+for (const medium of ['ui', 'ux']) {
+  for (const rule of ['interface-review', 'iconography'])
+    assert.ok(spec.media[medium].rules.includes(rule), medium + ' must route to ' + rule);
+}
 const sections = [...specimen.text.matchAll(/<section\b[^>]*\bid="(sec-[^"]+)"/g)].map(m => m[1]);
 const toc = [...specimen.text.matchAll(/<a class="toc-link\b[^"]*" href="#(sec-[^"]+)"/g)].map(m => m[1]);
 assert.equal(sections.length, 19);
