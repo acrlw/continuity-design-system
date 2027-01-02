@@ -78,6 +78,9 @@ async function check(page){
   const sizes=[[402,724],[320,568],[390,844],[430,932],[568,320],[667,375],[844,390]];
   const resize=async(width,height)=>{await page.setViewportSize({width,height});await frames(page);};
   const expand='#sc-tb-expand';
+  const overlayMark=at('#sc-tb-inner .ds-tool-face svg:not([data-smooth-outline]) path');
+  const insetPath=await overlayMark.getAttribute('d');
+  assert.ok(insetPath);
   const chrome=page.context().browser().browserType().name()==='chromium';
   for(const [width,height] of sizes){
     await resize(width,height);
@@ -171,6 +174,8 @@ async function check(page){
     await align('#sc-canvas-shell');
     for(const view of ['ramp','corner','capsule','rect']){
       await tap('[data-sview="'+view+'"]');
+      assert.equal((await overlayMark.getAttribute('d'))===insetPath,view!=='ramp',
+        'Restore the original inset icon after the arc view');
       assert.equal(await at('[data-sview="'+view+'"]').getAttribute('aria-pressed'),'true');
       const name=at('#corner-stage-title span:first-child');
       assert.ok(await name.isVisible());

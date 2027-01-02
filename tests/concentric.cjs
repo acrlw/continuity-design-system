@@ -8,7 +8,7 @@ const actions = ['#btn-set-back','#btn-close-settings','#btn-set-sync-lab','#btn
 const settle = page => page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
 
 // Layout boxes alone miss off-centre paths and native <small> font scaling.
-async function checkRow(page, title, action, buttons) {
+async function checkRow(page, title, action, buttons, tolerance=.6) {
   const result=await page.evaluate(({title,action,buttons})=>{
     const center=el=>{const b=el.getBoundingClientRect();return b.top+b.height/2};
     const row=document.querySelector(title), reference=center(row);
@@ -32,7 +32,21 @@ async function checkRow(page, title, action, buttons) {
   }
   assert.ok(result.overflow<=1,message);
   for(const icon of result.icons)
-    assert.ok(icon.height>0&&Math.abs(icon.offset)<=.6&&Math.abs(icon.target)<=.6,message);
+    assert.ok(icon.height>0&&Math.abs(icon.offset)<=tolerance&&Math.abs(icon.target)<=.6,message);
+}
+
+// The longest tooth can centre the bounds while most of the comb still sits low.
+// Sample equal lengths of this uniform stroke, including the curved trunk.
+async function checkComb(page) {
+  const offset=await page.locator('#sc-tb-comb').evaluate(button=>{
+    const line=button.querySelector('.ds-tool-face svg:not([data-smooth-outline]) path');
+    const samples=201,step=line.getTotalLength()/samples,matrix=line.getScreenCTM();
+    const rect=button.getBoundingClientRect(),mid=rect.top+rect.height/2;
+    const ys=Array.from({length:samples},(_,i)=>
+      line.getPointAtLength(step*(i+.5)).matrixTransform(matrix).y-mid);
+    return ys.sort((a,b)=>a-b)[Math.floor(samples/2)];
+  });
+  assert.ok(Math.abs(offset)<.5,'Comb stroke median, CSS px: '+offset);
 }
 
 async function checkEdges(page, frame, selectors) {
@@ -227,7 +241,11 @@ async function check(browser,touch) {
     await page.waitForSelector('html[data-page-ready]');
     await page.evaluate(()=>document.fonts.ready);
     await checkLocalResets(page,touch);
+    await checkRow(page,'#sc-method',null,['#sc-models-toggle','#sc-svg-choice'],.25);
+    await checkRow(page,'#demo-format-bar',null,
+      ['bold','italic','underline','left','center','right'].map(id=>'[data-format="'+id+'"]'),.25);
     await checkRow(page,'.sc-float-bar',null,['#sc-tb-comb','#sc-tb-inner','#sc-tb-settings']);
+    await checkComb(page);
     await page.locator('#sc-tb-settings').click();
     await settle(page);
     await checkRow(page,'.sc-fp-head > span','#sc-fp-close',[]);
